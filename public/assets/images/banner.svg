@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="480" viewBox="0 0 1280 480" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">屉 · Cabinet — v0.0.1</title>
+  <desc id="description">Cabinet's orange Offset mark, name and version on a glass surface over blue and lilac folds.</desc>
+  <!-- Colors, fold contours and Offset mark come from Cabinet's Diagnostics preview. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1280" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4b75c9"/>
+      <stop offset=".5" stop-color="#7798dd"/>
+      <stop offset="1" stop-color="#8582cc"/>
+    </linearGradient>
+    <radialGradient id="lilac" cx="1062.4" cy="48" r="704" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b3a7ff"/>
+      <stop offset="1" stop-color="#b3a7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="230.4" cy="432" r="896" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#506bb9"/>
+      <stop offset="1" stop-color="#506bb9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1280" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a6bfff"/>
+      <stop offset="1" stop-color="#8170cb" stop-opacity=".4"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1280" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f4eaff"/>
+      <stop offset=".42" stop-color="#95d9fc"/>
+      <stop offset="1" stop-color="#7180cb"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1280" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity=".95"/>
+      <stop offset=".5" stop-color="white" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#d5f6ff" stop-opacity=".8"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="400" y1="96" x2="880" y2="384" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity=".55"/>
+      <stop offset="1" stop-color="white" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="400" y1="96" x2="880" y2="384" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity=".95"/>
+      <stop offset=".55" stop-color="white" stop-opacity=".25"/>
+      <stop offset="1" stop-color="white" stop-opacity=".62"/>
+    </linearGradient>
+    <linearGradient id="upper" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#ffc97a"/>
+      <stop offset="1" stop-color="#ee8b40"/>
+    </linearGradient>
+    <linearGradient id="lower" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#f18a70"/>
+      <stop offset="1" stop-color="#ce5143"/>
+    </linearGradient>
+    <filter id="fold-shadow" x="-20%" y="-35%" width="140%" height="170%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="-6" stdDeviation="10" flood-color="white" flood-opacity=".45"/>
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#303e91" flood-opacity=".32"/>
+    </filter>
+    <filter id="soften" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="surface-shadow" x="-30%" y="-35%" width="160%" height="180%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="14" stdDeviation="22" flood-color="#142457" flood-opacity=".22"/>
+    </filter>
+    <clipPath id="canvas"><rect width="1280" height="480" rx="24"/></clipPath>
+    <clipPath id="surface"><rect x="400" y="96" width="480" height="288" rx="38"/></clipPath>
+    <g id="wallpaper">
+      <path fill="url(#sky)" d="M0 0h1280v480H0z"/>
+      <path fill="url(#lilac)" d="M0 0h1280v480H0z"/>
+      <path fill="url(#blue)" d="M0 0h1280v480H0z"/>
+      <path d="M-307.2 374.4C550.4 648 588.8-172.8 1510.4 33.6L1510.4 254.4C665.6 48 768 739.2-307.2 518.4Z" transform="matrix(-1.5 0 0 -1.5 1753.6 504)" fill="url(#back)" stroke="white" stroke-opacity=".55" stroke-width="1.5"/>
+      <path d="M-307.2 316.8C550.4 768 588.8-316.8 1510.4 33.6L1510.4 254.4C665.6-57.6 768 825.6-307.2 518.4Z" fill="url(#fold)" stroke="url(#edge)" stroke-width="2" filter="url(#fold-shadow)"/>
+    </g>
+  </defs>
+  <g clip-path="url(#canvas)">
+    <use xlink:href="#wallpaper"/>
+    <rect x="400" y="96" width="480" height="288" rx="38" fill="#dfe9ff" fill-opacity=".12" filter="url(#surface-shadow)"/>
+    <g clip-path="url(#surface)"><use xlink:href="#wallpaper" filter="url(#soften)"/></g>
+    <rect x="400" y="96" width="480" height="288" rx="38" fill="url(#glass)" stroke="url(#rim)" stroke-width="1.6"/>
+    <rect x="404" y="100" width="472" height="280" rx="34" stroke="white" stroke-opacity=".23"/>
+    <rect x="588" y="128" width="104" height="104" rx="28" fill="white" fill-opacity=".2" stroke="white" stroke-opacity=".8" stroke-width="1.4"/>
+    <rect x="592" y="132" width="96" height="96" rx="24" stroke="white" stroke-opacity=".25"/>
+    <g transform="translate(602 142) scale(3.8)">
+      <rect x="4" y="3" width="13" height="6" rx="1.65" transform="rotate(-8 10.5 6)" fill="url(#upper)"/>
+      <rect x="3" y="11" width="14" height="6" rx="1.65" fill="url(#lower)"/>
+    </g>
+    <g text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+      <text x="640" y="292" fill="#20304b" font-size="44" font-weight="500" letter-spacing="-.7">屉 · Cabinet</text>
+      <text x="640" y="336" fill="#485878" font-size="24" font-weight="400">v0.0.1</text>
+    </g>
+  </g>
+</svg>

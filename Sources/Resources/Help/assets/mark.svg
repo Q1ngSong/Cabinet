@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 20 20">
+<title>屉 · Cabinet</title>
+<defs>
+<linearGradient id="upper" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ffc97a"/><stop offset="1" stop-color="#ee8b40"/></linearGradient>
+<linearGradient id="lower" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#f18a70"/><stop offset="1" stop-color="#ce5143"/></linearGradient>
+</defs>
+<rect x="4" y="3" width="13" height="6" rx="1.65" transform="rotate(-8 10.5 6)" fill="url(#upper)"/>
+<rect x="3" y="11" width="14" height="6" rx="1.65" fill="url(#lower)"/>
+</svg>

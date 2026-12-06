@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="屉 · Cabinet，把 macOS 菜单栏图标整理成不同的行，需要时再切换。" />
+    <meta name="theme-color" content="#f7f8fb" />
+    <title>屉 · Cabinet</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="alternate" hreflang="en" href="index.html" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Cabinet 首页"><img src="icon.svg" width="28" height="28" alt="" />Cabinet</a>
+      <nav aria-label="主导航">
+        <a href="#demo">视频演示</a>
+        <a class="nav-download" href="#download">下载</a>
+        <a class="language-switch" href="index.html" lang="en" hreflang="en" aria-label="Switch to English" title="Switch to English"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12M9 3v2M5 5c1 5 4 8 8 10M13 5c-1 5-4 8-8 10M14 21l4-10 4 10M15.5 17h5" /></svg><span>English</span></a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title"><img class="hero-banner" src="assets/images/banner.svg" width="1280" height="480" alt="屉 · Cabinet — v0.0.1" /></h1>
+          <p class="hero-promise">给菜单栏留一点空间。</p>
+          <p class="hero-description">选中一行，只显示这一行的图标和设定的常驻图标。</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#demo">查看演示</a>
+            <a class="text-link" href="#download">获取 Cabinet</a>
+          </div>
+        </div>
+        <figure class="demo-wrap" id="demo" aria-labelledby="demo-caption">
+          <div class="media-stage">
+            <video id="demo-video" src="assets/videos/menu-bar-demo.mp4" poster="assets/images/menu-bar-demo.jpg" controls playsinline preload="metadata" aria-label="菜单栏分行与快捷键演示">你的浏览器不支持播放此视频。<a href="assets/videos/menu-bar-demo.mp4">下载演示视频</a>。</video>
+          </div>
+          <figcaption id="demo-caption">菜单栏分行与快捷键演示</figcaption>
+        </figure>
+      </section>
+      <section class="download-section section-width" id="download" aria-labelledby="download-title">
+        <div class="download-copy"><p class="eyebrow">CABINET</p><h2 id="download-title">下载 Cabinet</h2></div>
+        <div class="download-details">
+          <div class="download-icon-tile"><img class="download-icon" src="icon.svg" width="88" height="88" alt="" /></div>
+          <p class="download-meta">macOS 27 · Apple Silicon</p>
+          <div class="download-actions">
+            <a class="button primary" id="download-link" href="https://github.com/Q1ngSong/Cabinet/releases/download/v0.0.1/Cabinet_0.0.1_arm64.dmg">下载 0.0.1</a>
+            <a class="other-releases" href="https://github.com/Q1ngSong/Cabinet/releases">下载其他发行版本</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="section-width">
+      <a class="brand" href="#top"><img src="icon.svg" width="24" height="24" alt="" />Cabinet</a>
+      <a href="http://yuwanz.top/">返回 yuwanz.top</a>
+    </footer>
+  </body>
+</html>

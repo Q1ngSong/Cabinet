@@ -1,0 +1,503 @@
+import AppKit
+import ApplicationServices
+
+/// macOS 27 rows select application bundles. Originals keep their native order and menus.
+@MainActor
+final class NativeMenuBarService: MenuBarService {
+    /// Brightness, HDR headroom and desktop changes can notify without changing this layout.
+    struct DisplayLayout: Equatable {
+        struct Screen: Equatable {
+            var frame: CGRect
+            var scale: CGFloat
+        }
+        var main: CGDirectDisplayID
+        var screens: [CGDirectDisplayID: Screen]
+
+        @MainActor static func current() -> Self? {
+            var screens: [CGDirectDisplayID: Screen] = [:]
+            for screen in NSScreen.screens {
+                guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+                    return nil
+                }
+                screens[number.uint32Value] = Screen(frame: screen.frame, scale: screen.backingScaleFactor)
+            }
+            // Use the physical primary display, not NSScreen.main, which follows focus.
+            return Self(main: CGMainDisplayID(), screens: screens)
+        }
+    }
+
+    let usesNativeVisibility = true
+    var visibilityIsSuspended: Bool { suspended }
+    private(set) var rowConfiguration: MenuBarRows
+    private(set) var currentRow: Int
+    var selectedKeys: Set<String> { rowConfiguration.selectedKeys }
+    var isAvailable: Bool { available() && backend.isAvailable }
+    var unavailableReason: String? {
+        if !isAvailable { return L10n.text("menuBar.native.unavailable") }
+        return failureKey.map { L10n.text($0) }
+    }
+    var diagnosticDetails: [String] {
+        let details = [failureDetail].compactMap { $0 } + lastDiagnostics
+        var seen = Set<String>()
+        return details.filter { seen.insert($0).inserted }
+    }
+
+    private let backend: any MenuBarVisibilityBackend
+    private let inputMenu: (any InputMenuVisibilityBackend)?
+    private let scan: () async -> NativeMenuBarSnapshot
+    private let available: () -> Bool
+    private let displayLayout: @MainActor () -> DisplayLayout?
+    private let save: (MenuBarRows, Int) -> Void
+    private let observeWorkspace: Bool
+    private let notifications: NotificationCenter
+    private let workspaceNotifications: NotificationCenter?
+    private let now: () -> ContinuousClock.Instant
+    private let feed = Broadcaster<Void>()
+    private var known: [String: MenuBarItem] = [:]
+    private var hidden = Set<String>()
+    private var hiddenSystemItems = Set<Int>()
+    private var inputMenuHidden = false
+    private var appliedAllowlist: Set<String>?
+    private var appliedSystemAllowlist: Set<Int>?
+    private var running = Set<String>()
+    private var started = false
+    private var updating = false
+    private var restoringRevision: Int?
+    private var updateWaiters: [CheckedContinuation<Void, Never>] = []
+    private var lastScan: ContinuousClock.Instant?
+    private var lastDisplayLayout: DisplayLayout?
+    private var manuallySuspended = false
+    private var suspended: Bool { manuallySuspended || failureKey != nil }
+    private var epoch = 0
+    private var failureKey: String?
+    private var failureDetail: String?
+    private var lastDiagnostics: [String] = []
+    private var reconcileTask: Task<Void, Never>?
+    private var applicationRefreshTask: Task<Void, Never>?
+    private var applicationsDirty = false
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private let log = DiagnosticLog("menu-bar")
+
+    init(configuration: MenuBarRows, currentRow: Int = 0,
+         backend: (any MenuBarVisibilityBackend)? = nil,
+         inputMenu: (any InputMenuVisibilityBackend)? = nil,
+         scan: @escaping () async -> NativeMenuBarSnapshot = { await NativeMenuBarInventory.scan() },
+         available: @escaping () -> Bool = { !NSScreen.screens.isEmpty && AXIsProcessTrusted() && !ScreenLock.isLocked() },
+         displayLayout: @escaping @MainActor () -> DisplayLayout? = { DisplayLayout.current() },
+         observeWorkspace: Bool = true, now: @escaping () -> ContinuousClock.Instant = { .now },
+         notifications: NotificationCenter = .default, workspaceNotifications: NotificationCenter? = nil,
+         save: @escaping (MenuBarRows, Int) -> Void = { _, _ in }) {
+        rowConfiguration = MenuBarRows(configuration.rows.map { $0.filter { !$0.hasPrefix("session:") } }, names: configuration.names)
+        self.currentRow = rowConfiguration.rows.indices.contains(currentRow) ? currentRow : 0
+        self.backend = backend ?? NativeMenuBarVisibility()
+        self.inputMenu = inputMenu
+        self.scan = scan; self.available = available; self.observeWorkspace = observeWorkspace; self.save = save
+        self.displayLayout = displayLayout
+        self.now = now
+        self.notifications = notifications; self.workspaceNotifications = workspaceNotifications
+    }
+
+    func start() {
+        guard !started else { return }
+        started = true
+        if observeWorkspace {
+            lastDisplayLayout = displayLayout()
+            let events: [(NotificationCenter, [Notification.Name])] = [
+                (workspaceNotifications ?? NSWorkspace.shared.notificationCenter,
+                 [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
+                  NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification,
+                  NSWorkspace.sessionDidResignActiveNotification]),
+                (notifications, [NSApplication.didChangeScreenParametersNotification])
+            ]
+            for (center, names) in events {
+                for name in names {
+                    let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                        MainActor.assumeIsolated {
+                            if note.name == NSWorkspace.didLaunchApplicationNotification
+                                || note.name == NSWorkspace.didTerminateApplicationNotification {
+                                let bundle = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+                                if ["com.apple.menubaragent", "com.apple.controlcenter", "com.apple.systemuiserver"].contains(bundle?.lowercased() ?? "") {
+                                    self?.environmentChanged(reason: note.name)
+                                } else { self?.applicationsChanged() }
+                            } else { self?.environmentChanged(reason: note.name) }
+                        }
+                    }
+                    observers.append((center, token))
+                }
+            }
+            scheduleReconcile()
+        }
+    }
+
+    /// Release the restriction synchronously; a suspended operation cannot reapply it after stop.
+    func stop() {
+        started = false; epoch += 1; restoringRevision = nil
+        reconcileTask?.cancel(); reconcileTask = nil
+        applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
+        observers.forEach { $0.0.removeObserver($0.1) }; observers = []
+        revealAll(); known = [:]; running = []; lastScan = nil
+        resumeWaiters()
+    }
+
+    /// Shutdown waits for the persistent setting after stop has invalidated in-flight work.
+    func finishRestoringInputMenu() async {
+        guard !started else { return }
+        _ = await inputMenu?.apply(hidden: false)
+    }
+
+    func changes() -> AsyncStream<Void> { feed.stream(bufferingNewest: 1) }
+
+    /// Native visibility is global per app; display geometry never filters these identities.
+    func inventory(on display: CGDirectDisplayID) async -> [MenuBarItem] { await inventory() }
+
+    func inventory() async -> [MenuBarItem] {
+        guard started, isAvailable else {
+            if started { revealAll() }
+            return []
+        }
+        if !updating, lastScan == nil || now() - lastScan! >= .seconds(5) {
+            _ = await update(configuration: rowConfiguration, row: currentRow, persist: false)
+        }
+        return known.values.map { item in
+            let systemHidden = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))
+                .map { hiddenSystemItems.contains($0.rawValue) } ?? false
+            return MenuBarItem(id: item.id, title: item.title, bundleID: item.bundleID, frame: item.frame,
+                        selectionKey: item.selectionKey, sourceFrame: item.sourceFrame,
+                        isVisible: !hidden.contains(item.bundleID) && !systemHidden
+                            && !(inputMenuHidden && NativeMenuBarInventory.isInputMenu(item)) && item.isVisible,
+                        canMove: item.canMove && (!NativeMenuBarInventory.isInputMenu(item) || inputMenu?.isAvailable == true),
+                        systemIdentifier: item.systemIdentifier)
+        }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    func configureRows(_ configuration: MenuBarRows, selecting row: Int?) async -> Bool {
+        if let row, !configuration.rows.indices.contains(row) { return false }
+        start()
+        let revision = epoch
+        let baseline = rowConfiguration
+        let previousRow = currentRow
+        guard await waitForUpdate(), revision == epoch,
+              row == nil || currentRow == previousRow,
+              Self.normalized(baseline) == Self.normalized(rowConfiguration) else { return false }
+        let wasSuspended = suspended
+        defer { if wasSuspended != suspended { feed.send(()) } }
+        manuallySuspended = false
+        return await update(configuration: configuration, row: row ?? min(currentRow, configuration.rows.count - 1), persist: true)
+    }
+
+    func switchRow(to row: Int) async -> Bool {
+        start()
+        let revision = epoch
+        guard await waitForUpdate(), revision == epoch, rowConfiguration.rows.indices.contains(row) else { return false }
+        let wasSuspended = suspended
+        defer { if wasSuspended != suspended { feed.send(()) } }
+        manuallySuspended = false
+        return await update(configuration: rowConfiguration, row: row, persist: true)
+    }
+
+    func assign(_ item: MenuBarItem, to row: Int?, at location: CGPoint?) async -> Bool {
+        guard item.canMove, known[item.id]?.selectionKey == item.selectionKey else { return false }
+        var draft = rowConfiguration
+        if let row {
+            guard draft.rows.indices.contains(row) else { return false }
+            draft.insert(item.selectionKey, in: row)
+        } else { draft.remove(item.selectionKey) }
+        return await configureRows(draft)
+    }
+
+    /// Recovery intentionally reveals every application; saved memberships are retained.
+    func resetLayout() async -> Bool {
+        epoch += 1; reconcileTask?.cancel(); reconcileTask = nil
+        applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
+        revealAll(); manuallySuspended = true; failureKey = nil; failureDetail = nil; lastScan = nil
+        let revision = epoch
+        restoringRevision = revision
+        defer {
+            if restoringRevision == revision { restoringRevision = nil; resumeWaiters() }
+        }
+        let restored = await inputMenu?.apply(hidden: false) ?? true
+        guard revision == epoch else { return false }
+        if !restored { failureKey = "menuBar.native.inputMenuFailed" }
+        if started, observeWorkspace { scheduleReconcile() }
+        feed.send(())
+        return restored
+    }
+
+    func rebuildLayout() async -> Bool { await resetLayout() }
+
+    /// System controls retain independent keys; application siblings share their bundle key.
+    static func normalized(_ configuration: MenuBarRows, items: [MenuBarItem] = []) -> MenuBarRows {
+        MenuBarRows(configuration.rows.map { row in
+            row.flatMap { key -> [String] in
+                guard !key.hasPrefix("session:") else { return [] }
+                if let system = NativeMenuBarSystemItem(selectionKey: key) { return [system.selectionKey] }
+                if ["com.apple.controlcenter:native", "com.apple.menubaragent:native"].contains(key.lowercased()) {
+                    // Expand an old host-wide assignment only to controls actually discovered,
+                    // without enrolling unseen controls from the system-identifier table.
+                    let discovered = Set(items.compactMap { item -> String? in
+                        guard let identifier = item.systemIdentifier,
+                              let system = NativeMenuBarSystemItem(identifier: identifier) else { return nil }
+                        return system.selectionKey
+                    }).sorted()
+                    return discovered.isEmpty ? [key] : discovered
+                }
+                guard let colon = key.firstIndex(of: ":") else { return [key] }
+                let bundle = String(key[..<colon])
+                let host = bundle.lowercased()
+                if host == "com.apple.systemuiserver", [host + ":native", host + ":single"].contains(key.lowercased()) {
+                    // The old single-item Siri reference must not enroll later VPN/anonymous extras.
+                    let siri = items.filter { $0.bundleID.lowercased() == host
+                        && $0.title.caseInsensitiveCompare("Siri") == .orderedSame
+                        && !$0.selectionKey.hasPrefix("session:") }
+                    return siri.count == 1 ? [siri[0].selectionKey] : [key]
+                }
+                if host == "com.apple.textinputmenuagent", key.lowercased() == host + ":native" {
+                    let inputs = items.filter { $0.bundleID.lowercased() == host && !$0.selectionKey.hasPrefix("session:") }
+                    return inputs.count == 1 ? [inputs[0].selectionKey] : [key]
+                }
+                // Unsupported system items keep independent references, never a shared host key.
+                if NativeMenuBarInventory.isSystemHost(bundle) { return [key] }
+                return bundle.isEmpty ? [] : [bundle + ":native"]
+            }
+        }, names: configuration.names)
+    }
+
+    /// System capacity/folding can omit these known items without ending their owner's lifetime.
+    private static func retainsDiscoveryAcrossEmptyReads(_ item: MenuBarItem) -> Bool {
+        !item.selectionKey.hasPrefix("session:")
+            && (item.systemIdentifier != nil || NativeMenuBarInventory.isSystemHost(item.bundleID)
+                || item.bundleID.lowercased() == "com.apple.weather.menu")
+    }
+
+    /// AX may briefly stop answering while an existing icon updates. A confirmed hidden
+    /// identity remains hidden; an unreadable new target still cannot authorize hiding.
+    private func retainsHiddenIdentity(_ item: MenuBarItem) -> Bool {
+        guard running.contains(item.bundleID) else { return false }
+        if let system = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:)) {
+            return hiddenSystemItems.contains(system.rawValue)
+        }
+        return hidden.contains(item.bundleID)
+    }
+
+    private func update(configuration: MenuBarRows, row: Int, persist: Bool) async -> Bool {
+        guard started, isAvailable, !updating, restoringRevision == nil, !Task.isCancelled else { return false }
+        updating = true
+        defer { updating = false; resumeWaiters() }
+        let revision = epoch
+        let manualPauseAtEntry = manuallySuspended
+        if await updateOnce(configuration: configuration, row: row, persist: persist) { return true }
+        // A failed attempt has already revealed everything. Retry once immediately while
+        // retaining serialization; persistent failures wait for normal maintenance.
+        guard started, revision == epoch, restoringRevision == nil,
+              !Task.isCancelled, isAvailable, failureKey != nil,
+              manuallySuspended == manualPauseAtEntry else { return false }
+        lastScan = nil
+        log.note("Retrying native menu bar discovery and visibility after recovery")
+        return await updateOnce(configuration: configuration, row: row, persist: persist)
+    }
+
+    private func updateOnce(configuration: MenuBarRows, row: Int, persist: Bool) async -> Bool {
+        let revision = epoch
+        let snapshot = await scan()
+        guard started, revision == epoch, !Task.isCancelled, isAvailable else {
+            if revision == epoch { revealAll() }
+            return false
+        }
+        lastScan = now()
+        let previous = known
+        // Discovery is not a current visibility list: folding can omit system items from AX.
+        running = snapshot.runningBundleIdentifiers
+        let refreshed = Set(snapshot.items.map(\.bundleID)).union(snapshot.fullyReadBundleIdentifiers)
+            .subtracting(hidden).subtracting(snapshot.unreadableBundleIdentifiers)
+            .subtracting(snapshot.unregisteredBundleIdentifiers)
+        if snapshot.failureReason == nil {
+            let rediscovered = Set(snapshot.items.filter { Self.retainsDiscoveryAcrossEmptyReads($0) }.map(\.selectionKey))
+            let inputMenuRediscovered = snapshot.items.contains {
+                $0.bundleID.lowercased() == "com.apple.textinputmenuagent"
+            }
+            known = known.filter { _, item in
+                // Revoke stale single-menu capability when new input identities are ambiguous,
+                // and remove those stale identities when one canonical menu is read again.
+                if inputMenuRediscovered && item.bundleID.lowercased() == "com.apple.textinputmenuagent" { return false }
+                let concealedSystem = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))
+                    .map { hiddenSystemItems.contains($0.rawValue) } ?? false
+                // Replace the prior AX generation when a stable item reappears.
+                return running.contains(item.bundleID) && !rediscovered.contains(item.selectionKey)
+                    && (!refreshed.contains(item.bundleID) || concealedSystem || Self.retainsDiscoveryAcrossEmptyReads(item))
+            }
+        }
+        for item in snapshot.items { known[item.id] = item }
+        if previous != known { feed.send(()) }
+        if lastDiagnostics != snapshot.diagnostics {
+            lastDiagnostics = snapshot.diagnostics
+            for diagnostic in lastDiagnostics { log.note("Native menu bar discovery: \(diagnostic)") }
+        }
+        let next = Self.normalized(configuration, items: Array(known.values))
+        let selected = next.selectedKeys
+        let shown = Set(next.rows[row])
+        // Failures may recover automatically. An explicit Show all must remain paused.
+        let candidates = manuallySuspended ? [] : known.values.filter {
+            $0.canMove && selected.contains($0.selectionKey) && !shown.contains($0.selectionKey)
+        }
+        let concealed = candidates.filter {
+            !snapshot.unreadableBundleIdentifiers.contains($0.bundleID) || retainsHiddenIdentity($0)
+        }
+        let hiding = Set(concealed.filter {
+            $0.systemIdentifier == nil && !NativeMenuBarInventory.isSystemHost($0.bundleID)
+        }.map(\.bundleID))
+        let hidingSystemItems = Set(concealed.compactMap {
+            $0.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))?.rawValue
+        })
+        let hideInputMenu = concealed.contains(where: NativeMenuBarInventory.isInputMenu)
+        let needsRestriction = !hiding.isEmpty || !hidingSystemItems.isEmpty
+        // Resetting clears retained hidden identities. Intended restrictions must still
+        // respect unidentified/unregistered owners on the recovery attempt.
+        let needsAssessment = candidates.contains {
+            !NativeMenuBarInventory.isSystemHost($0.bundleID)
+                || $0.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:)) != nil
+        }
+        if needsAssessment, snapshot.hasUnidentifiedItems
+            || !Set(known.values.map(\.bundleID)).isDisjoint(with: snapshot.unregisteredBundleIdentifiers) {
+            return fail("menuBar.native.unidentified")
+        }
+        if let reason = snapshot.failureReason {
+            log.problem("Native menu bar inventory failed: \(reason)")
+            return fail("menuBar.native.incomplete", detail: reason)
+        }
+        var allowed = running.subtracting(hiding)
+        allowed.insert(MenuBarItem.managerBundleID)
+        if let own = Bundle.main.bundleIdentifier { allowed.insert(own) }
+        let allowedSystemItems = NativeMenuBarSystemItem.allowedByDefault.subtracting(hidingSystemItems)
+        // The input menu uses a separate system setting. Hide it before admitting the
+        // incoming row; restoration waits until the outgoing assessment items are hidden.
+        if hideInputMenu, !(await applyInputMenu(hidden: true, revision: revision)) { return false }
+        if !needsRestriction {
+            resetAssessment()
+        } else if appliedAllowlist != allowed || appliedSystemAllowlist != allowedSystemItems {
+            guard await backend.apply(allowedBundleIdentifiers: allowed, allowedSystemItems: allowedSystemItems) else {
+                guard revision == epoch, started else { return false }
+                log.problem("Native visibility failed: \(backend.failureReason ?? "unknown")")
+                return fail("menuBar.native.failed", detail: backend.failureReason)
+            }
+            guard started, revision == epoch, !Task.isCancelled, isAvailable else {
+                // reset/stop already invalidates the backend; release a cancellation after success too.
+                if revision == epoch { revealAll() }
+                return false
+            }
+            appliedAllowlist = allowed
+            appliedSystemAllowlist = allowedSystemItems
+        }
+        if !hideInputMenu, !(await applyInputMenu(hidden: false, revision: revision)) { return false }
+        hidden = hiding
+        hiddenSystemItems = hidingSystemItems
+        inputMenuHidden = hideInputMenu
+        let recovered = failureKey != nil
+        failureKey = nil
+        failureDetail = nil
+        let changed = rowConfiguration != next || currentRow != row
+        rowConfiguration = next; currentRow = row
+        if persist || changed { save(next, row) }
+        if changed || recovered { feed.send(()) }
+        return true
+    }
+
+    /// Input-menu notifications change a persistent preference with its own restoration lifetime.
+    private func applyInputMenu(hidden: Bool, revision: Int) async -> Bool {
+        guard let inputMenu else { return hidden ? fail("menuBar.native.inputMenuFailed") : true }
+        guard await inputMenu.apply(hidden: hidden) else {
+            guard revision == epoch, started else { return false }
+            if inputMenu.requiresExplicitResume { manuallySuspended = true }
+            log.problem("Input menu visibility failed: \(inputMenu.failureReason ?? "unknown")")
+            return fail("menuBar.native.inputMenuFailed", detail: inputMenu.failureReason)
+        }
+        guard started, revision == epoch, !Task.isCancelled, isAvailable else {
+            if revision == epoch { revealAll() }
+            return false
+        }
+        return true
+    }
+
+    private func fail(_ key: String, detail: String? = nil) -> Bool {
+        revealAll()
+        failureDetail = detail
+        if failureKey != key { failureKey = key; feed.send(()) }
+        return false
+    }
+
+    private func resetAssessment() {
+        backend.reset(); appliedAllowlist = nil; appliedSystemAllowlist = nil
+        hidden = []; hiddenSystemItems = []
+    }
+
+    private func revealAll() {
+        resetAssessment()
+        inputMenu?.reset()
+        inputMenuHidden = false
+    }
+
+    /// User actions wait for background discovery instead of failing because a scan is in flight.
+    private func waitForUpdate() async -> Bool {
+        while (updating || restoringRevision != nil), started, !Task.isCancelled {
+            await withCheckedContinuation { updateWaiters.append($0) }
+        }
+        if !isAvailable { revealAll() }
+        return started && isAvailable && !Task.isCancelled
+    }
+
+    private func resumeWaiters() {
+        let waiting = updateWaiters
+        updateWaiters = []
+        for waiter in waiting { waiter.resume() }
+    }
+
+    /// Coalesce ordinary app events without releasing the active restriction or cancelling
+    /// an activation. Events during a scan/apply require one more scan of the new app set.
+    private func applicationsChanged() {
+        guard started else { return }
+        applicationsDirty = true
+        guard applicationRefreshTask == nil else { return }
+        let revision = epoch
+        applicationRefreshTask = Task { [weak self] in
+            guard let self else { return }
+            defer { if revision == epoch { applicationRefreshTask = nil } }
+            while started, revision == epoch, applicationsDirty, !Task.isCancelled {
+                let ready = await waitForUpdate()
+                guard ready, started, revision == epoch, !Task.isCancelled else { return }
+                applicationsDirty = false
+                _ = await update(configuration: rowConfiguration, row: currentRow, persist: false)
+            }
+        }
+    }
+
+    /// Only a changed display layout invalidates visibility. Brightness/HDR animations
+    /// can notify every frame; leave those to normal maintenance without rescanning.
+    /// Session changes and renderer restarts still invalidate even with the same layout.
+    private func environmentChanged(reason: Notification.Name) {
+        guard started else { return }
+        let layout = displayLayout()
+        if reason == NSApplication.didChangeScreenParametersNotification,
+           let layout, layout == lastDisplayLayout, isAvailable { return }
+        lastDisplayLayout = layout
+        log.note("Native menu bar environment reset: \(reason.rawValue)")
+        epoch += 1; reconcileTask?.cancel(); lastScan = nil; revealAll()
+        applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
+        scheduleReconcile()
+    }
+
+    private func scheduleReconcile() {
+        let revision = epoch
+        reconcileTask = Task { [weak self] in
+            while let self, started, revision == epoch, !Task.isCancelled {
+                if !isAvailable { revealAll() }
+                else {
+                    let ready = await waitForUpdate()
+                    guard started, revision == epoch, !Task.isCancelled else { return }
+                    if ready, lastScan == nil || now() - lastScan! >= .seconds(5) {
+                        _ = await update(configuration: rowConfiguration, row: currentRow, persist: false)
+                    }
+                }
+                do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            }
+        }
+    }
+}

@@ -1,0 +1,129 @@
+import AppKit
+import ApplicationServices
+import Observation
+import ServiceManagement
+
+enum CabinetPage: String, CaseIterable {
+    case menuBar, shortcuts, settings, diagnostics
+    var title: String {
+        switch self {
+        case .settings: L10n.text("app.settings")
+        case .shortcuts: L10n.text("app.shortcuts")
+        case .menuBar: L10n.text("app.menuBar")
+        case .diagnostics: L10n.text("app.diagnostics")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .settings: "gearshape"
+        case .shortcuts: "keyboard"
+        case .menuBar: "menubar.rectangle"
+        case .diagnostics: "waveform.path.ecg"
+        }
+    }
+}
+
+@MainActor @Observable
+final class CabinetModel {
+    var page: CabinetPage = .menuBar { didSet { updateObservation() } }
+    let service: NativeMenuBarService
+    let editor: NativeMenuBarRowsSettingsModel
+    let navigator: MenuBarRowNavigator
+    let shortcuts = CabinetShortcuts()
+    let updates: AppUpdates
+    var accessibilityGranted = AXIsProcessTrusted()
+    var launchAtLogin = SMAppService.mainApp.status == .enabled
+    var settingsError: String?
+    private(set) var checkingDiagnostics = false
+    private(set) var diagnosticsCheckedAt: Date?
+    @ObservationIgnored private let log = DiagnosticLog("diagnostics")
+    var windowVisible = false { didSet { updateObservation() } }
+    var trayVisible = false { didSet { updateObservation() } }
+    var language: String {
+        get { L10n.language }
+        set { L10n.language = newValue; editor.refreshLanguage() }
+    }
+    var appearance = UserDefaults.standard.string(forKey: "appearance") ?? "light" {
+        didSet { UserDefaults.standard.set(appearance, forKey: "appearance"); applyAppearance() }
+    }
+
+    init(service: NativeMenuBarService? = nil, beforeUpdateRelaunch: @escaping @MainActor () async -> Void = {}) {
+        updates = AppUpdates(beforeRelaunch: beforeUpdateRelaunch)
+        let preferences = MenuBarPreferences()
+        let service = service ?? NativeMenuBarService(configuration: preferences.rows, currentRow: preferences.currentRow,
+                                           inputMenu: NativeInputMenuVisibility.shared,
+                                           save: { preferences.saveRows($0, current: $1) })
+        self.service = service
+        editor = NativeMenuBarRowsSettingsModel(service: service)
+        navigator = MenuBarRowNavigator(service: service) { [weak editor] in await editor?.refresh() }
+        applyAppearance()
+    }
+
+    func refreshPermission() {
+        accessibilityGranted = AXIsProcessTrusted()
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+        if observesMenuBar { Task { await checkDiagnostics() } }
+    }
+
+    func requestAccess() {
+        if !AXIsProcessTrusted() {
+            _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+        }
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        refreshPermission()
+    }
+
+    func checkDiagnostics() async {
+        guard !checkingDiagnostics else { return }
+        checkingDiagnostics = true
+        defer { checkingDiagnostics = false }
+        accessibilityGranted = AXIsProcessTrusted()
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+        await editor.refresh()
+        diagnosticsCheckedAt = Date()
+        log.note("Accessibility=\(accessibilityGranted), serviceAvailable=\(editor.available), items=\(editor.discoveredItemCount), issue=\(diagnosticsIssue ?? "none")")
+    }
+
+    var diagnosticsIssue: String? {
+        accessibilityGranted ? editor.unavailableReason
+            : L10n.text("diagnostics.accessMissing")
+    }
+    var diagnosticsDetails: [String] { service.diagnosticDetails }
+
+    var diagnosticServiceStatus: String {
+        if !accessibilityGranted { return L10n.text("diagnostics.waiting") }
+        if !editor.available { return L10n.text("diagnostics.unavailable") }
+        if editor.unavailableReason != nil { return L10n.text("diagnostics.attention") }
+        return L10n.text("diagnostics.available")
+    }
+
+    func copyDiagnostics() -> Bool {
+        let report = """
+        Cabinet / 屉 \(CabinetApp.version)
+        macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
+        App: \(Bundle.main.bundleURL.path)
+        Accessibility: \(accessibilityGranted ? "granted" : "missing")
+        Menu bar service: \(diagnosticServiceStatus)
+        Visibility suspended: \(editor.visibilityIsSuspended)
+        Discovered items: \(editor.discoveredItemCount)
+        Current row: \(service.currentRow + 1) / \(service.rowConfiguration.rows.count)
+        Last check: \(diagnosticsCheckedAt?.ISO8601Format() ?? "not checked")
+        Issue: \(diagnosticsIssue ?? "none")
+        Details: \(diagnosticsDetails.isEmpty ? "none" : diagnosticsDetails.joined(separator: "\n"))
+        """
+        NSPasteboard.general.clearContents()
+        return NSPasteboard.general.setString(report, forType: .string)
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            settingsError = nil
+        } catch { settingsError = error.localizedDescription }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    private func applyAppearance() { NSApp.appearance = NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua) }
+    private var observesMenuBar: Bool { trayVisible || windowVisible && (page == .menuBar || page == .diagnostics) }
+    private func updateObservation() { editor.setVisible(observesMenuBar) }
+}

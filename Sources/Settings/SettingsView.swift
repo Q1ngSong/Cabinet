@@ -1,0 +1,174 @@
+import AppKit
+import SwiftUI
+
+struct SettingsView: View {
+    @Bindable var model: CabinetModel
+    @ViewState private var helpTab: HelpTab?
+    @AppStorage("helpViewedVersion") private var viewedVersion = ""
+
+    var body: some View {
+        GeometryReader { room in
+            let width = SettingsPageLayout.navigationWidth(available: room.size.width)
+            let compact = width < 128
+            HStack(spacing: 0) {
+                VStack(spacing: 14) {
+                    Button {
+                        let initial: HelpTab = viewedVersion == CabinetApp.version ? .thanks : .changelog
+                        viewedVersion = CabinetApp.version
+                        helpTab = initial
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(nsImage: AppIdentity.brandImage).frame(width: 26, height: 26)
+                            if !compact { Text(AppIdentity.brandName).font(SettingsTypography.brand).lineLimit(1).minimumScaleFactor(0.8) }
+                            if viewedVersion != CabinetApp.version {
+                                Image(systemName: "bubble.left.fill").font(.system(size: 9)).foregroundStyle(.secondary)
+                            }
+                        }.frame(maxWidth: .infinity, alignment: compact ? .center : .leading).padding(.horizontal, 16)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).help(L10n.text("help.title")).padding(.top, 52)
+                    VStack(spacing: 3) {
+                        ForEach([CabinetPage.menuBar, .shortcuts, .settings], id: \.self) { page in
+                            navigationButton(page, compact: compact)
+                        }
+                    }.padding(.horizontal, 12)
+                    Spacer()
+                    navigationButton(.diagnostics, compact: compact).padding(.horizontal, 12).padding(.bottom, 16)
+                }.frame(width: width).background {
+                    Color.clear.glassEffect(.regular, in: UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14))
+                }
+                SettingsPages(model: model)
+                .environment(\.settingsCompactLayout, room.size.width - width < 600)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .sheet(item: $helpTab) { tab in
+                HelpSheet(initialTab: tab, availableSize: room.size,
+                          appearance: NSAppearance(named: model.appearance == "dark" ? .darkAqua : .aqua))
+            }
+        }
+        .environment(\.locale, Locale(identifier: model.language))
+        .preferredColorScheme(model.appearance == "dark" ? .dark : .light)
+        .padding(2).ignoresSafeArea(.container, edges: .top)
+        .frame(minWidth: 716, minHeight: 520)
+    }
+
+    private func navigationButton(_ page: CabinetPage, compact: Bool) -> some View {
+        Button { model.page = page } label: {
+            HStack(spacing: 10) {
+                Image(systemName: page.symbol).font(.system(size: 17)).frame(width: 18)
+                if !compact { Text(page.title).font(SettingsTypography.sidebarItem) }
+                if page == .diagnostics, model.updates.availableVersion != nil {
+                    Circle().fill(.tint).frame(width: 6, height: 6)
+                        .accessibilityLabel(L10n.text("updates.available", model.updates.availableVersion ?? ""))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 36, alignment: compact ? .center : .leading)
+            .padding(.horizontal, 12)
+            .background(.primary.opacity(model.page == page ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain).help(page.title)
+    }
+}
+
+/// Keep visited editors mounted so navigation preserves layout, scrolling and local state.
+private struct SettingsPages: View {
+    @Bindable var model: CabinetModel
+    @ViewState private var visited = Set<CabinetPage>()
+    var body: some View {
+        ZStack {
+            ForEach(CabinetPage.allCases.filter { visited.contains($0) || $0 == model.page }, id: \.self) { page in
+                Group {
+                    switch page {
+                    case .menuBar:
+                        NativeMenuBarRowsSettingsPage(model: model.editor, isActive: model.page == .menuBar,
+                                                     showShortcuts: { model.page = .shortcuts })
+                    case .shortcuts: ShortcutsPage(shortcuts: model.shortcuts, isActive: model.page == .shortcuts)
+                    case .settings: GeneralPage(model: model)
+                    case .diagnostics: DiagnosticsPage(model: model)
+                    }
+                }
+                .settingsPageTitle(page.title)
+                .opacity(page == model.page ? 1 : 0)
+                .allowsHitTesting(page == model.page)
+                .disabled(page != model.page)
+                .accessibilityHidden(page != model.page)
+                .zIndex(page == model.page ? 1 : 0)
+            }
+        }
+        .onChange(of: model.page, initial: true) { _, page in visited.insert(page) }
+    }
+
+}
+
+private struct GeneralPage: View {
+    @Bindable var model: CabinetModel
+    var body: some View {
+        Form {
+            Section(L10n.text("settings.appearance")) {
+                Picker(L10n.text("settings.glass"), selection: $model.appearance) {
+                    Text(L10n.text("settings.light")).tag("light")
+                    Text(L10n.text("settings.dark")).tag("dark")
+                }.pickerStyle(.segmented)
+            }
+            Section(L10n.text("settings.preferences")) {
+                Picker(L10n.text("settings.language"), selection: $model.language) {
+                    ForEach(L10n.languages) { language in
+                        Text(language.name).tag(language.id)
+                    }
+                }
+                Toggle(L10n.text("settings.launchAtLogin"),
+                       isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
+                if let error = model.settingsError { Text(error).foregroundStyle(.secondary) }
+            }
+        }.settingsFormStyle()
+    }
+}
+
+private struct ShortcutsPage: View {
+    @Bindable var shortcuts: CabinetShortcuts
+    var isActive: Bool
+    @ViewState private var recording: CabinetCommand?
+    @ViewState private var monitor: Any?
+
+    var body: some View {
+        SettingsPageTemplate {
+            VStack(spacing: 0) {
+                ForEach(CabinetCommand.allCases) { command in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(command.title); Spacer()
+                            Button(recording == command ? L10n.text("shortcuts.record") : shortcuts.values[command]?.label ?? "—") {
+                                record(command)
+                            }.frame(width: 150)
+                            Button { _ = shortcuts.set(command.defaultShortcut, for: command) } label: {
+                                Image(systemName: "arrow.counterclockwise")
+                            }.help(L10n.text("shortcuts.reset"))
+                        }
+                        if let error = shortcuts.errors[command] { Text(error).font(.caption).foregroundStyle(.secondary) }
+                    }.padding(14)
+                    Divider()
+                }
+                Text(L10n.text("shortcuts.hint"))
+                    .font(.caption).foregroundStyle(.secondary).padding(14)
+                Spacer()
+            }.padding(20)
+        }.onDisappear(perform: stopRecording)
+            .onChange(of: isActive) { _, active in if !active { stopRecording() } }
+    }
+
+    private func record(_ command: CabinetCommand) {
+        stopRecording(); shortcuts.suspendRecordingHotkeys(); recording = command
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode != 53 {
+                let shortcut = CabinetShortcut(event: event)
+                if !shortcuts.set(shortcut, for: command) { return nil }
+            }
+            stopRecording()
+            return nil
+        }
+    }
+    private func stopRecording() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        if recording != nil { shortcuts.resumeRecordingHotkeys() }
+        monitor = nil; recording = nil
+    }
+}
