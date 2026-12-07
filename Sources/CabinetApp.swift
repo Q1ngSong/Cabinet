@@ -21,6 +21,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem?
     private var preferencesObserver: NSObjectProtocol?
     private var displayedIcon: MenuBarIconStyle?
+    private var updatingMenuBarIcon = false
     private var settingsWindow: NSWindow?
     private lazy var tray = CabinetTray(model: model, openSettings: { [weak self] in self?.showSettings() },
                                        navigate: { [weak self] in self?.navigate($0) })
@@ -67,6 +68,9 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             source.resume(); signals.append(source)
         }
         if !model.accessibilityGranted { model.page = .diagnostics; showSettings() }
+        else if !model.showMenuBarIcon, model.shortcuts.errors[.openTray] != nil {
+            model.page = .shortcuts; showSettings()
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) { if launched { model.refreshPermission() } }
@@ -90,6 +94,14 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func updateMenuBarIcon() {
+        // AppKit writes the item's autosaved visibility and notifies defaults before this call returns.
+        guard !updatingMenuBarIcon else { return }
+        updatingMenuBarIcon = true
+        defer { updatingMenuBarIcon = false }
+        if let statusItem, statusItem.isVisible != model.showMenuBarIcon {
+            tray.dismiss()
+            statusItem.isVisible = model.showMenuBarIcon
+        }
         let style = MenuBarIconStyle.current
         if displayedIcon != style { statusItem?.button?.image = style.image; displayedIcon = style }
         statusItem?.button?.toolTip = L10n.text("app.statusHint")
@@ -97,7 +109,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func toggleTray(isClick: Bool = false) {
-        guard let button = statusItem?.button else { return }
+        let button = statusItem?.isVisible == true ? statusItem?.button : nil
         tray.toggle(at: button, isClick: isClick)
     }
 

@@ -7,6 +7,7 @@ import Observation
     private let view = MenuBarRowsView(frame: .zero)
     private let model: CabinetModel
     private var anchor: CGRect?
+    private var isCornerAnchored = false
     private var observationRevision = 0
     var isVisible: Bool { panel.isVisible }
 
@@ -34,10 +35,11 @@ import Observation
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
-    func toggle(at button: NSStatusBarButton, isClick: Bool) {
+    func toggle(at button: NSStatusBarButton?, isClick: Bool) {
         if isVisible { dismiss(); return }
         guard let anchor = Self.anchor(for: button, isClick: isClick) else { return }
         self.anchor = anchor
+        isCornerAnchored = button?.window == nil
         model.trayVisible = true; model.refreshPermission()
         update()
         panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(view)
@@ -83,8 +85,8 @@ import Observation
     }
 
     /// Secondary-display status scenes may report the primary frame; route the anchor to its screen.
-    static func anchor(for button: NSStatusBarButton, isClick: Bool) -> CGRect? {
-        guard let frame = button.window?.frame else { return nil }
+    static func anchor(for button: NSStatusBarButton?, isClick: Bool) -> CGRect? {
+        let frame = button?.window?.frame
         let screens = NSScreen.screens
         var pointer = NSEvent.mouseLocation
         if isClick, let location = NSApp.currentEvent?.cgEvent?.location {
@@ -92,11 +94,14 @@ import Observation
         }
         let screen = screens.first { $0.frame.contains(pointer) }
         return anchorFrame(button: frame, pointer: pointer, screens: screens.map(\.frame),
-            barHeight: max(frame.height, max(NSStatusBar.system.thickness, screen?.safeAreaInsets.top ?? 0)), isClick: isClick)
+            barHeight: max(frame?.height ?? 0, max(NSStatusBar.system.thickness, screen?.safeAreaInsets.top ?? 0)), isClick: isClick)
     }
-    static func anchorFrame(button: CGRect, pointer: CGPoint, screens: [CGRect], barHeight: CGFloat, isClick: Bool) -> CGRect? {
-        let source = screens.first { $0.contains(CGPoint(x: button.midX, y: button.midY)) }
+    static func anchorFrame(button: CGRect?, pointer: CGPoint, screens: [CGRect], barHeight: CGFloat, isClick: Bool) -> CGRect? {
+        let source = button.flatMap { button in screens.first { $0.contains(CGPoint(x: button.midX, y: button.midY)) } }
         guard let target = screens.first(where: { $0.contains(pointer) }) ?? source ?? screens.first else { return nil }
+        guard let button else {
+            return CGRect(x: target.maxX - 24, y: target.maxY - barHeight, width: 24, height: barHeight)
+        }
         let width = max(24, button.width)
         let rightInset = source.map { $0.maxX - button.maxX } ?? 8
         let x = isClick ? (button.contains(pointer) ? button.minX : pointer.x - width / 2) : target.maxX - rightInset - width
@@ -109,10 +114,15 @@ import Observation
         let size = view.preferredSize
         let bounds = NSScreen.screens.first { $0.frame.contains(CGPoint(x: anchor.midX, y: anchor.midY)) }?.frame
             ?? anchor.insetBy(dx: -500, dy: -500)
-        let x = max(bounds.minX + 8, min(anchor.maxX + 10 - size.width, bounds.maxX - size.width - 8))
-        let content = CGRect(x: x, y: max(bounds.minY + 8, anchor.minY - size.height - 3), width: size.width, height: size.height)
+        let content = Self.contentFrame(anchor: anchor, size: size, bounds: bounds, isCornerAnchored: isCornerAnchored)
         let frame = content.insetBy(dx: -MenuBarTrayContainerView.inset, dy: -MenuBarTrayContainerView.inset)
         if panel.frame != frame { panel.setFrame(frame, display: true) }
+    }
+
+    static func contentFrame(anchor: CGRect, size: CGSize, bounds: CGRect, isCornerAnchored: Bool) -> CGRect {
+        let x = max(bounds.minX + 8, min(anchor.maxX + 10 - size.width, bounds.maxX - size.width - 8))
+        return CGRect(x: x, y: max(bounds.minY + 8, anchor.minY - size.height - (isCornerAnchored ? 8 : 3)),
+                      width: size.width, height: size.height)
     }
 }
 

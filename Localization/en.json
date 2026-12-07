@@ -80,6 +80,9 @@
     "settings.preferences": "Preferences",
     "settings.language": "Language",
     "settings.launchAtLogin": "Launch Cabinet at login",
+    "settings.showMenuBarIcon": "Show Cabinet in the menu bar",
+    "settings.hiddenIconHint": "Press {0} to open the tray at the top right of the screen containing the pointer. Reopen Cabinet to return to Settings.",
+    "settings.fixTrayShortcut": "{0} Open Shortcuts to change the tray shortcut.",
     "shortcuts.record": "Press shortcut…",
     "shortcuts.reset": "Reset to default",
     "shortcuts.hint": "Click a shortcut to record. Press Esc to cancel.",
@@ -271,6 +274,13 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "Hide Cabinet's menu bar icon in Settings. The tray shortcut opens it at the top right of the screen containing the pointer; reopen Cabinet to return to Settings."
+      ]
+    },
     {
       "version": "0.0.1",
       "date": "2026-12-06",

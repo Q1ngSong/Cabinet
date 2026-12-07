@@ -117,6 +117,15 @@ private struct GeneralPage: View {
                 }
                 Toggle(L10n.text("settings.launchAtLogin"),
                        isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
+                Toggle(L10n.text("settings.showMenuBarIcon"), isOn: $model.showMenuBarIcon)
+                if !model.showMenuBarIcon {
+                    Text(L10n.text("settings.hiddenIconHint",
+                                  (model.shortcuts.values[.openTray] ?? CabinetCommand.openTray.defaultShortcut).label))
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let error = model.shortcuts.errors[.openTray] {
+                        Button(L10n.text("settings.fixTrayShortcut", error)) { model.page = .shortcuts }
+                    }
+                }
                 if let error = model.settingsError { Text(error).foregroundStyle(.secondary) }
             }
         }.settingsFormStyle()

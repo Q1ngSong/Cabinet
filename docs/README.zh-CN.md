@@ -28,9 +28,9 @@
 
 选中哪一行，菜单栏就只显示该行的图标，以及设定的常驻图标。
 
-![选中第 1 行，菜单栏显示该行图标和常驻图标](../public/assets/images/menu-bar-rows.png)
+[![选中第 1 行，菜单栏显示该行图标和常驻图标](../public/assets/images/menu-bar-rows.png)](https://q1ngsong.github.io/Cabinet/zh.html#demo)
 
-[观看菜单栏操作演示](../public/assets/videos/menu-bar-demo.mp4)
+[观看菜单栏操作演示](https://q1ngsong.github.io/Cabinet/zh.html#demo)
 
 ## 下载
 

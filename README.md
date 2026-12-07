@@ -28,9 +28,9 @@ A small menu bar utility for macOS 27. Organize your icons into rows and switch 
 
 Select a row to show only that row's icons, together with the icons you've set to remain visible.
 
-![The first row is selected, with its icons and always-visible icons shown in the menu bar](public/assets/images/menu-bar-rows.png)
+[![The first row is selected, with its icons and always-visible icons shown in the menu bar](public/assets/images/menu-bar-rows.png)](https://q1ngsong.github.io/Cabinet/#demo)
 
-[Watch the menu bar demo](public/assets/videos/menu-bar-demo.mp4)
+[Watch the menu bar demo](https://q1ngsong.github.io/Cabinet/#demo)
 
 ## Download
 

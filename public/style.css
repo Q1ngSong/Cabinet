@@ -29,6 +29,8 @@ a:focus-visible, video:focus-visible { outline: 3px solid var(--blue); outline-o
 .nav-download { padding-inline: 18px; border: 1px solid #d5dce8; border-radius: 24px; }
 .language-switch { gap: 6px; white-space: nowrap; }
 .language-switch svg { flex: none; }
+.github-link { justify-content: center; gap: 7px; padding-inline: 12px; border: 1px solid #d5dce8; border-radius: 24px; }
+.github-link svg { flex: none; }
 .hero { overflow: hidden; padding: 38px 0 66px; background: radial-gradient(ellipse at 50% 46%, #e9edff 0, transparent 65%); }
 .hero-copy { position: relative; padding-inline: 24px; text-align: center; animation: arrive 650ms both; }
 h1 { margin: 0; font-size: clamp(4rem, 8.5vw, 7rem); font-weight: 800; letter-spacing: -0.055em; line-height: 1.06; }
@@ -68,9 +70,12 @@ footer > a:last-child { display: inline-flex; align-items: center; min-height: 4
   .download-meta { font-size: 0.875rem; }
 }
 @media (max-width: 700px) {
-  .site-header { height: 68px; padding-inline: 20px; }
-  .site-header nav { gap: 16px; }
+  .site-header { height: 68px; padding-inline: 20px; gap: 12px; }
+  .site-header nav { gap: 12px; }
+  .site-header nav > a[href="#demo"] { display: none; }
   .nav-download { padding-inline: 13px; }
+  .github-link { width: 44px; padding: 0; }
+  .github-link span { display: none; }
   .hero { padding-top: 40px; padding-bottom: 44px; }
   .section-width, .demo-wrap { width: calc(100% - 40px); }
   .demo-wrap { margin-top: 34px; }

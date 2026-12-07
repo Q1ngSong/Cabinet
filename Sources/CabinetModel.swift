@@ -46,6 +46,9 @@ final class CabinetModel {
     var appearance = UserDefaults.standard.string(forKey: "appearance") ?? "light" {
         didSet { UserDefaults.standard.set(appearance, forKey: "appearance"); applyAppearance() }
     }
+    var showMenuBarIcon = UserDefaults.standard.object(forKey: "showMenuBarIcon") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showMenuBarIcon, forKey: "showMenuBarIcon") }
+    }
 
     init(service: NativeMenuBarService? = nil, beforeUpdateRelaunch: @escaping @MainActor () async -> Void = {}) {
         updates = AppUpdates(beforeRelaunch: beforeUpdateRelaunch)

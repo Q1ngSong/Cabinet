@@ -80,6 +80,9 @@
     "settings.preferences": "偏好设置",
     "settings.language": "界面语言",
     "settings.launchAtLogin": "登录时启动屉",
+    "settings.showMenuBarIcon": "在菜单栏显示屉图标",
+    "settings.hiddenIconHint": "按 {0} 在鼠标所在屏幕的右上角打开托盘。重新打开屉可返回设置。",
+    "settings.fixTrayShortcut": "{0} 前往快捷键修改托盘快捷键。",
     "shortcuts.record": "请按组合键…",
     "shortcuts.reset": "恢复默认",
     "shortcuts.hint": "点击组合键开始录制，按 Esc 取消。",
@@ -271,6 +274,13 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "设置中可隐藏屉的菜单栏图标，使用快捷键在鼠标所在屏幕右上角打开托盘；重新打开屉可返回设置。"
+      ]
+    },
     {
       "version": "0.0.1",
       "date": "2026-12-06",
