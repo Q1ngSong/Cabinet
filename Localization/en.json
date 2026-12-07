@@ -48,6 +48,7 @@
     "rows.settings.hideRow": "Hide “{0}” from the tray and skip it when switching rows",
     "rows.settings.unhideRow": "Make “{0}” visible again",
     "rows.settings.hidden": "Hidden",
+    "rows.settings.defaultHiddenName": "Hidden row",
     "rows.settings.keepVisibleRow": "Keep at least one row visible.",
     "rows.settings.nativeDescription": "On macOS 27, rows control apps and system icons. Icons from the same app appear or hide together; supported system icons can be assigned individually. All displays share the active row. Switching keeps the menu bar’s existing order and pointer position.",
     "rows.settings.nativeUnassignedHint": "Items outside these rows are not intentionally hidden; the macOS native interface may also affect other system status items.",
@@ -288,6 +289,13 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "Start new installations with three rows: two visible rows and a final “Hidden row” that is skipped when switching and omitted from the tray. Existing row configurations are preserved."
+      ]
+    },
     {
       "version": "1.0.1",
       "date": "2026-12-07",

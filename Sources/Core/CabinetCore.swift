@@ -31,9 +31,12 @@ enum AXFailure: Error, Equatable {
 struct MenuBarPreferences {
     var defaults: UserDefaults = .standard
     var rows: MenuBarRows {
-        MenuBarRows(defaults.array(forKey: "rows") as? [[String]] ?? [[], [], []],
-                    names: defaults.stringArray(forKey: "rowNames") ?? [],
-                    visibility: defaults.array(forKey: "rowVisibility") as? [Bool] ?? [])
+        guard let storedRows = defaults.array(forKey: "rows") as? [[String]] else {
+            return MenuBarRows([[], [], []], names: ["", "", L10n.text("rows.settings.defaultHiddenName")],
+                               visibility: [true, true, false])
+        }
+        return MenuBarRows(storedRows, names: defaults.stringArray(forKey: "rowNames") ?? [],
+                           visibility: defaults.array(forKey: "rowVisibility") as? [Bool] ?? [])
     }
     var currentRow: Int { defaults.integer(forKey: "currentRow") }
     func saveRows(_ rows: MenuBarRows, current: Int) {

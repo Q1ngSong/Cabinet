@@ -63,6 +63,10 @@ The application is written to `dist/Cabinet.app`. Source checkouts use ad-hoc si
 
 To use your own certificate, set `CABINET_SIGNING_IDENTITY` when building. An optional, ignored `Configuration/signing.json` can pin a local certificate; when present, the build checks that identity and never silently falls back. The maintainer’s local signing configuration is not distributed.
 
+## Key API references
+
+[Menu-bar feature and API reference](docs/MENUBAR_APIS.md) — core discovery, permission, visibility and recovery APIs, followed by the interfaces behind row switching, tray controls, and shortcuts.
+
 ## Support
 
 Report bugs and suggest improvements through [GitHub Issues](https://github.com/Q1ngSong/Cabinet/issues). To support development, click the app icon in the top-left corner of Settings and open **Support**.

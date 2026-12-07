@@ -4,15 +4,11 @@
 
 <h1 align="center">屉 · Cabinet</h1>
 
-<p align="center">
-  <a href="../LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2c3246?style=flat&amp;labelColor=1c2030" alt="许可：PolyForm Noncommercial" height="26"></a>
-  <a href="#本地构建"><img src="https://img.shields.io/badge/macOS-27-2c3246?style=flat&amp;labelColor=1c2030" alt="macOS 27" height="26"></a>
-  <a href="#本地构建"><img src="https://img.shields.io/badge/Swift-6.2%2B-2c3246?style=flat&amp;labelColor=1c2030" alt="Swift 6.2 或更高版本" height="26"></a>
-</p>
-
 <p align="center">给菜单栏留一点空间。</p>
 
 <p align="center">
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2c3246?style=flat&amp;labelColor=1c2030" alt="许可：PolyForm Noncommercial" height="26"></a>
+  <a href="#本地构建"><img src="https://img.shields.io/badge/macOS-27-2c3246?style=flat&amp;labelColor=1c2030" alt="macOS 27" height="26"></a>
   <a href="https://q1ngsong.github.io/Cabinet/"><img src="https://img.shields.io/badge/Website-1c2030?style=flat" alt="网站" height="26"></a>
   <a href="https://github.com/Q1ngSong/Cabinet/releases"><img src="https://img.shields.io/badge/Download-4c8dff?style=flat" alt="下载" height="26"></a>
   <a href="https://github.com/Q1ngSong/Cabinet/releases"><img src="https://img.shields.io/badge/All%20releases-1c2030?style=flat" alt="所有版本" height="26"></a>
@@ -69,6 +65,10 @@ sh scripts/build.sh
 构建产物位于 `dist/Cabinet.app`。源码副本默认使用临时签名，不需要维护者的证书。通过诊断页前往系统设置授予辅助功能权限；无需屏幕录制权限。临时签名在重新构建后可能需要重新授权，长期安装使用时应保持签名身份一致。
 
 使用自己的证书时，可在构建前设置 `CABINET_SIGNING_IDENTITY`。本地可选的 `Configuration/signing.json` 用于固定证书，已加入忽略列表；存在此配置时，构建会校验固定身份，不会静默退回临时签名。维护者的本机签名配置不随源码分发。
+
+## 关键接口参考
+
+[菜单栏核心功能与接口参考](MENUBAR_APIS.zh-CN.md) · [English](MENUBAR_APIS.md)：先介绍项目发现、权限、可见性控制与恢复，再说明行切换、托盘及快捷键所依赖的接口，供开发者学习和审核。
 
 ## 支持
 

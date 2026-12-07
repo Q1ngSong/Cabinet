@@ -48,6 +48,7 @@
     "rows.settings.hideRow": "隐藏“{0}”：切换时跳过，也不在托盘显示",
     "rows.settings.unhideRow": "恢复显示“{0}”",
     "rows.settings.hidden": "已隐藏",
+    "rows.settings.defaultHiddenName": "隐藏行",
     "rows.settings.keepVisibleRow": "至少保留一行可见。",
     "rows.settings.nativeDescription": "macOS 27 按行控制应用和系统图标。同一应用的多个图标一起显隐，支持的系统图标可单独分组。所有显示器共享当前行，切换保留菜单栏原有顺序和指针位置。",
     "rows.settings.nativeUnassignedHint": "未加入各行的项目不会主动隐藏；部分系统状态项可能受 macOS 原生接口连带影响。",
@@ -288,6 +289,13 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "首次初始化时创建三行：前两行正常显示，最后一行命名为“隐藏行”，默认在切换时跳过且不在托盘显示；已有行配置保持不变。"
+      ]
+    },
     {
       "version": "1.0.1",
       "date": "2026-12-07",
