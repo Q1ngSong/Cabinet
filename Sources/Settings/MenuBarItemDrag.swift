@@ -38,17 +38,19 @@ struct MenuBarItemDrag: Codable, Transferable {
 struct MenuBarItemDropTarget: NSViewRepresentable {
     let session: MenuBarItemDragSession
     let enabled: Bool
+    var viewport: CGRect? = nil
     let move: (MenuBarItemDrag) -> Bool
 
     func makeNSView(context: Context) -> MenuBarItemDropView { MenuBarItemDropView() }
     func updateNSView(_ view: MenuBarItemDropView, context: Context) {
-        view.session = session; view.enabled = enabled; view.move = move
+        view.session = session; view.enabled = enabled; view.viewport = viewport; view.move = move
     }
 }
 
 @MainActor final class MenuBarItemDropView: NSView {
     var session: MenuBarItemDragSession?
     var enabled = true
+    var viewport: CGRect?
     var move: (MenuBarItemDrag) -> Bool = { _ in false }
     private static let pasteboardType = NSPasteboard.PasteboardType(MenuBarItemDrag.contentType.identifier)
 
@@ -61,11 +63,20 @@ struct MenuBarItemDropTarget: NSViewRepresentable {
 
     // The transparent target must never intercept ordinary clicks or the start of a drag.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        enabled && session?.item != nil ? super.hitTest(point) : nil
+        enabled && session?.item != nil && containsDropLocation(superview?.convert(point, to: nil) ?? point)
+            ? super.hitTest(point) : nil
+    }
+
+    private func containsDropLocation(_ windowPoint: NSPoint) -> Bool {
+        guard let viewport else { return true }
+        guard let content = window?.contentView else { return false }
+        var point = content.convert(windowPoint, from: nil)
+        if !content.isFlipped { point.y = content.bounds.maxY - point.y }
+        return viewport.contains(point)
     }
 
     private func operation(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard enabled, let item = session?.item,
+        guard enabled, containsDropLocation(sender.draggingLocation), let item = session?.item,
               sender.draggingPasteboard.availableType(from: [Self.pasteboardType]) != nil else { return [] }
         let operation: NSDragOperation = item.sourceRow == nil ? .copy : .move
         return sender.draggingSourceOperationMask.contains(operation) ? operation : []

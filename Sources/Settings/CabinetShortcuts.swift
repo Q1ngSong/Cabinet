@@ -3,13 +3,14 @@ import Carbon
 import Observation
 
 enum CabinetCommand: UInt32, CaseIterable, Identifiable {
-    case openTray = 1, nextRow = 2, previousRow = 3
+    case openTray = 1, nextRow = 2, previousRow = 3, openSettings = 4
     var id: UInt32 { rawValue }
     var title: String {
         switch self {
         case .openTray: L10n.text("shortcuts.openTray")
         case .nextRow: L10n.text("shortcuts.nextRow")
         case .previousRow: L10n.text("shortcuts.previousRow")
+        case .openSettings: L10n.text("shortcuts.openSettings")
         }
     }
     var defaultShortcut: CabinetShortcut {
@@ -19,8 +20,10 @@ enum CabinetCommand: UInt32, CaseIterable, Identifiable {
         case .openTray: code = kVK_ANSI_M; key = "M"
         case .nextRow: code = kVK_RightArrow; key = "→"
         case .previousRow: code = kVK_LeftArrow; key = "←"
+        case .openSettings: code = kVK_ANSI_Slash; key = "/"
         }
-        return CabinetShortcut(keyCode: UInt32(code), modifiers: UInt32(controlKey | optionKey), key: key)
+        let modifiers = self == .openSettings ? optionKey : controlKey | optionKey
+        return CabinetShortcut(keyCode: UInt32(code), modifiers: UInt32(modifiers), key: key)
     }
 }
 
@@ -51,7 +54,7 @@ struct CabinetShortcut: Codable, Equatable {
     }
 }
 
-/// Register only the three named hotkeys. No event tap or global pointer interception.
+/// Register only the named hotkeys. No event tap or global pointer interception.
 @MainActor @Observable
 final class CabinetShortcuts {
     private(set) var values: [CabinetCommand: CabinetShortcut] = [:]
@@ -74,7 +77,10 @@ final class CabinetShortcuts {
                     fallback = matching
                 }
             }
-            values[command] = saved?.isValid == true ? saved : fallback
+            let shortcut = (saved?.isValid == true ? saved : nil) ?? fallback
+            if command == .openSettings, values.values.contains(where: { $0.keyCode == shortcut.keyCode && $0.modifiers == shortcut.modifiers }) {
+                errorKeys[command] = "shortcuts.duplicate"
+            } else { values[command] = shortcut }
         }
     }
 

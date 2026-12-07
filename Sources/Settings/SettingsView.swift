@@ -36,7 +36,7 @@ struct SettingsView: View {
                 }.frame(width: width).background {
                     Color.clear.glassEffect(.regular, in: UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14))
                 }
-                SettingsPages(model: model)
+                SettingsPages(model: model, showGuide: { helpTab = .guide })
                 .environment(\.settingsCompactLayout, room.size.width - width < 600)
             }
             .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -72,6 +72,7 @@ struct SettingsView: View {
 /// Keep visited editors mounted so navigation preserves layout, scrolling and local state.
 private struct SettingsPages: View {
     @Bindable var model: CabinetModel
+    let showGuide: () -> Void
     @ViewState private var visited = Set<CabinetPage>()
     var body: some View {
         ZStack {
@@ -79,8 +80,9 @@ private struct SettingsPages: View {
                 Group {
                     switch page {
                     case .menuBar:
-                        NativeMenuBarRowsSettingsPage(model: model.editor, isActive: model.page == .menuBar,
-                                                     showShortcuts: { model.page = .shortcuts })
+                        NativeMenuBarRowsSettingsPage(model: model.editor, showMenuBarIcon: model.showMenuBarIcon,
+                                                     isActive: model.page == .menuBar,
+                                                     showShortcuts: { model.page = .shortcuts }, showGuide: showGuide)
                     case .shortcuts: ShortcutsPage(shortcuts: model.shortcuts, isActive: model.page == .shortcuts)
                     case .settings: GeneralPage(model: model)
                     case .diagnostics: DiagnosticsPage(model: model)

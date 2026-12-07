@@ -3,7 +3,7 @@ import SwiftUI
 import WebKit
 
 enum HelpTab: String, Identifiable {
-    case thanks, changelog
+    case thanks, guide, changelog
 
     var id: String { rawValue }
 }

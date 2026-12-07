@@ -30,6 +30,7 @@ final class NativeMenuBarService: MenuBarService {
     var visibilityIsSuspended: Bool { suspended }
     private(set) var rowConfiguration: MenuBarRows
     private(set) var currentRow: Int
+    var inventoryRevision: Int? { inventoryGeneration }
     var selectedKeys: Set<String> { rowConfiguration.selectedKeys }
     var isAvailable: Bool { available() && backend.isAvailable }
     var unavailableReason: String? {
@@ -54,6 +55,8 @@ final class NativeMenuBarService: MenuBarService {
     private let now: () -> ContinuousClock.Instant
     private let feed = Broadcaster<Void>()
     private var known: [String: MenuBarItem] = [:]
+    private var inventoryGeneration = 0
+    private var inputMenuWasAvailable = false
     private var hidden = Set<String>()
     private var hiddenSystemItems = Set<Int>()
     private var inputMenuHidden = false
@@ -87,8 +90,9 @@ final class NativeMenuBarService: MenuBarService {
          observeWorkspace: Bool = true, now: @escaping () -> ContinuousClock.Instant = { .now },
          notifications: NotificationCenter = .default, workspaceNotifications: NotificationCenter? = nil,
          save: @escaping (MenuBarRows, Int) -> Void = { _, _ in }) {
-        rowConfiguration = MenuBarRows(configuration.rows.map { $0.filter { !$0.hasPrefix("session:") } }, names: configuration.names)
-        self.currentRow = rowConfiguration.rows.indices.contains(currentRow) ? currentRow : 0
+        rowConfiguration = MenuBarRows(configuration.rows.map { $0.filter { !$0.hasPrefix("session:") } },
+                                      names: configuration.names, visibility: configuration.visibility)
+        self.currentRow = rowConfiguration.visibleRow(atOrAfter: currentRow)
         self.backend = backend ?? NativeMenuBarVisibility()
         self.inputMenu = inputMenu
         self.scan = scan; self.available = available; self.observeWorkspace = observeWorkspace; self.save = save
@@ -182,13 +186,14 @@ final class NativeMenuBarService: MenuBarService {
         let wasSuspended = suspended
         defer { if wasSuspended != suspended { feed.send(()) } }
         manuallySuspended = false
-        return await update(configuration: configuration, row: row ?? min(currentRow, configuration.rows.count - 1), persist: true)
+        let target = configuration.visibleRow(atOrAfter: row ?? min(currentRow, configuration.rows.count - 1))
+        return await update(configuration: configuration, row: target, persist: true)
     }
 
     func switchRow(to row: Int) async -> Bool {
         start()
         let revision = epoch
-        guard await waitForUpdate(), revision == epoch, rowConfiguration.rows.indices.contains(row) else { return false }
+        guard await waitForUpdate(), revision == epoch, rowConfiguration.isVisible(row) else { return false }
         let wasSuspended = suspended
         defer { if wasSuspended != suspended { feed.send(()) } }
         manuallySuspended = false
@@ -259,7 +264,7 @@ final class NativeMenuBarService: MenuBarService {
                 if NativeMenuBarInventory.isSystemHost(bundle) { return [key] }
                 return bundle.isEmpty ? [] : [bundle + ":native"]
             }
-        }, names: configuration.names)
+        }, names: configuration.names, visibility: configuration.visibility)
     }
 
     /// System capacity/folding can omit these known items without ending their owner's lifetime.
@@ -327,7 +332,16 @@ final class NativeMenuBarService: MenuBarService {
             }
         }
         for item in snapshot.items { known[item.id] = item }
-        if previous != known { feed.send(()) }
+        // Switching rows moves and hides originals without changing the editor's icon list.
+        let inputMenuAvailable = inputMenu?.isAvailable == true
+        let capabilityChanged = inputMenuWasAvailable != inputMenuAvailable
+        if previous.count != known.count || capabilityChanged || known.contains(where: { id, item in
+            guard let old = previous[id] else { return true }
+            return old.title != item.title || old.bundleID != item.bundleID || old.selectionKey != item.selectionKey
+                || old.canMove != item.canMove || old.systemIdentifier != item.systemIdentifier
+        }) { inventoryGeneration += 1 }
+        inputMenuWasAvailable = inputMenuAvailable
+        if previous != known || capabilityChanged { feed.send(()) }
         if lastDiagnostics != snapshot.diagnostics {
             lastDiagnostics = snapshot.diagnostics
             for diagnostic in lastDiagnostics { log.note("Native menu bar discovery: \(diagnostic)") }

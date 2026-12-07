@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/assets/images/banner.svg" width="100%" alt="屉 · Cabinet — v0.0.1" />
+  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v0.0.2" />
 </p>
 
-<h1 align="center">Cabinet · 屉</h1>
+<h1 align="center">Cabinet</h1>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2c3246?style=flat&amp;labelColor=1c2030" alt="License: PolyForm Noncommercial" height="26"></a>
@@ -45,7 +45,7 @@ Open the DMG and drag Cabinet into Applications. Release builds use a fixed sign
 - Choose from 20 solid menu bar icons. Offset is the default, with a colored mark in Settings and Help.
 - Use Diagnostics to grant Accessibility access, check menu bar readiness and copy a diagnostic report.
 - Double-click a row name to rename it. Drag between rows to move an icon, or within a row to reorder it, then apply the changes together.
-- Customize the three global shortcuts for the tray, next row and previous row.
+- Customize global shortcuts for the tray, Settings, next row and previous row.
 - In the native tray, use Tab / ↓ for the next row, Shift-Tab / ↑ for the previous row, 1–9 to select, and Esc to close.
 - Choose light or dark Liquid Glass. Open the app icon in Settings for Thanks, Getting started, Changelog and Support.
 - Use **Show all icons** to pause hiding. A normal quit restores visibility; input-menu recovery also runs on the next launch after an interrupted shutdown.

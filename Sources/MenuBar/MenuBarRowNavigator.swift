@@ -20,11 +20,14 @@ final class MenuBarRowNavigator {
             guard let self, !stopped, !Task.isCancelled else { return }
             switch action {
             case .cycle(let step):
-                let count = service.rowConfiguration.rows.count
-                let row = (service.currentRow + step % count + count) % count
-                _ = await service.switchRow(to: row)
+                let rows = service.rowConfiguration.visibleRows
+                let position = rows.firstIndex(of: service.currentRow)
+                    ?? (step < 0 ? rows.firstIndex { $0 > service.currentRow } ?? 0
+                        : rows.lastIndex { $0 < service.currentRow } ?? rows.count - 1)
+                let index = (position + step % rows.count + rows.count) % rows.count
+                _ = await service.switchRow(to: rows[index])
             case .select(let row):
-                guard service.rowConfiguration.rows.indices.contains(row) else { return }
+                guard service.rowConfiguration.isVisible(row) else { return }
                 _ = await service.switchRow(to: row)
             case .showAll: _ = await service.resetLayout()
             }

@@ -4,7 +4,7 @@ import SwiftUI
 @main @MainActor
 enum CabinetApp {
     /// Keep the app, bundle metadata and bundled changelog on the same version.
-    static let version = "0.0.1"
+    static let version = "0.0.2"
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -52,6 +52,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             case .openTray: self.toggleTray()
             case .nextRow: self.navigate(.cycle(1))
             case .previousRow: self.navigate(.cycle(-1))
+            case .openSettings: self.toggleSettings()
             }
         }
         model.shortcuts.start(); model.service.start()
@@ -113,6 +114,12 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         tray.toggle(at: button, isClick: isClick)
     }
 
+    private func toggleSettings() {
+        if let window = settingsWindow, window.isKeyWindow, NSApp.isActive, window.isVisible,
+           window.isOnActiveSpace, !window.isMiniaturized, !NSApp.isHidden { window.close() }
+        else { showSettings() }
+    }
+
     @objc func showSettings() {
         tray.dismiss()
         if settingsWindow == nil {
@@ -121,11 +128,16 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                   backing: .buffered, defer: false)
             window.title = AppIdentity.displayName; window.titleVisibility = .hidden; window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false; window.minSize = NSSize(width: 716, height: 520)
+            window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .canJoinAllApplications]
             window.contentView = NSHostingView(rootView: SettingsView(model: model)); window.delegate = self
             window.setFrameAutosaveName("Cabinet.Settings"); window.center(); settingsWindow = window
         }
+        guard let window = settingsWindow else { return }
         model.windowVisible = true; model.refreshPermission()
-        NSApp.activate(); settingsWindow?.makeKeyAndOrderFront(nil)
+        // Order the window onto the current Space before activation can select its previous desktop.
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.orderFrontRegardless()
+        NSApp.activate(); window.makeKeyAndOrderFront(nil)
     }
     func windowWillClose(_ notification: Notification) { model.windowVisible = false }
     func windowDidBecomeKey(_ notification: Notification) { model.refreshPermission() }

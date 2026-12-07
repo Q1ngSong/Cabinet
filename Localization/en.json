@@ -19,10 +19,11 @@
     "rows.settings.removeRowDetail": "Items used only in this row will return to the permanent menu bar when you apply.",
     "rows.settings.inventory": "Discovered items",
     "rows.settings.search": "Search apps or items",
+    "rows.settings.openSearch": "Search items",
+    "rows.settings.closeSearch": "Close search",
     "rows.settings.assigned": "Assigned to a row",
     "rows.settings.loading": "Reading menu bar items…",
     "rows.settings.noItems": "No matching menu bar items.",
-    "rows.settings.current": "Visible now",
     "rows.settings.drop": "Drop items here",
     "rows.settings.removeItem": "Remove from this row",
     "rows.settings.reorder": "Reorder row {0}",
@@ -44,7 +45,10 @@
     "rows.settings.nativeLinked": "All menu bar items from this app share row membership and visibility.",
     "rows.settings.nativeItems": "{0} items",
     "rows.settings.showRow": "Show this row",
-    "rows.settings.nativeUnassignedCount": "· {0} items to organize",
+    "rows.settings.hideRow": "Hide “{0}” from the tray and skip it when switching rows",
+    "rows.settings.unhideRow": "Make “{0}” visible again",
+    "rows.settings.hidden": "Hidden",
+    "rows.settings.keepVisibleRow": "Keep at least one row visible.",
     "rows.settings.nativeDescription": "On macOS 27, rows control apps and system icons. Icons from the same app appear or hide together; supported system icons can be assigned individually. All displays share the active row. Switching keeps the menu bar’s existing order and pointer position.",
     "rows.settings.nativeUnassignedHint": "Items outside these rows are not intentionally hidden; the macOS native interface may also affect other system status items.",
     "rows.settings.nativeReset": "Show all icons",
@@ -115,6 +119,7 @@
     "rows.settings.renameHint": "Double-click to rename. Return confirms; Esc cancels.",
     "rows.settings.rename": "Rename",
     "shortcuts.openTray": "Open menu bar tray",
+    "shortcuts.openSettings": "Show or hide Settings",
     "shortcuts.nextRow": "Switch to next row",
     "shortcuts.previousRow": "Switch to previous row",
     "shortcuts.registrationFailed": "Could not register shortcuts.",
@@ -122,10 +127,11 @@
     "shortcuts.duplicate": "Another action uses this shortcut.",
     "shortcuts.unavailable": "This shortcut is unavailable. Choose another.",
     "rows.settings.clickHint": "Click: next row · Right-click: tray",
+    "rows.settings.iconHiddenHint": "Enable the menu bar icon in Settings.",
     "rows.settings.usageNotes": "Usage notes",
     "rows.settings.iconPicker": "Menu bar icon",
     "app.name": "Cabinet",
-    "app.brandName": "Cabinet · 屉",
+    "app.brandName": "Cabinet",
     "app.quit": "Quit Cabinet",
     "icons.drawers": "Offset",
     "icons.cabinet": "Twin",
@@ -268,16 +274,36 @@
     "source": "README.md",
     "chapters": [
       {
-        "title": "Menu bar",
-        "markdown": "Arrange menu bar items into rows in **Settings → Menu bar**. Click a discovered item to assign a row, or drag it into a row. Dragging between rows moves the item out of its source row; dragging within a row changes its order. Cancelling or dropping outside a row leaves the item in place. Items outside every row keep their normal visibility. Double-click a row name to rename it; Return confirms and Esc cancels. Click **Apply** to save. The bottom **Usage notes** can be collapsed and stay collapsed.\n\nLeft-click Cabinet in the menu bar to switch to the next row. Right-click to open the tray and select any row. Choose one of 20 menu bar icons in Settings. Set the three global hotkeys for the tray, next row and previous row in **Shortcuts**. With the tray open, use **Tab / ↓** for the next row, **Shift-Tab / ↑** for the previous row, **1–9** to select a row, and **Esc** to close.\n\n**Show all icons** pauses hiding. A normal quit restores visibility. Input menu recovery also runs at the next launch after a forced quit.\n\nCabinet requires macOS 27 and Accessibility access. It uses private macOS visibility interfaces; support for future system versions is not guaranteed.\n\nCheck Accessibility access in **Diagnostics**. Click **Open System Settings** and enable Cabinet under Privacy & Security → Accessibility. Returning to the app checks automatically; you can also click **Diagnostics & Updates**. If the service remains unavailable, use **Copy diagnostics** when reporting the issue."
+        "title": "Features",
+        "markdown": "### 1.1 Understand menu bar rows\n\n**Cabinet** organizes menu bar icons into **rows**. Selecting a row shows its icons together with items that have not been assigned to any row. Arrange rows around work, messaging or creative tasks. An item can belong to more than one row.\n\nOn first launch, open **Diagnostics**, grant **Accessibility access** when prompted, then return to Menu bar to organize your items.\n\n### 1.2 Discovered items and search\n\n**Discovered items** lists recognized menu bar items in this order: **read-only → organized → unassigned**. A green dot marks an item assigned to a row. Unsupported items, such as **Live Activities**, are dimmed and listed first.\n\nClick the **magnifying glass** beside the heading to reveal search. Search by app or item name. Click it again or press **Esc** to close search and clear the filter. Discovered items stays at the top while you scroll through your rows, so you can keep choosing icons from it.\n\nClick a discovered item to choose a destination row, or **drag it into a row**. Adding from this list preserves any memberships in other rows. The list regroups after **Apply**, keeping positions stable while you edit.\n\n### 1.3 Add a row\n\nAt the end of the rows, click the single-line button with a **dashed border and circular plus icon**. It previews the next row number: four existing rows are followed by **Row 5**. Click anywhere in the template to **add a row**, then choose **Apply** to save it.\n\n### 1.4 Rename and reorder rows\n\n**Double-click a row name** to rename it, for example Work or Music. Press **Return** to confirm or **Esc** to cancel the name edit.\n\nDrag the **three-line handle** beside a name to reorder the entire row. Its name, icons and visibility setting move together. Choose **Apply** to save.\n\n### 1.5 Show a row\n\n**Click an app icon within a row** to select the icon and show that row. Click it again to clear the selection outline while keeping the current row visible. Apply any pending row edits before switching. You can still drag row icons to organize them; a click switches the displayed row.\n\n**Left-click Cabinet’s menu bar icon** for the next row, or **right-click to open the tray**. Choose a row in the tray or use the next-row and previous-row shortcuts.\n\n### 1.6 Hide and restore a row\n\nHover over a row’s **Delete button** to reveal the eye button to its left. Click the **eye** to change visibility, then **Apply**.\n\n**Hidden rows** are skipped when cycling forward or backward and are omitted from the tray. Their names and icons remain in the editor. Hidden row names are dimmed; use the eye again to restore them. At least one row must stay visible. Hiding the current row selects the next visible row.\n\n### 1.7 Delete a row\n\nClick the row’s **Delete button**. A nonempty row asks for confirmation using its current name. Choose **Apply** to save the deletion.\n\nItems belonging only to that row become **unassigned** and remain visible after applying. Items that still belong to another row continue to follow that row. At least one row is kept. Before applying, **Revert** restores the previous configuration.\n\n### 1.8 Move icons between rows and reorder them\n\n**Dragging between rows moves the item**: dropping it into the destination removes it from its source row. If the destination already contains it, the memberships are merged without adding a duplicate.\n\nTo **exchange icons between rows**, move the first item into the second row, then move the other item back into the first. Drag within a row to reorder. Cancelling or dropping outside the rows preserves the original position.\n\nChoose **Apply** when finished, or **Revert** to return to the last applied configuration.\n\n### 1.9 Show all icons\n\n**Show all icons** in the bottom toolbar pauses row hiding so you can inspect the full menu bar. Your rows are kept. Selecting a row or applying the configuration resumes row visibility.\n\n**Usage notes** opens this guide directly. A normal quit restores the menu bar visibility managed by Cabinet."
+      },
+      {
+        "title": "Shortcuts",
+        "markdown": "### 2.1 Four common actions\n\nOpen **Shortcuts** in the sidebar to view or change your current bindings. Existing bindings are preserved, so **the combinations shown there take precedence**. Fresh installations use these defaults:\n\n| Action | Initial default | Purpose |\n| --- | --- | --- |\n| **Open tray** | **Control+Option+M** | Show or hide the row tray |\n| **Next row** | **Control+Option+→** | Select the next visible row |\n| **Previous row** | **Control+Option+←** | Select the previous visible row |\n| **Open Settings** | **Option+/** | Show or hide Settings |\n\nYou can use your preferred combinations, such as **Option+M** for **Open tray**.\n\n**Next row** and **Previous row** wrap around and skip hidden rows. **Open Settings** brings the window onto the current desktop. Press it again when Settings is focused to close it. Closing Settings preserves unapplied edits.\n\n### 2.2 Change a shortcut\n\nClick an action’s shortcut recorder, then press the new combination. Global shortcuts need at least one of **Command, Option or Control**. The page reports duplicate bindings or registration failures so you can choose another combination.\n\nEach action can be reset to its default. Before hiding Cabinet’s menu bar icon, check that **Open tray** and **Open Settings** work as expected.\n\n### 2.3 Use the tray with the keyboard\n\nAfter opening the tray with a right-click or shortcut:\n\n- **Tab / ↓** selects the next visible row.\n- **Shift+Tab / ↑** selects the previous visible row.\n- **1–9** selects the row with that number in the tray.\n- **Esc** closes the tray.\n\nHidden rows are omitted from the tray and skipped during cycling."
+      },
+      {
+        "title": "Settings",
+        "markdown": "### 3.1 Language\n\nChoose **Simplified Chinese** or **English** in **Settings → Language**. Interface text, hints, help and release notes update together.\n\n### 3.2 Appearance\n\nChoose the **Light** or **Dark** Liquid Glass appearance in **Settings → Appearance**. The app and its information window share the same appearance.\n\n### 3.3 Menu bar icon\n\n**Show Cabinet in the menu bar** controls whether Cabinet’s icon appears in the system menu bar. When enabled, use the **icon picker** at the top of the Menu bar page to choose a style.\n\nWhen hidden, the picker is **dimmed and disabled** and the hint directs you to enable the icon in Settings. Enabling it restores the picker immediately and keeps your previous style.\n\nWith the icon hidden, **Open tray** opens the tray at the top right of the screen containing the pointer. Use **Open Settings** to return to Settings. Reopening the Cabinet app also opens Settings.\n\n### 3.4 Launch at login\n\nEnable **Launch at login** to start Cabinet when you sign in to macOS and continue using your saved rows.\n\n### 3.5 Permissions, diagnostics and updates\n\n**Diagnostics**, at the bottom of the sidebar, checks **Accessibility access**, menu bar service status and app updates. If access is missing, open System Settings from Diagnostics, enable Cabinet under Privacy & Security → Accessibility, then return to the app.\n\nCabinet requires Accessibility access to organize the menu bar. **Screen Recording access is not required**. Run diagnostics again after a system update or permission change. **Copy diagnostics** provides useful information when reporting a problem.\n\nThe same page provides update checks and automatic update options, including manual checks, automatic notifications and automatic download and installation.\n\n### 3.6 Guide, website and feedback\n\nClick the **Cabinet icon** at the top left to open the information window with **Thanks, Getting started, Changelog and Support**. **Usage notes** in the bottom toolbar opens Getting started directly. Use the contents list to switch between the three guide chapters.\n\n**Meet Cabinet** opens the website, **GitHub** opens the source repository, and **Feedback** opens the issue tracker."
       }
     ]
   },
   "changelog": [
     {
-      "version": null,
-      "date": null,
+      "version": "0.0.2",
+      "date": "2026-12-07",
       "changes": [
+        "Use Cabinet throughout the English interface, help and diagnostics. Keep the Chinese name in Chinese versions, and use Cabinet in the shared banner and English README.",
+        "Switch rows by clicking an icon without putting Settings into an applying state or reloading the page. Row edits are still saved only with Apply.",
+        "Expand Getting started into Features, Shortcuts and Settings with numbered subsections and detailed instructions. Meet Cabinet now opens the website.",
+        "Add rows from a compact dashed button with the next row name on the left and a centered gray plus inside an unfilled dashed circle. Usage notes in the bottom toolbar opens Getting started directly.",
+        "Match the row icon focus outline to its rounded tile, and give visibility and delete buttons the same height.",
+        "Click an icon within a row to select it and show that row; click again to clear the selection. Remove the separate Show this row button and current-row label.",
+        "Keep discovered items at the top while scrolling through rows. Search opens from the magnifying glass beside the heading; closing it clears the filter. The icon picker and shortcut link scroll with the page.",
+        "When the menu bar icon is hidden, its icon picker is dimmed and disabled, with a reminder to enable it in Settings. Both update immediately when the setting changes.",
+        "Reveal the row visibility button to the left of Delete on hover. Discovered items list read-only items first, organized items next and unassigned items last, regrouping after Apply without a separate unassigned count.",
+        "Open Settings on the current desktop, including over a full-screen app. Option+/ brings Settings forward when it is elsewhere or covered, and closes it when already focused.",
+        "Show or hide Settings with Option+/. Unapplied edits stay when the window closes. Customize the shortcut on the Shortcuts page; the existing tray shortcut is preserved.",
+        "Hide individual rows with the eye button in Menu bar settings, then Apply. Hidden rows are skipped by row switching and removed from the tray, while their icons and names are kept. Hiding the current row selects the next visible row; at least one row stays visible.",
         "Hide Cabinet's menu bar icon in Settings. The tray shortcut opens it at the top right of the screen containing the pointer; reopen Cabinet to return to Settings."
       ]
     },
@@ -295,14 +321,14 @@
         "Match system and app icon sizes in discovered items and center their labels consistently.",
         "Show the current app version below the app name in the Diagnostics status card.",
         "Use a glass status card and folded backdrop in Diagnostics, with a larger central icon on a Liquid Glass tile. Align permission and service indicators and remove technical details from the check result.",
-        "Show 屉 · Cabinet in Chinese and Cabinet · 屉 in English. Order the sidebar as Menu bar, Shortcuts and Settings, with Diagnostics at the bottom and no redundant sidebar version label.",
+        "Use a bilingual app name that follows the selected language. Order the sidebar as Menu bar, Shortcuts and Settings, with Diagnostics at the bottom and no redundant sidebar version label.",
         "Keep visited Settings pages mounted to reduce repeated control creation, and stop unnecessary editor refreshes outside Menu bar and Diagnostics.",
         "Double-click a row name to rename it, press Return to confirm or Esc to cancel, then Apply to save. Names follow reordered rows and appear in the tray and assignment menus.",
         "Group menu bar explanations into Usage notes at the bottom and remember when they are collapsed. Simplify Settings and remove the Help window tagline.",
         "Add a previous-row global shortcut while preserving existing bindings. Rapid row changes run in order.",
         "Use a native icon tray in light and dark Liquid Glass, with Tab / ↓ for the next row, Shift-Tab / ↑ for the previous row, number keys to select and Esc to close.",
         "Fix sidebar buttons that only responded over their text. Icons, labels and the full row now switch pages; the Thanks & Help entry also responds across its full area.",
-        "Use 屉 as the Chinese app name, with matching Settings, Help and system display names. The English name remains Cabinet.",
+        "Localize the Chinese app name, with matching Settings, Help and system display names. The English name remains Cabinet.",
         "Installed builds now keep a fixed signing identity instead of changing ad-hoc signatures on rebuild. Moving from the initial trial requires one Accessibility reauthorization.",
         "Fix menu bar readiness after Accessibility access is granted by excluding exited processes cached in the system application list.",
         "Add Diagnostics for permissions, menu bar status and detailed failures, with System Settings, recheck and copy-report actions.",

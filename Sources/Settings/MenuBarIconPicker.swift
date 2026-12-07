@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MenuBarIconPicker: View {
     @AppStorage(MenuBarIconStyle.preferenceKey) private var selected: MenuBarIconStyle = .drawers
+    @Environment(\.isEnabled) private var isEnabled
     @ViewState private var expanded = false
 
     var body: some View {
@@ -11,7 +12,9 @@ struct MenuBarIconPicker: View {
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
             }.padding(.horizontal, 4)
         }
-        .help(L10n.text("rows.settings.iconPicker"))
+        .accessibilityLabel(L10n.text("rows.settings.iconPicker"))
+        .help(L10n.text(isEnabled ? "rows.settings.iconPicker" : "rows.settings.iconHiddenHint"))
+        .onChange(of: isEnabled) { _, enabled in if !enabled { expanded = false } }
         .popover(isPresented: $expanded) {
             VStack(alignment: .leading, spacing: 12) {
                 Text(L10n.text("rows.settings.iconPicker")).font(.headline)
