@@ -22,8 +22,7 @@ enum CabinetCommand: UInt32, CaseIterable, Identifiable {
         case .previousRow: code = kVK_LeftArrow; key = "←"
         case .openSettings: code = kVK_ANSI_Slash; key = "/"
         }
-        let modifiers = self == .openSettings ? optionKey : controlKey | optionKey
-        return CabinetShortcut(keyCode: UInt32(code), modifiers: UInt32(modifiers), key: key)
+        return CabinetShortcut(keyCode: UInt32(code), modifiers: UInt32(optionKey), key: key)
     }
 }
 
@@ -78,7 +77,7 @@ final class CabinetShortcuts {
                 }
             }
             let shortcut = (saved?.isValid == true ? saved : nil) ?? fallback
-            if command == .openSettings, values.values.contains(where: { $0.keyCode == shortcut.keyCode && $0.modifiers == shortcut.modifiers }) {
+            if values.values.contains(where: { $0.keyCode == shortcut.keyCode && $0.modifiers == shortcut.modifiers }) {
                 errorKeys[command] = "shortcuts.duplicate"
             } else { values[command] = shortcut }
         }

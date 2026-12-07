@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.1" />
+  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.2" />
 </p>
 
 <h1 align="center">Cabinet</h1>
@@ -20,14 +20,14 @@
 
 A small menu bar utility for macOS 27. Organize your icons into rows and switch to the ones you need.
 
-> 🎉 **[Cabinet 1.0.1 is officially here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.1)** 🎉
-> We’re very happy with the feature set and everyday experience, and we’re celebrating our first stable release. Thank you for your feedback and support! 🥳👏🎊
+> 🎉 **[Cabinet 1.0.2 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.2)**
+> Option-based default shortcuts, a hidden row for new installations, and refreshed demos in English and Chinese. Your existing shortcuts and rows are preserved.
 
 ## Demo
 
 Select a row to show only that row's icons, together with the icons you've set to remain visible.
 
-[![The first row is selected, with its icons and always-visible icons shown in the menu bar](public/assets/images/menu-bar-rows.png)](https://q1ngsong.github.io/Cabinet/#demo)
+[![Cabinet menu bar grouping: the Work row is selected, pinned icons remain visible, and mouse controls and keyboard shortcuts are shown](public/assets/images/cabinet-demo-en.png)](https://q1ngsong.github.io/Cabinet/#demo)
 
 [Watch the menu bar demo](https://q1ngsong.github.io/Cabinet/#demo)
 

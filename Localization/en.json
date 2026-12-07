@@ -280,7 +280,7 @@
       },
       {
         "title": "Shortcuts",
-        "markdown": "### 2.1 Four common actions\n\nOpen **Shortcuts** in the sidebar to view or change your current bindings. Existing bindings are preserved, so **the combinations shown there take precedence**. Fresh installations use these defaults:\n\n| Action | Initial default | Purpose |\n| --- | --- | --- |\n| **Open tray** | **Control+Option+M** | Show or hide the row tray |\n| **Next row** | **Control+Option+→** | Select the next visible row |\n| **Previous row** | **Control+Option+←** | Select the previous visible row |\n| **Open Settings** | **Option+/** | Show or hide Settings |\n\nYou can use your preferred combinations, such as **Option+M** for **Open tray**.\n\n**Next row** and **Previous row** wrap around and skip hidden rows. **Open Settings** brings the window onto the current desktop. Press it again when Settings is focused to close it. Closing Settings preserves unapplied edits.\n\n### 2.2 Change a shortcut\n\nClick an action’s shortcut recorder, then press the new combination. Global shortcuts need at least one of **Command, Option or Control**. The page reports duplicate bindings or registration failures so you can choose another combination.\n\nEach action can be reset to its default. Before hiding Cabinet’s menu bar icon, check that **Open tray** and **Open Settings** work as expected.\n\n### 2.3 Use the tray with the keyboard\n\nAfter opening the tray with a right-click or shortcut:\n\n- **Tab / ↓** selects the next visible row.\n- **Shift+Tab / ↑** selects the previous visible row.\n- **1–9** selects the row with that number in the tray.\n- **Esc** closes the tray.\n\nHidden rows are omitted from the tray and skipped during cycling."
+        "markdown": "### 2.1 Four common actions\n\nOpen **Shortcuts** in the sidebar to view or change your current bindings. Existing bindings are preserved, so **the combinations shown there take precedence**. Fresh installations use these defaults:\n\n| Action | Initial default | Purpose |\n| --- | --- | --- |\n| **Open tray** | **Option+M** | Show or hide the row tray |\n| **Next row** | **Option+→** | Select the next visible row |\n| **Previous row** | **Option+←** | Select the previous visible row |\n| **Open Settings** | **Option+/** | Show or hide Settings |\n\n**Option (⌥)** is the default modifier for all four actions. You can choose different combinations in Shortcuts.\n\n**Next row** and **Previous row** wrap around and skip hidden rows. **Open Settings** brings the window onto the current desktop. Press it again when Settings is focused to close it. Closing Settings preserves unapplied edits.\n\n### 2.2 Change a shortcut\n\nClick an action’s shortcut recorder, then press the new combination. Global shortcuts need at least one of **Command, Option or Control**. The page reports duplicate bindings or registration failures so you can choose another combination.\n\nEach action can be reset to its default. Before hiding Cabinet’s menu bar icon, check that **Open tray** and **Open Settings** work as expected.\n\n### 2.3 Use the tray with the keyboard\n\nAfter opening the tray with a right-click or shortcut:\n\n- **Tab / ↓** selects the next visible row.\n- **Shift+Tab / ↑** selects the previous visible row.\n- **1–9** selects the row with that number in the tray.\n- **Esc** closes the tray.\n\nHidden rows are omitted from the tray and skipped during cycling."
       },
       {
         "title": "Settings",
@@ -290,9 +290,10 @@
   },
   "changelog": [
     {
-      "version": null,
-      "date": null,
+      "version": "1.0.2",
+      "date": "2026-12-08",
       "changes": [
+        "Use Option (⌥) for the default shortcuts: ⌥M to open the tray, ⌥→ for the next row, ⌥← for the previous row and ⌥/ to open Settings. Previously saved shortcuts are preserved.",
         "Start new installations with three rows: two visible rows and a final “Hidden row” that is skipped when switching and omitted from the tray. Existing row configurations are preserved."
       ]
     },
