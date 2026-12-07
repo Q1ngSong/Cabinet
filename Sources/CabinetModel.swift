@@ -43,7 +43,7 @@ final class CabinetModel {
         get { L10n.language }
         set { L10n.language = newValue; editor.refreshLanguage() }
     }
-    var appearance = UserDefaults.standard.string(forKey: "appearance") ?? "light" {
+    var appearance = UserDefaults.standard.string(forKey: "appearance") ?? "system" {
         didSet { UserDefaults.standard.set(appearance, forKey: "appearance"); applyAppearance() }
     }
     var showMenuBarIcon = UserDefaults.standard.object(forKey: "showMenuBarIcon") as? Bool ?? true {
@@ -126,7 +126,15 @@ final class CabinetModel {
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
-    private func applyAppearance() { NSApp.appearance = NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua) }
+    var nativeAppearance: NSAppearance? {
+        switch appearance {
+        case "light": NSAppearance(named: .aqua)
+        case "dark": NSAppearance(named: .darkAqua)
+        default: nil
+        }
+    }
+
+    private func applyAppearance() { NSApp.appearance = nativeAppearance }
     private var observesMenuBar: Bool { trayVisible || windowVisible && (page == .menuBar || page == .diagnostics) }
     private func updateObservation() { editor.setVisible(observesMenuBar) }
 }

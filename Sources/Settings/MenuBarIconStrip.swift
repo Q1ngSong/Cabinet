@@ -41,7 +41,7 @@ struct MenuBarIconStrip<Content: View>: View {
         } label: {
             Image(systemName: forward ? "chevron.right" : "chevron.left")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white.opacity(enabled ? 0.9 : 0.2))
+                .foregroundStyle(Color.primary.opacity(enabled ? 0.85 : 0.35))
                 .frame(width: 28, height: 48).contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!enabled)

@@ -80,7 +80,7 @@ public struct SettingsPageTemplate<Sidebar: View, Content: View, HeaderActions: 
             .settingsColumnTransition(compact: compact)
         }
         .settingsPageStyle()
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(SettingsSurface.content)
     }
 }
 

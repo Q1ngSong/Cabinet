@@ -67,7 +67,7 @@ import Observation
             let items = configuration.selectedKeys.sorted().flatMap { editor.rowItems(for: $0) }
             _ = editor.currentRow
             _ = model.language
-            panel.appearance = NSAppearance(named: model.appearance == "dark" ? .darkAqua : .aqua)
+            panel.appearance = model.nativeAppearance
             panel.setAccessibilityLabel(AppIdentity.displayName)
             view.show(items: items, configuration: configuration,
                       current: editor.visibilityIsSuspended ? -1 : model.service.currentRow,

@@ -13,17 +13,18 @@ struct HelpSheet: View {
     let initialTab: HelpTab
     let availableSize: CGSize
     let appearance: NSAppearance?
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // The sheet's default environment can inherit NSApp.appearance instead of the panel's.
-        let dark = appearance?.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let dark = appearance.map { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua } ?? (colorScheme == .dark)
         HelpWebView(initialTab: initialTab, language: L10n.language, dark: dark,
                     reduceMotion: reduceMotion, close: { dismiss() })
             .frame(width: min(854, max(320, availableSize.width - 32)),
                    height: min(660, max(400, availableSize.height - 32)))
-            .preferredColorScheme(dark ? .dark : .light)
+            .preferredColorScheme(appearance == nil ? nil : dark ? .dark : .light)
             .onExitCommand { dismiss() }
     }
 }

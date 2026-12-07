@@ -8,6 +8,7 @@ struct NativeMenuBarRowsSettingsPage: View {
     var showShortcuts: () -> Void = {}
     var showGuide: () -> Void = {}
     @ViewState private var addRowHovered = false
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var hoveredMembership: String?
     @ViewState private var selectedMembership: String?
@@ -52,7 +53,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                             }.padding(24)
                         } header: {
                             inventory.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
-                                .background(Color(nsColor: .windowBackgroundColor))
+                                .background(SettingsSurface.content)
                                 .overlay(alignment: .bottom) { Divider().padding(.horizontal, 24) }
                                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { inventoryFrame = $0 }
                         }
@@ -158,7 +159,6 @@ struct NativeMenuBarRowsSettingsPage: View {
                         } label: { itemChip(item, showsName: true) }
                             .menuStyle(.borderlessButton).menuIndicator(.hidden)
                             .frame(height: 32)
-                            .environment(\.colorScheme, .dark)
                             .overlay(alignment: .topLeading) {
                                 if assigned.contains(item.selectionKey) {
                                     Circle().fill(Color.green).frame(width: 6, height: 6)
@@ -225,7 +225,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                         HStack(spacing: 4) {
                             ForEach(model.rowItems(for: key)) { item in itemChip(item) }
                         }
-                        .padding(4).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                        .padding(4).background(Color.primary.opacity(highlighted || showsRemove ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 6))
                         .overlay {
                             RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 2)
                                 .opacity(highlighted ? 1 : 0)
@@ -262,7 +262,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                         .overlay { dropTarget(in: row, before: key) }
                     }
                     if model.draft.rows[row].isEmpty {
-                        Text(L10n.text("rows.settings.drop")).font(SettingsTypography.caption).foregroundStyle(.white.opacity(0.55))
+                        Text(L10n.text("rows.settings.drop")).font(SettingsTypography.caption).foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 12).frame(minHeight: 48, alignment: .leading)
             }.background { menuBarBackground }
@@ -305,7 +305,7 @@ struct NativeMenuBarRowsSettingsPage: View {
         return HStack(spacing: 6) {
             Group {
                 if let image = model.images[item.id] {
-                    Image(decorative: image, scale: 2).resizable().scaledToFit().frame(width: iconSize, height: iconSize)
+                    Image(decorative: MenuBarTrayView.templateImage(image, color: colorScheme == .dark ? .white : .black) ?? image, scale: 2).resizable().scaledToFit().frame(width: iconSize, height: iconSize)
                         .frame(width: 24, height: 24)
                 } else {
                     Image(systemName: "app").font(.system(size: iconSize)).frame(width: 24, height: 24)
@@ -316,7 +316,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                     .frame(maxWidth: 120, alignment: .leading).fixedSize(horizontal: true, vertical: false)
             }
         }
-        .foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 4)
+        .foregroundStyle(.primary).padding(.horizontal, 6).padding(.vertical, 4)
         .help(model.help(for: item))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(MenuBarItemName.isLiveActivity(item) ? model.shortName(for: item) : item.title)
@@ -324,7 +324,22 @@ struct NativeMenuBarRowsSettingsPage: View {
     }
 
     private var menuBarBackground: some View {
-        Color(red: 0.16, green: 0.18, blue: 0.20).clipShape(RoundedRectangle(cornerRadius: 10))
+        let shape = RoundedRectangle(cornerRadius: 10)
+        return Group {
+            if colorScheme == .dark {
+                Color.white.opacity(0.025)
+                    .glassEffect(.regular, in: shape)
+                    .clipShape(shape)
+                    .shadow(color: .black.opacity(0.12), radius: 3, x: 0, y: 1)
+            } else {
+                shape.fill(Color.primary.opacity(0.025))
+                    .overlay {
+                        shape.strokeBorder(Color.primary.opacity(0.045), lineWidth: 0.5)
+                    }
+            }
+        }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
     private func dropTarget(in row: Int, before key: String? = nil) -> MenuBarItemDropTarget {
         MenuBarItemDropTarget(session: itemDrag, enabled: isActive && !model.applying, viewport: visibleRowViewport) {

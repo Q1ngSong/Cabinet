@@ -15,6 +15,19 @@ public enum SettingsTypography {
     public static let caption: Font = .system(size: 11)
 }
 
+enum SettingsSurface {
+    static let content = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.12, green: 0.12, blue: 0.13, alpha: 1)
+            : NSColor(srgbRed: 0.99, green: 0.99, blue: 0.995, alpha: 1)
+    })
+    static let navigation = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.095, green: 0.095, blue: 0.105, alpha: 1)
+            : NSColor(srgbRed: 0.955, green: 0.955, blue: 0.965, alpha: 1)
+    })
+}
+
 public extension View {
     /// One baseline for settings text and controls, including pages that do not use Form.
     func settingsPageStyle() -> some View {

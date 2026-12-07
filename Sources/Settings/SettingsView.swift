@@ -34,7 +34,7 @@ struct SettingsView: View {
                     Spacer()
                     navigationButton(.diagnostics, compact: compact).padding(.horizontal, 12).padding(.bottom, 16)
                 }.frame(width: width).background {
-                    Color.clear.glassEffect(.regular, in: UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14))
+                    SettingsSurface.navigation
                 }
                 SettingsPages(model: model, showGuide: { helpTab = .guide })
                 .environment(\.settingsCompactLayout, room.size.width - width < 600)
@@ -42,11 +42,11 @@ struct SettingsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .sheet(item: $helpTab) { tab in
                 HelpSheet(initialTab: tab, availableSize: room.size,
-                          appearance: NSAppearance(named: model.appearance == "dark" ? .darkAqua : .aqua))
+                          appearance: model.nativeAppearance)
             }
         }
         .environment(\.locale, Locale(identifier: model.language))
-        .preferredColorScheme(model.appearance == "dark" ? .dark : .light)
+        .preferredColorScheme(model.appearance == "system" ? nil : model.appearance == "dark" ? .dark : .light)
         .padding(2).ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: 716, minHeight: 520)
     }
@@ -105,11 +105,33 @@ private struct GeneralPage: View {
     @Bindable var model: CabinetModel
     var body: some View {
         Form {
-            Section(L10n.text("settings.appearance")) {
-                Picker(L10n.text("settings.glass"), selection: $model.appearance) {
-                    Text(L10n.text("settings.light")).tag("light")
-                    Text(L10n.text("settings.dark")).tag("dark")
-                }.pickerStyle(.segmented)
+            Section {
+                HStack {
+                    Text(L10n.text("settings.appearance"))
+                    Spacer(minLength: 12)
+                    HStack(spacing: 2) {
+                        ForEach(["light", "dark", "system"], id: \.self) { appearance in
+                            Button { model.appearance = appearance } label: {
+                                Text(L10n.text("settings." + appearance))
+                                    .padding(.horizontal, 10).padding(.vertical, 4)
+                                    .background {
+                                        if model.appearance == appearance {
+                                            RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(0.12))
+                                        }
+                                    }
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(model.appearance == appearance ? .primary : .secondary)
+                            .accessibilityAddTraits(model.appearance == appearance ? .isSelected : [])
+                        }
+                    }
+                    .padding(2)
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 7))
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(L10n.text("settings.appearance"))
+                }
             }
             Section(L10n.text("settings.preferences")) {
                 Picker(L10n.text("settings.language"), selection: $model.language) {
