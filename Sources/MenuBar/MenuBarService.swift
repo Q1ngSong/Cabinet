@@ -39,7 +39,10 @@ public protocol MenuBarService: AnyObject {
     var selectedKeys: Set<String> { get }
     var currentRow: Int { get }
     var rowConfiguration: MenuBarRows { get }
+    /// Changes when editor item content changes, excluding position and visibility. Nil means unknown.
+    var inventoryRevision: Int? { get }
     /// Applies memberships and selection together. Nil retains the current index, clamped to the new rows.
+    /// A hidden selection advances to the next visible row, wrapping at the end.
     /// An explicit index outside the new configuration is rejected without changing it.
     func configureRows(_ configuration: MenuBarRows, selecting row: Int?) async -> Bool
     func switchRow(to row: Int) async -> Bool
@@ -60,6 +63,7 @@ public extension MenuBarService {
     var usesNativeVisibility: Bool { false }
     var visibilityIsSuspended: Bool { false }
     var unavailableReason: String? { nil }
+    var inventoryRevision: Int? { nil }
     func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
     func inventory(on display: CGDirectDisplayID) async -> [MenuBarItem] { await inventory() }
     var currentRow: Int { 0 }

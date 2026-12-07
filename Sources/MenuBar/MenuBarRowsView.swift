@@ -24,6 +24,7 @@ import AppKit
     private let reset = NSButton(image: NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: nil) ?? NSImage(),
                                  target: nil, action: nil)
     private var choices: [MenuBarRowChoice] = []
+    private var rowIndices: [Int] = []
     var onSelectRow: ((Int) -> Void)?
     var onCycleRow: ((Int) -> Void)?
     var onDismiss: (() -> Void)?
@@ -65,16 +66,21 @@ import AppKit
     required init?(coder: NSCoder) { nil }
     func show(items: [MenuBarItem], configuration: MenuBarRows, current: Int, message: String? = nil) {
         setAccessibilityLabel(L10n.text("tray.rows.title"))
-        while choices.count > configuration.rows.count { choices.removeLast().removeFromSuperview() }
-        for row in choices.count..<configuration.rows.count {
-            let choice = MenuBarRowChoice(row: row)
-            choice.autoresizingMask = [.width]
-            choice.onPress = { [weak self] in self?.onSelectRow?(row) }
-            choice.strip.onSelect = { [weak self] in self?.onSelectRow?(row) }
-            rows.addSubview(choice); choices.append(choice)
+        if rowIndices != configuration.visibleRows {
+            choices.forEach { $0.removeFromSuperview() }
+            rowIndices = configuration.visibleRows
+            choices = rowIndices.map { row in
+                let choice = MenuBarRowChoice(row: row)
+                choice.autoresizingMask = [.width]
+                choice.onPress = { [weak self] in self?.onSelectRow?(row) }
+                choice.strip.onSelect = { [weak self] in self?.onSelectRow?(row) }
+                rows.addSubview(choice)
+                return choice
+            }
         }
 
-        for (row, choice) in choices.enumerated() {
+        for (index, choice) in choices.enumerated() {
+            let row = rowIndices[index]
             let group = configuration.rows[row].flatMap { key in items.filter { $0.selectionKey == key } }
             choice.strip.show(items: group)
             choice.empty.isHidden = !group.isEmpty
@@ -89,7 +95,10 @@ import AppKit
         reset.toolTip = L10n.text("rows.settings.nativeResetHelp")
         reset.setAccessibilityLabel(reset.toolTip)
         reset.title = L10n.text("tray.rows.showAll")
-        hint.stringValue = "1–\(min(9, choices.count)) · Tab/⇧Tab · Esc"
+        let numberedRows = rowIndices.filter { $0 < 9 }.map { $0 + 1 }
+        let numbers = numberedRows.count > 1 && numberedRows == Array(1..<(numberedRows.count + 1))
+            ? "1–\(numberedRows.count)" : numberedRows.map(String.init).joined(separator: ",")
+        hint.stringValue = (numbers.isEmpty ? "" : numbers + " · ") + "Tab/⇧Tab · Esc"
         hint.toolTip = L10n.text("tray.rows.choose")
         updateMaterial()
         title.stringValue = AppIdentity.displayName
@@ -161,8 +170,8 @@ import AppKit
             if !event.isARepeat { onCycleRow?(event.keyCode == 125 ? 1 : -1) }
             return true
         }
-        if !choices.isEmpty, let characters = event.charactersIgnoringModifiers, let row = Int(characters),
-           (1...min(9, choices.count)).contains(row) {
+        if let characters = event.charactersIgnoringModifiers, let row = Int(characters),
+           (1...9).contains(row), rowIndices.contains(row - 1) {
             if !event.isARepeat { onSelectRow?(row - 1) }
             return true
         }

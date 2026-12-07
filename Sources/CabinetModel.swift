@@ -102,7 +102,7 @@ final class CabinetModel {
 
     func copyDiagnostics() -> Bool {
         let report = """
-        Cabinet / 屉 \(CabinetApp.version)
+        \(AppIdentity.brandName) \(CabinetApp.version)
         macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
         App: \(Bundle.main.bundleURL.path)
         Accessibility: \(accessibilityGranted ? "granted" : "missing")

@@ -32,12 +32,14 @@ struct MenuBarPreferences {
     var defaults: UserDefaults = .standard
     var rows: MenuBarRows {
         MenuBarRows(defaults.array(forKey: "rows") as? [[String]] ?? [[], [], []],
-                    names: defaults.stringArray(forKey: "rowNames") ?? [])
+                    names: defaults.stringArray(forKey: "rowNames") ?? [],
+                    visibility: defaults.array(forKey: "rowVisibility") as? [Bool] ?? [])
     }
     var currentRow: Int { defaults.integer(forKey: "currentRow") }
     func saveRows(_ rows: MenuBarRows, current: Int) {
         defaults.set(rows.rows, forKey: "rows")
         defaults.set(rows.names, forKey: "rowNames")
+        defaults.set(rows.visibility, forKey: "rowVisibility")
         defaults.set(current, forKey: "currentRow")
     }
 }

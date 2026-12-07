@@ -25,6 +25,8 @@ final class NativeMenuBarRowsSettingsModel {
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var refreshPending = false
     @ObservationIgnored private var stopped = false
+    @ObservationIgnored private var inventoryRevision: Int?
+    @ObservationIgnored private var rowSelection: Task<Bool, Never>?
 
     init(service: any MenuBarService, icons: MenuBarIconCache? = nil) {
         self.service = service; self.icons = icons ?? MenuBarIconCache()
@@ -47,7 +49,7 @@ final class NativeMenuBarRowsSettingsModel {
             await self?.refresh()
             for await _ in changes {
                 guard !Task.isCancelled else { return }
-                await self?.refresh()
+                await self?.serviceChanged()
             }
         }
     }
@@ -55,7 +57,16 @@ final class NativeMenuBarRowsSettingsModel {
     /// Pending UI work must not restart discovery after application shutdown begins.
     func stop() {
         stopped = true
+        rowSelection?.cancel()
         setVisible(false)
+    }
+
+    private func serviceChanged() async {
+        let availabilityChanged = available != service.isAvailable
+        readStatus()
+        guard availabilityChanged || baseline != service.rowConfiguration || service.inventoryRevision == nil
+            || inventoryRevision != service.inventoryRevision else { return }
+        await refresh()
     }
 
     var hasChanges: Bool { draft != baseline || rowOrder.isReordered }
@@ -63,15 +74,20 @@ final class NativeMenuBarRowsSettingsModel {
     var statusMessage: String? { unavailableReason ?? message }
     var unavailableMessage: String { unavailableReason ?? L10n.text("menuBar.native.unavailable") }
     var discoveredItemCount: Int { Set(items.map(\.selectionKey)).count }
-    var unassignedCount: Int { Set(items.filter(\.canMove).map(\.selectionKey)).subtracting(draft.selectedKeys).count }
     var filteredItems: [MenuBarItem] {
         var seen = Set<String>()
-        return items.filter {
-            let matches = search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
-                || $0.bundleID.localizedCaseInsensitiveContains(search) || shortName(for: $0).localizedCaseInsensitiveContains(search)
+        var groups = Array(repeating: [MenuBarItem](), count: 3)
+        // Keep inventory positions stable during edits; regroup after Apply updates the baseline.
+        let assigned = baseline.selectedKeys
+        for item in items {
+            let matches = search.isEmpty || item.title.localizedCaseInsensitiveContains(search)
+                || item.bundleID.localizedCaseInsensitiveContains(search) || shortName(for: item).localizedCaseInsensitiveContains(search)
             // One entry per visibility group; search still considers every sibling's title.
-            return matches && seen.insert($0.selectionKey).inserted
+            guard matches, seen.insert(item.selectionKey).inserted else { continue }
+            let group = !item.canMove ? 0 : assigned.contains(item.selectionKey) ? 1 : 2
+            groups[group].append(item)
         }
+        return groups.flatMap { $0 }
     }
     func shortName(for item: MenuBarItem) -> String {
         Self.shortName(for: item, applicationName: applicationNames[item.bundleID])
@@ -121,6 +137,7 @@ final class NativeMenuBarRowsSettingsModel {
         if service.isAvailable { service.start() }
         let found = await service.inventory()
         guard !Task.isCancelled else { return }
+        inventoryRevision = service.inventoryRevision
         icons.rememberApplications(in: found)
         // Native discovery migrates old per-item keys; retain a draft only after a user edit.
         if !hasChanges { resetDraft() }
@@ -177,6 +194,10 @@ final class NativeMenuBarRowsSettingsModel {
         guard !applying else { return }
         draft.rename(row, to: name); messageKey = nil
     }
+    func setRowVisible(_ row: Int, _ visible: Bool) {
+        guard !applying else { return }
+        draft.setVisible(visible, for: row); messageKey = nil
+    }
     @discardableResult func insert(_ key: String, in row: Int, before target: String? = nil) -> Bool {
         guard !applying, MenuBarRows.accepts(key), draft.rows.indices.contains(row),
               items.contains(where: { $0.selectionKey == key && $0.canMove }) || draft.selectedKeys.contains(key) else { return false }
@@ -223,6 +244,9 @@ final class NativeMenuBarRowsSettingsModel {
     }
 
     func apply() async {
+        // Let an in-flight row selection finish before choosing the saved row for this draft.
+        if let rowSelection { _ = await rowSelection.value }
+        guard !stopped, !Task.isCancelled else { return }
         guard hasChanges || visibilityIsSuspended, !applying, !loading else { return }
         guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
         applying = true; messageKey = nil
@@ -240,13 +264,17 @@ final class NativeMenuBarRowsSettingsModel {
     }
 
     func selectRow(_ row: Int) async {
-        guard !hasChanges, !applying, !loading, service.rowConfiguration.rows.indices.contains(row) else { return }
+        guard !stopped, !Task.isCancelled, rowSelection == nil, !hasChanges, !applying, !loading,
+              service.rowConfiguration.isVisible(row) else { return }
         guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
-        applying = true; messageKey = nil
-        let success = await service.switchRow(to: row)
+        guard row != service.currentRow || service.visibilityIsSuspended else { readStatus(); return }
+        messageKey = nil
+        let selection = Task { [service] in await service.switchRow(to: row) }
+        rowSelection = selection
+        defer { rowSelection = nil }
+        let success = await selection.value
+        guard !stopped, !Task.isCancelled else { return }
         readStatus()
         if !success { messageKey = "tray.rows.failed" }
-        applying = false
-        await refresh()
     }
 }

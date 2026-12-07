@@ -330,5 +330,6 @@ buildGuide();
 renderCodes('community');renderCodes('donation');
 window.updateHelpEnvironment(window.__cabinetHelp || {language:CONFIG.language,dark:false,reduceMotion:false});
 // Apply this once: appearance/language updates must preserve the user's selected tab.
-selectTab(window.__cabinetHelp?.initialTab === 'changelog' ? 'changelog' : 'thanks');
+const initialTab = window.__cabinetHelp?.initialTab;
+selectTab(['thanks','guide','changelog'].includes(initialTab) ? initialTab : 'thanks');
 byId('tab-' + currentTab).focus({preventScroll:true});

@@ -33,7 +33,7 @@ function buildGuide() {
     article.setAttribute('aria-label',chapter.title);article.dataset.chapter = index;
     const eyebrow = document.createElement('p');eyebrow.className = 'chapter-eyebrow';eyebrow.textContent = tr('help.userGuide');
     const position = document.createElement('span');position.textContent = number + ' / ' + guide.chapters.length;eyebrow.append(position);
-    const title = document.createElement('h2');title.textContent = chapter.title;
+    const title = document.createElement('h2');title.textContent = (index + 1) + '. ' + chapter.title;
     article.append(eyebrow,title);
     // Only trusted, bundled guide text is rendered as Markdown; API data uses textContent.
     const prose = document.createElement('div');prose.innerHTML = marked.parse(chapter.markdown);
