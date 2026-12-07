@@ -289,9 +289,12 @@
   },
   "changelog": [
     {
-      "version": null,
-      "date": null,
+      "version": "1.0.1",
+      "date": "2026-12-07",
       "changes": [
+        "🎉 Cabinet 1.0.1 is officially here! 🎉 We’re very happy with the feature set and everyday experience, and we’re ready to call this our first stable release. Thank you for trying Cabinet and helping make it better! 🥳👏🎊",
+        "Keep the row drag handle and title vertically aligned both while editing and when displaying the name.",
+        "Show a bordered text field when renaming a row. Clicking outside the field, including blank space, confirms the name and exits editing; Return confirms and Escape cancels.",
         "Refine settings with a quieter sidebar, flat light-mode surfaces and Liquid Glass for discovered items and icon rows in dark mode. Place compact Light, Dark and Follow System controls beside Appearance; settings, the tray and information window follow the selected appearance."
       ]
     },

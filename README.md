@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v0.0.2" />
+  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.1" />
 </p>
 
 <h1 align="center">Cabinet</h1>
@@ -19,6 +19,9 @@
 <p align="center">English · <a href="docs/README.zh-CN.md">简体中文</a></p>
 
 A small menu bar utility for macOS 27. Organize your icons into rows and switch to the ones you need.
+
+> 🎉 **[Cabinet 1.0.1 is officially here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.1)** 🎉
+> We’re very happy with the feature set and everyday experience, and we’re celebrating our first stable release. Thank you for your feedback and support! 🥳👏🎊
 
 ## Demo
 

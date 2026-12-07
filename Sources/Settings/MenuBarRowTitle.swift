@@ -22,20 +22,28 @@ struct MenuBarRowTitle: NSViewRepresentable {
     private var title = ""
     private var canEdit = true
     private var editing = false
+    private var outsideClickMonitor: Any?
 
     init() {
         super.init(frame: .zero)
         isBordered = false; isBezeled = false; drawsBackground = false
         font = .systemFont(ofSize: 13, weight: .semibold); textColor = .labelColor
+        bezelStyle = .roundedBezel; backgroundColor = .textBackgroundColor
         focusRingType = .none; usesSingleLineMode = true
         isEditable = false; isSelectable = false; lineBreakMode = .byTruncatingTail
         delegate = self
         setContentHuggingPriority(.required, for: .horizontal)
     }
     required init?(coder: NSCoder) { nil }
+    deinit { if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) } }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { finish(cancelled: false) }
+        super.viewWillMove(toWindow: newWindow)
+    }
     override var intrinsicContentSize: NSSize {
         NSSize(width: editing ? 180 : min(180, max(40, super.intrinsicContentSize.width)),
-               height: super.intrinsicContentSize.height)
+               height: editing ? max(24, super.intrinsicContentSize.height) : super.intrinsicContentSize.height)
     }
 
     func update(title: String, enabled: Bool) {
@@ -58,10 +66,22 @@ struct MenuBarRowTitle: NSViewRepresentable {
     @discardableResult func beginEditing() -> Bool {
         guard canEdit, !editing, window != nil else { return false }
         editing = true; isEditable = true; isSelectable = true; cell?.isScrollable = true
+        isBezeled = true; drawsBackground = true; focusRingType = .exterior
         invalidateIntrinsicContentSize()
         // selectText also focuses; a preceding makeFirstResponder ends and restarts the edit session.
         selectText(nil)
+        outsideClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            self?.confirmIfClickedOutside(event)
+            return event
+        }
         return true
+    }
+
+    func confirmIfClickedOutside(_ event: NSEvent) {
+        // Ignore input-method candidate panels; choosing a candidate must keep editing active.
+        guard editing, let window, event.window === window,
+              !bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        finish(cancelled: false)
     }
 
     func controlTextDidEndEditing(_ notification: Notification) { finish(cancelled: false) }
@@ -73,9 +93,12 @@ struct MenuBarRowTitle: NSViewRepresentable {
     private func finish(cancelled: Bool) {
         guard editing else { return }
         editing = false
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+        outsideClickMonitor = nil
         let value = cancelled ? title : stringValue
         if let editor = currentEditor(), window?.firstResponder === editor { window?.makeFirstResponder(nil) }
         isEditable = false; isSelectable = false; cell?.isScrollable = false
+        isBezeled = false; drawsBackground = false; focusRingType = .none
         stringValue = value
         invalidateIntrinsicContentSize()
         if !cancelled, value != title { onRename(value) }

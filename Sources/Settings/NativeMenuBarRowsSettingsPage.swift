@@ -208,6 +208,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                     .font(SettingsTypography.caption).foregroundStyle(.secondary)
                 rowActions(row)
             }.controlSize(.small)
+                .frame(minHeight: 24)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: actionsExpanded)
                 .coordinateSpace(name: id)
                 .onContinuousHover { phase in

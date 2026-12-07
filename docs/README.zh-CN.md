@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../public/assets/images/banner.svg" width="100%" alt="Cabinet — v0.0.2" />
+  <img src="../public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.1" />
 </p>
 
 <h1 align="center">屉 · Cabinet</h1>
@@ -23,6 +23,9 @@
 <p align="center"><a href="../README.md">English</a> · 简体中文</p>
 
 屉是面向 macOS 27 的轻量菜单栏工具，把图标整理成不同的行，需要时再切换。
+
+> 🎉 **[屉 1.0.1 正式版发布啦！](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.1)** 🎉
+> 现在的功能和日常使用体验已经让我们非常满意，是时候发布正式版啦！感谢大家的试用、反馈与支持，一起欢呼、喝彩！🥳👏🎊
 
 ## 演示
 
