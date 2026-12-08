@@ -10,13 +10,13 @@
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2c3246?style=flat&amp;labelColor=1c2030" alt="许可：PolyForm Noncommercial" height="26"></a>
   <a href="#本地构建"><img src="https://img.shields.io/badge/macOS-27-2c3246?style=flat&amp;labelColor=1c2030" alt="macOS 27" height="26"></a>
   <a href="https://q1ngsong.github.io/Cabinet/"><img src="https://img.shields.io/badge/Website-1c2030?style=flat" alt="网站" height="26"></a>
-  <a href="https://github.com/Q1ngSong/Cabinet/releases"><img src="https://img.shields.io/badge/Download-4c8dff?style=flat" alt="下载" height="26"></a>
+  <a href="https://github.com/Q1ngSong/Cabinet/releases" title="已发布版本的 DMG 累计下载次数，包含重复下载和更新"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fq1ngsong.github.io%2FCabinet%2Fdownloads.json&amp;style=flat&amp;label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="DMG 下载量" height="26"></a>
   <a href="https://github.com/Q1ngSong/Cabinet/releases"><img src="https://img.shields.io/badge/All%20releases-1c2030?style=flat" alt="所有版本" height="26"></a>
   <a href="#使用"><img src="https://img.shields.io/badge/Quick%20start-1c2030?style=flat" alt="快速上手" height="26"></a>
   <a href="#支持"><img src="https://img.shields.io/badge/Support-1c2030?style=flat" alt="支持屉" height="26"></a>
+  <a href="../README.md" title="English README"><img src="https://img.shields.io/badge/English-7c3aed?style=flat" alt="English" height="26"></a>
+  <a href="README.zh-CN.md" title="简体中文 README"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-7c3aed?style=flat" alt="简体中文" height="26"></a>
 </p>
-
-<p align="center"><a href="../README.md">English</a> · 简体中文</p>
 
 屉是面向 macOS 27 的轻量菜单栏工具，把图标整理成不同的行，需要时再切换。
 

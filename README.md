@@ -10,13 +10,13 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2c3246?style=flat&amp;labelColor=1c2030" alt="License: PolyForm Noncommercial" height="26"></a>
   <a href="#build-locally"><img src="https://img.shields.io/badge/macOS-27-2c3246?style=flat&amp;labelColor=1c2030" alt="macOS 27" height="26"></a>
   <a href="https://q1ngsong.github.io/Cabinet/"><img src="https://img.shields.io/badge/Website-1c2030?style=flat" alt="Website" height="26"></a>
-  <a href="https://github.com/Q1ngSong/Cabinet/releases"><img src="https://img.shields.io/badge/Download-4c8dff?style=flat" alt="Download" height="26"></a>
+  <a href="https://github.com/Q1ngSong/Cabinet/releases" title="Total DMG downloads across published releases, including repeat downloads and updates"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fq1ngsong.github.io%2FCabinet%2Fdownloads.json&amp;style=flat" alt="DMG downloads" height="26"></a>
   <a href="https://github.com/Q1ngSong/Cabinet/releases"><img src="https://img.shields.io/badge/All%20releases-1c2030?style=flat" alt="All releases" height="26"></a>
   <a href="#use"><img src="https://img.shields.io/badge/Quick%20start-1c2030?style=flat" alt="Quick start" height="26"></a>
   <a href="#support"><img src="https://img.shields.io/badge/Support-1c2030?style=flat" alt="Support Cabinet" height="26"></a>
+  <a href="README.md" title="English README"><img src="https://img.shields.io/badge/English-7c3aed?style=flat" alt="English" height="26"></a>
+  <a href="docs/README.zh-CN.md" title="简体中文 README"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-7c3aed?style=flat" alt="简体中文" height="26"></a>
 </p>
-
-<p align="center">English · <a href="docs/README.zh-CN.md">简体中文</a></p>
 
 A small menu bar utility for macOS 27. Organize your icons into rows and switch to the ones you need.
 
