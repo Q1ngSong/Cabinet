@@ -32,7 +32,9 @@ final class NativeMenuBarService: MenuBarService {
     private(set) var currentRow: Int
     var inventoryRevision: Int? { inventoryGeneration }
     var selectedKeys: Set<String> { rowConfiguration.selectedKeys }
-    var isAvailable: Bool { available() && backend.isAvailable }
+    var isAvailable: Bool {
+        canRetainVisibility && !systemSleeping && !screensSleeping && sessionState() == .active
+    }
     var unavailableReason: String? {
         if !isAvailable { return L10n.text("menuBar.native.unavailable") }
         return failureKey.map { L10n.text($0) }
@@ -47,6 +49,7 @@ final class NativeMenuBarService: MenuBarService {
     private let inputMenu: (any InputMenuVisibilityBackend)?
     private let scan: () async -> NativeMenuBarSnapshot
     private let available: () -> Bool
+    private let sessionState: () -> ScreenLock.State
     private let displayLayout: @MainActor () -> DisplayLayout?
     private let save: (MenuBarRows, Int) -> Void
     private let observeWorkspace: Bool
@@ -69,6 +72,10 @@ final class NativeMenuBarService: MenuBarService {
     private var updateWaiters: [CheckedContinuation<Void, Never>] = []
     private var lastScan: ContinuousClock.Instant?
     private var lastDisplayLayout: DisplayLayout?
+    private var systemSleeping = false
+    private var screensSleeping = false
+    private var sessionResigned = false
+    private var needsVisibilityRefresh = false
     private var manuallySuspended = false
     private var suspended: Bool { manuallySuspended || failureKey != nil }
     private var epoch = 0
@@ -85,7 +92,8 @@ final class NativeMenuBarService: MenuBarService {
          backend: (any MenuBarVisibilityBackend)? = nil,
          inputMenu: (any InputMenuVisibilityBackend)? = nil,
          scan: @escaping () async -> NativeMenuBarSnapshot = { await NativeMenuBarInventory.scan() },
-         available: @escaping () -> Bool = { !NSScreen.screens.isEmpty && AXIsProcessTrusted() && !ScreenLock.isLocked() },
+         available: @escaping () -> Bool = { AXIsProcessTrusted() },
+         sessionState: @escaping () -> ScreenLock.State = { ScreenLock.state() },
          displayLayout: @escaping @MainActor () -> DisplayLayout? = { DisplayLayout.current() },
          observeWorkspace: Bool = true, now: @escaping () -> ContinuousClock.Instant = { .now },
          notifications: NotificationCenter = .default, workspaceNotifications: NotificationCenter? = nil,
@@ -95,7 +103,8 @@ final class NativeMenuBarService: MenuBarService {
         self.currentRow = rowConfiguration.visibleRow(atOrAfter: currentRow)
         self.backend = backend ?? NativeMenuBarVisibility()
         self.inputMenu = inputMenu
-        self.scan = scan; self.available = available; self.observeWorkspace = observeWorkspace; self.save = save
+        self.scan = scan; self.available = available; self.sessionState = sessionState
+        self.observeWorkspace = observeWorkspace; self.save = save
         self.displayLayout = displayLayout
         self.now = now
         self.notifications = notifications; self.workspaceNotifications = workspaceNotifications
@@ -109,7 +118,9 @@ final class NativeMenuBarService: MenuBarService {
             let events: [(NotificationCenter, [Notification.Name])] = [
                 (workspaceNotifications ?? NSWorkspace.shared.notificationCenter,
                  [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
-                  NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification,
+                  NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,
+                  NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,
+                  NSWorkspace.sessionDidBecomeActiveNotification,
                   NSWorkspace.sessionDidResignActiveNotification]),
                 (notifications, [NSApplication.didChangeScreenParametersNotification])
             ]
@@ -136,6 +147,7 @@ final class NativeMenuBarService: MenuBarService {
     /// Release the restriction synchronously; a suspended operation cannot reapply it after stop.
     func stop() {
         started = false; epoch += 1; restoringRevision = nil
+        systemSleeping = false; screensSleeping = false; sessionResigned = false
         reconcileTask?.cancel(); reconcileTask = nil
         applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
         observers.forEach { $0.0.removeObserver($0.1) }; observers = []
@@ -156,7 +168,7 @@ final class NativeMenuBarService: MenuBarService {
 
     func inventory() async -> [MenuBarItem] {
         guard started, isAvailable else {
-            if started { revealAll() }
+            if started { pauseOrReleaseVisibility() }
             return []
         }
         if !updating, lastScan == nil || now() - lastScan! >= .seconds(5) {
@@ -305,7 +317,7 @@ final class NativeMenuBarService: MenuBarService {
         let revision = epoch
         let snapshot = await scan()
         guard started, revision == epoch, !Task.isCancelled, isAvailable else {
-            if revision == epoch { revealAll() }
+            if revision == epoch { pauseOrReleaseVisibility() }
             return false
         }
         lastScan = now()
@@ -387,7 +399,7 @@ final class NativeMenuBarService: MenuBarService {
         if hideInputMenu, !(await applyInputMenu(hidden: true, revision: revision)) { return false }
         if !needsRestriction {
             resetAssessment()
-        } else if appliedAllowlist != allowed || appliedSystemAllowlist != allowedSystemItems {
+        } else if needsVisibilityRefresh || appliedAllowlist != allowed || appliedSystemAllowlist != allowedSystemItems {
             guard await backend.apply(allowedBundleIdentifiers: allowed, allowedSystemItems: allowedSystemItems) else {
                 guard revision == epoch, started else { return false }
                 log.problem("Native visibility failed: \(backend.failureReason ?? "unknown")")
@@ -395,11 +407,12 @@ final class NativeMenuBarService: MenuBarService {
             }
             guard started, revision == epoch, !Task.isCancelled, isAvailable else {
                 // reset/stop already invalidates the backend; release a cancellation after success too.
-                if revision == epoch { revealAll() }
+                if revision == epoch { pauseOrReleaseVisibility() }
                 return false
             }
             appliedAllowlist = allowed
             appliedSystemAllowlist = allowedSystemItems
+            needsVisibilityRefresh = false
         }
         if !hideInputMenu, !(await applyInputMenu(hidden: false, revision: revision)) { return false }
         hidden = hiding
@@ -425,13 +438,14 @@ final class NativeMenuBarService: MenuBarService {
             return fail("menuBar.native.inputMenuFailed", detail: inputMenu.failureReason)
         }
         guard started, revision == epoch, !Task.isCancelled, isAvailable else {
-            if revision == epoch { revealAll() }
+            if revision == epoch { pauseOrReleaseVisibility() }
             return false
         }
         return true
     }
 
     private func fail(_ key: String, detail: String? = nil) -> Bool {
+        log.problem("Native menu bar recovery: \(key)")
         revealAll()
         failureDetail = detail
         if failureKey != key { failureKey = key; feed.send(()) }
@@ -440,7 +454,7 @@ final class NativeMenuBarService: MenuBarService {
 
     private func resetAssessment() {
         backend.reset(); appliedAllowlist = nil; appliedSystemAllowlist = nil
-        hidden = []; hiddenSystemItems = []
+        hidden = []; hiddenSystemItems = []; needsVisibilityRefresh = false
     }
 
     private func revealAll() {
@@ -449,12 +463,24 @@ final class NativeMenuBarService: MenuBarService {
         inputMenuHidden = false
     }
 
+    private var canRetainVisibility: Bool {
+        available() && backend.isAvailable && !sessionResigned && sessionState() != .unavailable
+    }
+
+    /// Sleep and a locked console pause discovery, not ownership of a valid restriction.
+    /// Permission loss, cancellation and leaving the console still release everything.
+    private func pauseOrReleaseVisibility() {
+        if !Task.isCancelled, canRetainVisibility {
+            lastScan = nil; needsVisibilityRefresh = true
+        } else { revealAll() }
+    }
+
     /// User actions wait for background discovery instead of failing because a scan is in flight.
     private func waitForUpdate() async -> Bool {
         while (updating || restoringRevision != nil), started, !Task.isCancelled {
             await withCheckedContinuation { updateWaiters.append($0) }
         }
-        if !isAvailable { revealAll() }
+        if !isAvailable { pauseOrReleaseVisibility() }
         return started && isAvailable && !Task.isCancelled
     }
 
@@ -483,18 +509,39 @@ final class NativeMenuBarService: MenuBarService {
         }
     }
 
-    /// Only a changed display layout invalidates visibility. Brightness/HDR animations
-    /// can notify every frame; leave those to normal maintenance without rescanning.
-    /// Session changes and renderer restarts still invalidate even with the same layout.
+    /// Wake can change display geometry several times. Restrictions are global per identity,
+    /// so retain them while rescanning; only lost ownership or a renderer restart resets here.
     private func environmentChanged(reason: Notification.Name) {
         guard started else { return }
+        switch reason {
+        case NSWorkspace.willSleepNotification: systemSleeping = true
+        case NSWorkspace.didWakeNotification: systemSleeping = false
+        case NSWorkspace.screensDidSleepNotification: screensSleeping = true
+        case NSWorkspace.screensDidWakeNotification: screensSleeping = false
+        case NSWorkspace.sessionDidResignActiveNotification: sessionResigned = true
+        case NSWorkspace.sessionDidBecomeActiveNotification: sessionResigned = false
+        default: break
+        }
         let layout = displayLayout()
+        let sameLayout = layout != nil && layout == lastDisplayLayout
         if reason == NSApplication.didChangeScreenParametersNotification,
-           let layout, layout == lastDisplayLayout, isAvailable { return }
+           sameLayout, canRetainVisibility { return }
+        let refreshesVisibility = [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,
+            NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,
+            NSWorkspace.sessionDidBecomeActiveNotification,
+            NSApplication.didChangeScreenParametersNotification].contains(reason)
         lastDisplayLayout = layout
-        log.note("Native menu bar environment reset: \(reason.rawValue)")
-        epoch += 1; reconcileTask?.cancel(); lastScan = nil; revealAll()
-        applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
+        epoch += 1; lastScan = nil
+        if refreshesVisibility, canRetainVisibility {
+            log.note("Native menu bar environment refresh preserving visibility: \(reason.rawValue)")
+            needsVisibilityRefresh = true
+            // Let an in-flight activation finish: cancellation would release its active
+            // lease. Its old epoch cannot commit, and the next update waits for it.
+        } else {
+            log.note("Native menu bar environment reset: \(reason.rawValue); available=\(available()), backend=\(backend.isAvailable), session=\(sessionState()), resigned=\(sessionResigned)")
+            reconcileTask?.cancel(); applicationRefreshTask?.cancel(); revealAll()
+        }
+        applicationRefreshTask = nil; applicationsDirty = false
         scheduleReconcile()
     }
 
@@ -502,7 +549,7 @@ final class NativeMenuBarService: MenuBarService {
         let revision = epoch
         reconcileTask = Task { [weak self] in
             while let self, started, revision == epoch, !Task.isCancelled {
-                if !isAvailable { revealAll() }
+                if !isAvailable { pauseOrReleaseVisibility() }
                 else {
                     let ready = await waitForUpdate()
                     guard started, revision == epoch, !Task.isCancelled else { return }

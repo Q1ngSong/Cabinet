@@ -290,6 +290,13 @@
   },
   "changelog": [
     {
+      "version": null,
+      "date": null,
+      "changes": [
+        "Reduce menu bar flicker after sleep or screen lock. Keep the current row’s hidden icons while rescanning, including when waking changes screen parameters. Restore all icons if a check fails, permissions are lost, the user session switches out or a menu bar host restarts."
+      ]
+    },
+    {
       "version": "1.0.2",
       "date": "2026-12-08",
       "changes": [

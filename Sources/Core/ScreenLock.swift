@@ -1,11 +1,14 @@
 import CoreGraphics
 
-/// Whether this login session is locked, switched out, or unknown: its screen is locked, fast
-/// user switching took it off the console, or the session dictionary could not be read at all.
+/// A locked console session can retain its visibility state; another or unknown session cannot.
 /// The locked key is undocumented and absent while the screen is unlocked.
 enum ScreenLock {
-    static func isLocked() -> Bool {
-        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return true }
-        return session["CGSSessionScreenIsLocked"] as? Bool == true || session[kCGSessionOnConsoleKey as String] as? Bool == false
+    enum State { case active, locked, unavailable }
+
+    static func state() -> State { state(from: CGSessionCopyCurrentDictionary() as? [String: Any]) }
+
+    static func state(from session: [String: Any]?) -> State {
+        guard let session, session[kCGSessionOnConsoleKey as String] as? Bool == true else { return .unavailable }
+        return session["CGSSessionScreenIsLocked"] as? Bool == true ? .locked : .active
     }
 }
