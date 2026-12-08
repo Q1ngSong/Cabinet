@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.2" />
+  <img src="../public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.3" />
 </p>
 
 <h1 align="center">屉 · Cabinet</h1>
@@ -20,8 +20,8 @@
 
 屉是面向 macOS 27 的轻量菜单栏工具，把图标整理成不同的行，需要时再切换。
 
-> 🎉 **[屉 1.0.2 发布啦！](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.2)**
-> 默认快捷键统一使用 Option（⌥），首次使用即带隐藏行，并更新了中英文演示封面。已有快捷键和行配置保持不变。
+> 🎉 **[屉 1.0.3 发布啦！](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.3)**
+> 修复唤醒后菜单栏先全部展开再隐藏的闪动。重新检查菜单栏时保留当前行的隐藏状态，也覆盖唤醒后的屏幕参数变化。
 
 ## 演示
 

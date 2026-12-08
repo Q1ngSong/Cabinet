@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.2" />
+  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.3" />
 </p>
 
 <h1 align="center">Cabinet</h1>
@@ -20,8 +20,8 @@
 
 A small menu bar utility for macOS 27. Organize your icons into rows and switch to the ones you need.
 
-> 🎉 **[Cabinet 1.0.2 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.2)**
-> Option-based default shortcuts, a hidden row for new installations, and refreshed demos in English and Chinese. Your existing shortcuts and rows are preserved.
+> 🎉 **[Cabinet 1.0.3 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.3)**
+> Wake without Cabinet briefly revealing every icon. Hidden rows stay in place while Cabinet checks the menu bar, including screen parameter changes after waking.
 
 ## Demo
 
