@@ -31,8 +31,6 @@ public struct MenuBarItem: Identifiable, Equatable, Sendable {
 @MainActor
 public protocol MenuBarService: AnyObject {
     var isAvailable: Bool { get }
-    /// App-level native visibility does not move items or require captured previews.
-    var usesNativeVisibility: Bool { get }
     /// Recovery has released native restrictions until the next explicit configuration change.
     var visibilityIsSuspended: Bool { get }
     var unavailableReason: String? { get }
@@ -46,33 +44,20 @@ public protocol MenuBarService: AnyObject {
     /// An explicit index outside the new configuration is rejected without changing it.
     func configureRows(_ configuration: MenuBarRows, selecting row: Int?) async -> Bool
     func switchRow(to row: Int) async -> Bool
-    func assign(_ item: MenuBarItem, to row: Int?, at location: CGPoint?) async -> Bool
-    /// Restores visibility. Native visibility stays paused; the legacy backend rebuilds its current row.
+    /// Restores visibility and pauses restrictions until the next explicit row action. Memberships are kept.
     func resetLayout() async -> Bool
-    /// Recreates legacy spacers at default positions, or releases native restrictions. Rows are kept.
-    func rebuildLayout() async -> Bool
     func start()
     func stop()
     func inventory() async -> [MenuBarItem]
-    func inventory(on display: CGDirectDisplayID) async -> [MenuBarItem]
     /// Item metadata or row configuration changed; this never requests image capture.
     func changes() -> AsyncStream<Void>
 }
 
 public extension MenuBarService {
-    var usesNativeVisibility: Bool { false }
-    var visibilityIsSuspended: Bool { false }
     var unavailableReason: String? { nil }
     var inventoryRevision: Int? { nil }
     func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
-    func inventory(on display: CGDirectDisplayID) async -> [MenuBarItem] { await inventory() }
-    var currentRow: Int { 0 }
     func configureRows(_ configuration: MenuBarRows) async -> Bool {
         await configureRows(configuration, selecting: nil)
     }
-    func configureRows(_ configuration: MenuBarRows, selecting row: Int?) async -> Bool { false }
-    func switchRow(to row: Int) async -> Bool { false }
-    func assign(_ item: MenuBarItem, to row: Int?, at location: CGPoint?) async -> Bool { false }
-    func resetLayout() async -> Bool { false }
-    func rebuildLayout() async -> Bool { false }
 }

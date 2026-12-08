@@ -70,7 +70,7 @@ import Observation
             panel.appearance = model.nativeAppearance
             panel.setAccessibilityLabel(AppIdentity.displayName)
             view.show(items: items, configuration: configuration,
-                      current: editor.visibilityIsSuspended ? -1 : model.service.currentRow,
+                      current: model.navigator.selectedRow,
                       message: model.diagnosticsIssue)
             for item in items {
                 view.updateImage(editor.images[item.id] ?? editor.icons.preview(for: item)?.image, for: item.id)

@@ -99,7 +99,7 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
         if !hidden {
             guard original != nil else { failureReason = nil; return true }
             reset()
-            return await recovery?.value ?? false
+            return await recovery?.value ?? (original == nil)
         }
         generation &+= 1
         let request = generation
@@ -113,9 +113,7 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
             if !visible { return true }
             // A user or another controller made it visible. Relinquish ownership rather
             // than repeatedly hiding it or restoring a value that overrides that choice.
-            holdingHidden = false
-            original = visible
-            if hooks.saveOriginal(visible), hooks.saveOriginal(nil) { original = nil }
+            relinquishOwnership(keeping: visible)
             failureReason = "The system input menu was changed outside Cabinet."
             requiresExplicitResume = true
             return false
@@ -149,6 +147,9 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
         generation &+= 1
         recovery?.cancel()
         recovery = nil
+        if holdingHidden, hooks.readVisible() == true {
+            relinquishOwnership(keeping: true)
+        }
         holdingHidden = false
         guard let original else { needsRecovery = false; return }
         needsRecovery = true
@@ -175,6 +176,13 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
             recovery = nil
             return true
         }
+    }
+
+    /// A confirmed hide followed by visibility means a newer external choice owns the switch.
+    private func relinquishOwnership(keeping visible: Bool) {
+        holdingHidden = false
+        original = visible
+        if hooks.saveOriginal(visible), hooks.saveOriginal(nil) { original = nil }
     }
 
     private func confirm(_ visible: Bool, generation request: UInt64) async -> Bool {

@@ -4,7 +4,7 @@ import SwiftUI
 @main @MainActor
 enum CabinetApp {
     /// Keep the app, bundle metadata and bundled changelog on the same version.
-    static let version = "1.0.4"
+    static let version = "1.0.5"
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)

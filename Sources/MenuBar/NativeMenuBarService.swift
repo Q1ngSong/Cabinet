@@ -26,7 +26,6 @@ final class NativeMenuBarService: MenuBarService {
         }
     }
 
-    let usesNativeVisibility = true
     var visibilityIsSuspended: Bool { suspended }
     private(set) var rowConfiguration: MenuBarRows
     private(set) var currentRow: Int
@@ -144,7 +143,7 @@ final class NativeMenuBarService: MenuBarService {
         }
     }
 
-    /// Release the restriction synchronously; a suspended operation cannot reapply it after stop.
+    /// Requests release before returning; a suspended operation cannot reapply it after stop.
     func stop() {
         started = false; epoch += 1; restoringRevision = nil
         systemSleeping = false; screensSleeping = false; sessionResigned = false
@@ -164,8 +163,6 @@ final class NativeMenuBarService: MenuBarService {
     func changes() -> AsyncStream<Void> { feed.stream(bufferingNewest: 1) }
 
     /// Native visibility is global per app; display geometry never filters these identities.
-    func inventory(on display: CGDirectDisplayID) async -> [MenuBarItem] { await inventory() }
-
     func inventory() async -> [MenuBarItem] {
         guard started, isAvailable else {
             if started { pauseOrReleaseVisibility() }
@@ -212,16 +209,6 @@ final class NativeMenuBarService: MenuBarService {
         return await update(configuration: rowConfiguration, row: row, persist: true)
     }
 
-    func assign(_ item: MenuBarItem, to row: Int?, at location: CGPoint?) async -> Bool {
-        guard item.canMove, known[item.id]?.selectionKey == item.selectionKey else { return false }
-        var draft = rowConfiguration
-        if let row {
-            guard draft.rows.indices.contains(row) else { return false }
-            draft.insert(item.selectionKey, in: row)
-        } else { draft.remove(item.selectionKey) }
-        return await configureRows(draft)
-    }
-
     /// Recovery intentionally reveals every application; saved memberships are retained.
     func resetLayout() async -> Bool {
         epoch += 1; reconcileTask?.cancel(); reconcileTask = nil
@@ -239,8 +226,6 @@ final class NativeMenuBarService: MenuBarService {
         feed.send(())
         return restored
     }
-
-    func rebuildLayout() async -> Bool { await resetLayout() }
 
     /// System controls retain independent keys; application siblings share their bundle key.
     static func normalized(_ configuration: MenuBarRows, items: [MenuBarItem] = []) -> MenuBarRows {

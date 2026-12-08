@@ -290,6 +290,18 @@
   },
   "changelog": [
     {
+      "version": "1.0.5",
+      "date": "2026-12-08",
+      "changes": [
+        "When switching rows rapidly, the tray highlights your selection immediately and the menu bar follows the latest target, without replaying a backlog of row switches.",
+        "Accepted feedback · Earlier requests could hide icons again after Show all: row switching and recovery now share cancellation rules. Show all cancels pending row switches and Apply requests while keeping unsaved edits; hiding resumes only after selecting a row or applying again.",
+        "Accepted feedback · Restoring the input menu could overwrite a newer user setting: restoring icons or quitting now checks the current state and preserves an input menu you have since enabled in macOS System Settings.",
+        "Accepted feedback · Legacy interfaces made the code harder to understand and maintain: remove obsolete interfaces with no production callers and meaningless default implementations, clarifying the behavior required by current menu bar features.",
+        "Accepted feedback · Asynchronous recovery timing lacked coverage: add regression tests for delayed revocation of hiding requests and late callbacks. Distinguish logical completion from visible system updates rather than treating a completed request as a guarantee of no flicker.",
+        "Declined feedback · Take over menu bar management from macOS System Settings: keep System Settings as the place to manage its switches, without duplicating them on another page or automatically enabling items disabled there. Cabinet focuses on icons you actually use and their row assignments. Listing every registered app, including unused ones, adds reading and decision overhead. Missing icons that are actually in use can still be investigated individually."
+      ]
+    },
+    {
       "version": "1.0.4",
       "date": "2026-12-08",
       "changes": [

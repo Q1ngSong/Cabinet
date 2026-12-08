@@ -21,6 +21,7 @@ final class NativeMenuBarRowsSettingsModel {
     private var rowOrder: MenuBarRowOrder
     var search = ""
     @ObservationIgnored private let service: any MenuBarService
+    @ObservationIgnored private let navigator: MenuBarRowNavigator
     @ObservationIgnored let icons: MenuBarIconCache
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var refreshPending = false
@@ -28,8 +29,9 @@ final class NativeMenuBarRowsSettingsModel {
     @ObservationIgnored private var inventoryRevision: Int?
     @ObservationIgnored private var rowSelection: Task<Bool, Never>?
 
-    init(service: any MenuBarService, icons: MenuBarIconCache? = nil) {
+    init(service: any MenuBarService, icons: MenuBarIconCache? = nil, navigator: MenuBarRowNavigator? = nil) {
         self.service = service; self.icons = icons ?? MenuBarIconCache()
+        self.navigator = navigator ?? MenuBarRowNavigator(service: service)
         let rows = service.rowConfiguration
         draft = rows; baseline = rows
         rowOrder = MenuBarRowOrder(count: rows.rows.count)
@@ -236,7 +238,7 @@ final class NativeMenuBarRowsSettingsModel {
     func resetLayout() async {
         guard !applying else { return }
         applying = true; messageKey = "rows.settings.nativeResetting"
-        let success = await service.resetLayout()
+        let success = await navigator.submit(.showAll).value
         readStatus()
         messageKey = success ? "rows.settings.nativeResetDone" : "tray.rows.resetFailed"
         applying = false
@@ -244,13 +246,13 @@ final class NativeMenuBarRowsSettingsModel {
     }
 
     func apply() async {
-        // Let an in-flight row selection finish before choosing the saved row for this draft.
-        if let rowSelection { _ = await rowSelection.value }
         guard !stopped, !Task.isCancelled else { return }
         guard hasChanges || visibilityIsSuspended, !applying, !loading else { return }
         guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
         applying = true; messageKey = nil
-        let success = await service.configureRows(draft, selecting: rowOrder.index(for: service.currentRow))
+        let order = rowOrder
+        let success = await navigator.configureRows(draft, replacing: baseline,
+                                                    selecting: { order.index(for: $0) }).value
         if success { resetDraft() }
         readStatus()
         if success {
@@ -269,7 +271,7 @@ final class NativeMenuBarRowsSettingsModel {
         guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
         guard row != service.currentRow || service.visibilityIsSuspended else { readStatus(); return }
         messageKey = nil
-        let selection = Task { [service] in await service.switchRow(to: row) }
+        let selection = navigator.submit(.select(row))
         rowSelection = selection
         defer { rowSelection = nil }
         let success = await selection.value

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.4" />
+  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.5" />
 </p>
 
 <h1 align="center">Cabinet</h1>
@@ -20,7 +20,7 @@
 
 A small menu bar utility for macOS 27. Organize your icons into rows and switch to the ones you need.
 
-> 🎉 **[Cabinet 1.0.4 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.4)**
+> 🎉 **[Cabinet 1.0.5 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.5)**
 > Update dialogs now show Cabinet's app icon instead of the system placeholder.
 
 ## Demo

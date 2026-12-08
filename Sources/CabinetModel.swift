@@ -57,8 +57,9 @@ final class CabinetModel {
                                            inputMenu: NativeInputMenuVisibility.shared,
                                            save: { preferences.saveRows($0, current: $1) })
         self.service = service
-        editor = NativeMenuBarRowsSettingsModel(service: service)
-        navigator = MenuBarRowNavigator(service: service) { [weak editor] in await editor?.refresh() }
+        navigator = MenuBarRowNavigator(service: service)
+        editor = NativeMenuBarRowsSettingsModel(service: service, navigator: navigator)
+        navigator.didChange = { [weak editor] in await editor?.refresh() }
         applyAppearance()
     }
 

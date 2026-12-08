@@ -145,7 +145,8 @@ final class NativeMenuBarVisibility: MenuBarVisibilityBackend {
         return succeeded && generation == request
     }
 
-    /// Releases restrictions synchronously on the main actor, including an activation in flight.
+    /// Requests release on the main actor, including an activation in flight.
+    /// The system processes invalidation asynchronously; return does not confirm rendering.
     func reset() {
         generation &+= 1
         cancelPending()
