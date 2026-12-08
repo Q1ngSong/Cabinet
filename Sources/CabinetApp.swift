@@ -4,11 +4,11 @@ import SwiftUI
 @main @MainActor
 enum CabinetApp {
     /// Keep the app, bundle metadata and bundled changelog on the same version.
-    static let version = "1.0.3"
+    static let version = "1.0.4"
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        app.applicationIconImage = AppIdentity.appIcon
+        AppIdentity.installAppIcon(in: app)
         let delegate = CabinetDelegate()
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }

@@ -290,6 +290,13 @@
   },
   "changelog": [
     {
+      "version": "1.0.4",
+      "date": "2026-12-08",
+      "changes": [
+        "Fix the missing app icon in update dialogs, which could display the system placeholder instead."
+      ]
+    },
+    {
       "version": "1.0.3",
       "date": "2026-12-08",
       "changes": [

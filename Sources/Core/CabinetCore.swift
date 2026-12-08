@@ -13,6 +13,13 @@ enum AppIdentity {
     }()
     @MainActor static let appIcon: NSImage = Bundle.main.url(forResource: "Cabinet", withExtension: "icns")
         .flatMap(NSImage.init(contentsOf:)) ?? brandImage
+
+    @MainActor static func installAppIcon(in app: NSApplication) {
+        // Sparkle reads the named application icon, not NSApplication's icon property.
+        NSImage(named: NSImage.applicationIconName)?.setName(nil)
+        appIcon.setName(NSImage.applicationIconName)
+        app.applicationIconImage = appIcon
+    }
 }
 
 struct DiagnosticLog {

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="480" viewBox="0 0 1280 480" fill="none" role="img" aria-labelledby="title description">
-  <title id="title">Cabinet — v1.0.3</title>
+  <title id="title">Cabinet — v1.0.4</title>
   <desc id="description">Cabinet's orange Offset mark, name and version on a glass surface over blue and lilac folds.</desc>
   <!-- Colors, fold contours and Offset mark come from Cabinet's Diagnostics preview. -->
   <defs>
@@ -81,7 +81,7 @@
     </g>
     <g text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
       <text x="640" y="292" fill="#20304b" font-size="44" font-weight="500" letter-spacing="-.7">Cabinet</text>
-      <text x="640" y="336" fill="#485878" font-size="24" font-weight="400">v1.0.3</text>
+      <text x="640" y="336" fill="#485878" font-size="24" font-weight="400">v1.0.4</text>
     </g>
   </g>
 </svg>
