@@ -290,6 +290,13 @@
   },
   "changelog": [
     {
+      "version": null,
+      "date": null,
+      "changes": [
+        "Changed the project license to MIT, with copyright held by Yuyang Zhang."
+      ]
+    },
+    {
       "version": "1.0.5",
       "date": "2026-12-08",
       "changes": [

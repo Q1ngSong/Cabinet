@@ -290,6 +290,13 @@
   },
   "changelog": [
     {
+      "version": null,
+      "date": null,
+      "changes": [
+        "项目改用 MIT 开源许可证，版权所有者为 Yuyang Zhang。"
+      ]
+    },
+    {
       "version": "1.0.5",
       "date": "2026-12-08",
       "changes": [

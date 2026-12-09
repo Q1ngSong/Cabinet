@@ -7,7 +7,7 @@
 <p align="center">A little room for your menu bar.</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2c3246?style=flat&amp;labelColor=1c2030" alt="License: PolyForm Noncommercial" height="26"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-15803d?style=flat&amp;labelColor=1c2030" alt="License: MIT" height="26"></a>
   <a href="#build-locally"><img src="https://img.shields.io/badge/macOS-27-2c3246?style=flat&amp;labelColor=1c2030" alt="macOS 27" height="26"></a>
   <a href="https://q1ngsong.github.io/Cabinet/"><img src="https://img.shields.io/badge/Website-1c2030?style=flat" alt="Website" height="26"></a>
   <a href="https://github.com/Q1ngSong/Cabinet/releases" title="Total DMG downloads across published releases, including repeat downloads and updates"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fq1ngsong.github.io%2FCabinet%2Fdownloads.json&amp;style=flat" alt="DMG downloads" height="26"></a>
@@ -35,7 +35,15 @@ Select a row to show only that row's icons, together with the icons you've set t
 
 [GitHub Releases](https://github.com/Q1ngSong/Cabinet/releases) · macOS 27 · Apple Silicon
 
-Open the DMG and drag Cabinet into Applications. Release builds use a fixed signing certificate and are not notarized by Apple. Source build instructions are below.
+### First installation
+
+Cabinet is an independently maintained open-source project. We cannot currently afford the Apple Developer Program's annual fee, so Cabinet does not have an Apple-issued Developer ID signature and has not been notarized by Apple.
+
+1. Download Cabinet from the official GitHub Releases above, open the DMG, drag Cabinet into **Applications**, and try opening it once.
+2. If macOS says the developer cannot be verified or Apple cannot check the app for malicious software, open **System Settings → Privacy & Security → Open Anyway**, then follow the prompts to confirm opening Cabinet. See [Apple's instructions](https://support.apple.com/en-us/102445).
+3. Once Cabinet opens, use **Diagnostics** to grant Accessibility access for menu bar management. This is separate from the first-launch approval.
+
+Cabinet is [MIT-licensed](LICENSE). Its source code is open for anyone to review and audit, with build instructions available for those who prefer to build it themselves. We firmly reject malicious code in any form.
 
 ## Use
 
@@ -73,6 +81,6 @@ Report bugs and suggest improvements through [GitHub Issues](https://github.com/
 
 ## License and attribution
 
-Cabinet uses the [PolyForm Noncommercial 1.0.0 license](LICENSE). Source is available for use and modification under its noncommercial terms.
+Cabinet is licensed under the [MIT License](LICENSE). Copyright (c) 2026 Yuyang Zhang.
 
 The help window includes Marked under its MIT license. See [third-party notices](THIRD_PARTY_NOTICES.md).

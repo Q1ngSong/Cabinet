@@ -7,7 +7,7 @@
 <p align="center">给菜单栏留一点空间。</p>
 
 <p align="center">
-  <a href="../LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2c3246?style=flat&amp;labelColor=1c2030" alt="许可：PolyForm Noncommercial" height="26"></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-15803d?style=flat&amp;labelColor=1c2030" alt="许可：MIT" height="26"></a>
   <a href="#本地构建"><img src="https://img.shields.io/badge/macOS-27-2c3246?style=flat&amp;labelColor=1c2030" alt="macOS 27" height="26"></a>
   <a href="https://q1ngsong.github.io/Cabinet/"><img src="https://img.shields.io/badge/Website-1c2030?style=flat" alt="网站" height="26"></a>
   <a href="https://github.com/Q1ngSong/Cabinet/releases" title="已发布版本的 DMG 累计下载次数，包含重复下载和更新"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fq1ngsong.github.io%2FCabinet%2Fdownloads.json&amp;style=flat&amp;label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="DMG 下载量" height="26"></a>
@@ -35,7 +35,15 @@
 
 [GitHub Releases](https://github.com/Q1ngSong/Cabinet/releases) · macOS 27 · Apple Silicon
 
-打开 DMG，将屉拖入「应用程序」。发行版使用固定签名，尚未经过 Apple 公证。源码构建方式见下文。
+### 首次安装
+
+屉是个人维护的开源项目。目前我们无力承担 Apple 开发者计划的年费，因此屉尚无 Apple 颁发的 Developer ID 签名，也未经过 Apple 公证。
+
+1. 从上方官方 GitHub Releases 下载，打开 DMG，将屉拖入「应用程序」，然后尝试打开一次。
+2. 如果 macOS 提示无法验证开发者，或 Apple 无法检查 App 是否包含恶意软件，请前往 **系统设置 → 隐私与安全性 → 仍要打开**，按提示确认打开屉。具体操作可参考 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
+3. 打开屉后，在「诊断」中授予管理菜单栏所需的辅助功能权限。这与首次运行许可是两项独立操作。
+
+屉采用 [MIT 开源许可证](../LICENSE)，源代码公开，供所有人审阅与审计，也欢迎按公开的构建方法自行构建。我们坚决抵制任何形式的恶意代码。
 
 ## 使用
 
@@ -76,6 +84,6 @@ sh scripts/build.sh
 
 ## 许可
 
-屉使用 [PolyForm Noncommercial 1.0.0](../LICENSE) 许可，可在其非商业条款范围内使用和修改源码。
+屉采用 [MIT 开源许可证](../LICENSE)。版权所有 (c) 2026 Yuyang Zhang。
 
 帮助窗口使用 MIT 许可的 Marked，完整归属说明见[第三方致谢](../THIRD_PARTY_NOTICES.md)。

@@ -1,6 +1,6 @@
 # Attribution
 
-Cabinet includes code from Untangle under PolyForm Noncommercial 1.0.0; see `LICENSE`.
+Cabinet is licensed under the MIT License. Copyright (c) 2026 Yuyang Zhang; see `LICENSE`. Third-party components retain their respective licenses and copyright notices.
 
 The bundled Help window uses Marked. Its full MIT notice is retained in `Sources/Resources/Help/marked-LICENSE.txt`. Marked is the only bundled third-party JavaScript library.
 
