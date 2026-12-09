@@ -293,6 +293,7 @@
       "version": null,
       "date": null,
       "changes": [
+        "官网新增带分隔线的独立中英文常见问题小节，说明安装、Apple 签名、图标恢复、卸载和联网行为。",
         "项目改用 MIT 开源许可证，版权所有者为 Yuyang Zhang。"
       ]
     },

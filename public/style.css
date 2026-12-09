@@ -45,7 +45,7 @@ h1 { margin: 0; font-size: clamp(4rem, 8.5vw, 7rem); font-weight: 800; letter-sp
 .demo-wrap > h2 { display: flex; align-items: center; min-height: 48px; }
 .media-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #edf1f8; border: 1px solid #dbe2ee; border-radius: 22px; box-shadow: 0 22px 50px -32px #25375e40; }
 video { display: block; width: 100%; height: 100%; object-fit: contain; background: #111722; }
-.product-section::before, .star-section::before, footer::before { content: ""; position: absolute; top: 0; left: calc(50% - 24px); width: 48px; height: 1px; background: var(--line); }
+.product-section::before, .star-section::before, .faq-section::before, footer::before { content: ""; position: absolute; top: 0; left: calc(50% - 24px); width: 48px; height: 1px; background: var(--line); }
 h2 { margin: 0; font-size: clamp(1.375rem, 2.4vw, 1.75rem); font-weight: 650; letter-spacing: -0.045em; line-height: 1.25; }
 .download-column { --action-width: 12.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-width: 0; }
 .download-heading { min-height: 48px; margin-bottom: 24px; }
@@ -58,13 +58,22 @@ h2 { margin: 0; font-size: clamp(1.375rem, 2.4vw, 1.75rem); font-weight: 650; le
 .download-actions .button:hover { background: #075ecc; }
 .other-releases { display: inline-flex; align-items: center; align-self: flex-end; justify-content: flex-end; min-height: 34px; color: var(--muted); font-size: 0.8125rem; line-height: 1.5; text-underline-offset: 4px; transition: color 160ms ease; }
 .other-releases:hover { color: var(--blue); text-decoration: underline; }
-.install-note { margin-top: 8px; color: var(--muted); font-size: 0.8125rem; line-height: 1.7; }
-.install-note summary { width: fit-content; padding-block: 5px; color: var(--ink); cursor: pointer; }
-.install-note p { margin: 10px 0 0; }
-.install-note ol { margin: 10px 0; padding-left: 20px; }
-.install-note li + li { margin-top: 8px; }
-.install-note a { text-decoration: underline; text-underline-offset: 3px; }
-.install-note a:hover { color: var(--blue); }
+.faq-section { position: relative; padding-block: 28px 32px; }
+.faq-section > h2 { margin-bottom: 20px; }
+.faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.faq-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.faq-card { min-width: 0; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
+.faq-card h3 { margin: 0; color: var(--ink); font-size: 1rem; font-weight: 650; line-height: 1.5; letter-spacing: -0.015em; }
+.faq-card p { margin: 10px 0 0; }
+.faq-card ol, .faq-card ul { margin: 10px 0 0; padding-left: 20px; }
+.faq-card li + li { margin-top: 8px; }
+.faq-card strong { color: var(--ink); font-weight: 550; }
+.faq-card a { color: #0965ce; text-decoration: underline; text-underline-offset: 3px; }
+.faq-card a:hover { color: #074b9b; }
+.faq-card details { margin-top: 12px; border-top: 1px solid var(--line); }
+.faq-card summary { padding-block: 12px 0; color: var(--ink); cursor: pointer; font-size: 0.875rem; line-height: 1.6; }
+.faq-card code { font-size: 0.875em; }
+.faq-paths { list-style: none; padding-left: 0 !important; }
 .star-section { position: relative; padding-top: 14px; text-align: left; }
 .star-section h2 { font-size: clamp(1.25rem, 2.2vw, 1.5rem); letter-spacing: -0.025em; }
 .star-section p { margin: 8px 0 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.6; }
@@ -107,6 +116,8 @@ footer > a:last-child { display: inline-flex; align-items: center; min-height: 4
   .media-stage { border-radius: 14px; }
   .download-column { gap: 24px; }
   footer { padding-bottom: 24px; }
+  .faq-grid { grid-template-columns: 1fr; }
+  .faq-card { padding: 18px; }
 }
 @media (max-width: 380px) {
   .site-header { gap: 12px; }
