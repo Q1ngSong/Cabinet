@@ -5,7 +5,7 @@ import Observation
 /// Apply is an ordering boundary. Show all invalidates earlier work without waiting for it.
 @MainActor @Observable
 final class MenuBarRowNavigator {
-    enum Action { case cycle(Int), select(Int), showAll }
+    enum Action { case cycle(Int), select(Int), jump(Int), showAll }
     private let service: any MenuBarService
     var didChange: () async -> Void
     private(set) var targetRow: Int?
@@ -17,6 +17,7 @@ final class MenuBarRowNavigator {
 
     private final class Selection {
         var row: Int
+        var allowingHidden = false
         let configuration: MenuBarRows
         var acceptsInput = true
         var task: Task<Bool, Never>?
@@ -31,6 +32,7 @@ final class MenuBarRowNavigator {
     @discardableResult func submit(_ action: Action) -> Task<Bool, Never> {
         guard !stopped else { return Task { false } }
         let row: Int
+        var allowingHidden = false
         switch action {
         case .cycle(let step):
             let rows = service.rowConfiguration.visibleRows
@@ -42,6 +44,9 @@ final class MenuBarRowNavigator {
         case .select(let chosen):
             guard service.rowConfiguration.isVisible(chosen) else { return Task { false } }
             row = chosen
+        case .jump(let chosen):
+            guard service.rowConfiguration.rows.indices.contains(chosen) else { return Task { false } }
+            row = chosen; allowingHidden = true
         case .showAll:
             selection = nil; targetRow = -1
             return enqueue(interrupts: true) { [self] in
@@ -55,9 +60,11 @@ final class MenuBarRowNavigator {
         if let selection, selection.acceptsInput,
            selection.configuration == service.rowConfiguration, let task = selection.task {
             selection.row = row
+            selection.allowingHidden = allowingHidden
             return task
         }
         let next = Selection(row: row, configuration: service.rowConfiguration)
+        next.allowingHidden = allowingHidden
         selection = next
         let request = generation
         let task = enqueue { [self] in await applyLatest(next, generation: request) }
@@ -83,11 +90,13 @@ final class MenuBarRowNavigator {
             // Visibility can change without moving a row. A different row layout cannot reuse its indices.
             guard pending.configuration.rows == service.rowConfiguration.rows,
                   pending.configuration.names == service.rowConfiguration.names,
-                  service.rowConfiguration.isVisible(pending.row) else { return false }
+                  pending.configuration.ids == service.rowConfiguration.ids,
+                  pending.allowingHidden || service.rowConfiguration.isVisible(pending.row) else { return false }
             let row = pending.row
-            let success = await service.switchRow(to: row)
+            let allowingHidden = pending.allowingHidden
+            let success = await service.switchRow(to: row, allowingHidden: allowingHidden)
             guard !stopped, generation == request, !Task.isCancelled else { return false }
-            if pending.row == row { return success }
+            if pending.row == row, pending.allowingHidden == allowingHidden { return success }
         }
         return false
     }

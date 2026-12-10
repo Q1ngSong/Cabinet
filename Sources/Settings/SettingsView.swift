@@ -146,7 +146,7 @@ private struct GeneralPage: View {
                     Text(L10n.text("settings.hiddenIconHint",
                                   (model.shortcuts.values[.openTray] ?? CabinetCommand.openTray.defaultShortcut).label))
                         .font(.caption).foregroundStyle(.secondary)
-                    if let error = model.shortcuts.errors[.openTray] {
+                    if let error = model.shortcuts.error(for: .command(.openTray)) {
                         Button(L10n.text("settings.fixTrayShortcut", error)) { model.page = .shortcuts }
                     }
                 }
@@ -159,41 +159,64 @@ private struct GeneralPage: View {
 private struct ShortcutsPage: View {
     @Bindable var shortcuts: CabinetShortcuts
     var isActive: Bool
-    @ViewState private var recording: CabinetCommand?
+    @ViewState private var recording: CabinetShortcutAction?
     @ViewState private var monitor: Any?
+    @ViewState private var rowsExpanded = false
 
     var body: some View {
         SettingsPageTemplate {
-            VStack(spacing: 0) {
-                ForEach(CabinetCommand.allCases) { command in
-                    VStack(alignment: .leading, spacing: 6) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    shortcutRows(CabinetCommand.allCases.map(CabinetShortcutAction.command))
+                    Divider().padding(.horizontal, 14)
+                    DisclosureGroup(isExpanded: $rowsExpanded) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            shortcutRows(shortcuts.rows.ids.map(CabinetShortcutAction.row))
+                            Text(L10n.text("shortcuts.rowHint"))
+                                .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 14)
+                        }.padding(.top, 8)
+                    } label: {
                         HStack {
-                            Text(command.title); Spacer()
-                            Button(recording == command ? L10n.text("shortcuts.record") : shortcuts.values[command]?.label ?? "—") {
-                                record(command)
-                            }.frame(width: 150)
-                            Button { _ = shortcuts.set(command.defaultShortcut, for: command) } label: {
-                                Image(systemName: "arrow.counterclockwise")
-                            }.help(L10n.text("shortcuts.reset"))
+                            Text(L10n.text("shortcuts.directRows"))
+                            Spacer()
+                            Text(L10n.text("shortcuts.rowPattern")).foregroundStyle(.secondary)
                         }
-                        if let error = shortcuts.errors[command] { Text(error).font(.caption).foregroundStyle(.secondary) }
-                    }.padding(14)
-                    Divider()
-                }
-                Text(L10n.text("shortcuts.hint"))
-                    .font(.caption).foregroundStyle(.secondary).padding(14)
-                Spacer()
-            }.padding(20)
+                    }.padding(.vertical, 14)
+                    Text(L10n.text("shortcuts.hint"))
+                        .font(.caption).foregroundStyle(.secondary).padding(14)
+                }.padding(20)
+            }
         }.onDisappear(perform: stopRecording)
             .onChange(of: isActive) { _, active in if !active { stopRecording() } }
+            .onChange(of: rowsExpanded) { _, expanded in if !expanded { stopRecording() } }
     }
 
-    private func record(_ command: CabinetCommand) {
-        stopRecording(); shortcuts.suspendRecordingHotkeys(); recording = command
+    private func shortcutRows(_ actions: [CabinetShortcutAction]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(actions, id: \.self) { action in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(shortcuts.title(for: action)); Spacer()
+                        Button(recording == action ? L10n.text("shortcuts.record") : shortcuts.shortcut(for: action)?.label ?? "—") {
+                            record(action)
+                        }.frame(width: 150)
+                        Button { _ = shortcuts.reset(action) } label: {
+                            Image(systemName: "arrow.counterclockwise")
+                        }.help(L10n.text("shortcuts.reset"))
+                    }
+                    if let error = shortcuts.error(for: action) { Text(error).font(.caption).foregroundStyle(.secondary) }
+                }.padding(14)
+                if action != actions.last { Divider().padding(.horizontal, 14) }
+            }
+        }
+    }
+
+    private func record(_ action: CabinetShortcutAction) {
+        stopRecording(); shortcuts.suspendRecordingHotkeys(); recording = action
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode != 53 {
                 let shortcut = CabinetShortcut(event: event)
-                if !shortcuts.set(shortcut, for: command) { return nil }
+                if !shortcuts.set(shortcut, for: action) { return nil }
             }
             stopRecording()
             return nil

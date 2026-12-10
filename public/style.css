@@ -38,7 +38,7 @@ h1 { margin: 0; font-size: clamp(4rem, 8.5vw, 7rem); font-weight: 800; letter-sp
 .hero-description { max-width: 560px; margin: 18px auto 0; color: var(--muted); font-size: 1rem; line-height: 1.8; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 25px; border-radius: 26px; font-size: 0.9375rem; font-weight: 550; line-height: 1.5; transition: transform 180ms ease, background 180ms ease; }
 .button.primary { background: var(--blue); color: white; }
-.button.primary:hover { background: #086de0; transform: translateY(-2px); }
+.button.primary:is(:hover, .is-hovered) { background: #086de0; transform: translateY(-2px); }
 .product-section { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(288px, 340px); gap: 48px; align-items: stretch; padding-block: 28px 32px; }
 .demo-wrap, .download-section { min-width: 0; scroll-margin-top: 24px; }
 .demo-wrap { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; animation: arrive 800ms 80ms both; }
@@ -51,11 +51,11 @@ h2 { margin: 0; font-size: clamp(1.375rem, 2.4vw, 1.75rem); font-weight: 650; le
 .download-heading { min-height: 48px; margin-bottom: 24px; }
 .download-icon-tile { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid #ffffff8c; border-radius: 7px; background: linear-gradient(135deg, #ffffff70, #ffffff30); box-shadow: inset 0 0 0 1px #ffffff35; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .download-icon { display: block; flex: none; width: 20px; height: 20px; }
-.download-actions .button:is(:hover, :focus-visible) .download-icon-tile { animation: download-hop 680ms ease; }
+.download-actions .button:is(:hover, :focus-visible, .is-hovered) .download-icon-tile { animation: download-hop 680ms ease; }
 .download-meta { margin: 4px 0 0; color: var(--muted); font-size: 0.875rem; line-height: 1.6; }
 .download-actions { display: flex; flex-direction: column; align-items: flex-start; width: min(100%, var(--action-width)); }
 .download-actions .button { width: 100%; gap: 10px; min-height: 48px; padding: 12px 22px; border-radius: 14px; background: #096be8; font-size: 1rem; box-shadow: 0 5px 14px #096be820; }
-.download-actions .button:hover { background: #075ecc; }
+.download-actions .button:is(:hover, .is-hovered) { background: #075ecc; }
 .other-releases { display: inline-flex; align-items: center; align-self: flex-end; justify-content: flex-end; min-height: 34px; color: var(--muted); font-size: 0.8125rem; line-height: 1.5; text-underline-offset: 4px; transition: color 160ms ease; }
 .other-releases:hover { color: var(--blue); text-decoration: underline; }
 .faq-section { position: relative; padding-block: 28px 32px; }

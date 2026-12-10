@@ -98,7 +98,7 @@ final class NativeMenuBarService: MenuBarService {
          notifications: NotificationCenter = .default, workspaceNotifications: NotificationCenter? = nil,
          save: @escaping (MenuBarRows, Int) -> Void = { _, _ in }) {
         rowConfiguration = MenuBarRows(configuration.rows.map { $0.filter { !$0.hasPrefix("session:") } },
-                                      names: configuration.names, visibility: configuration.visibility)
+                                      names: configuration.names, visibility: configuration.visibility, ids: configuration.ids)
         self.currentRow = rowConfiguration.visibleRow(atOrAfter: currentRow)
         self.backend = backend ?? NativeMenuBarVisibility()
         self.inputMenu = inputMenu
@@ -199,10 +199,11 @@ final class NativeMenuBarService: MenuBarService {
         return await update(configuration: configuration, row: target, persist: true)
     }
 
-    func switchRow(to row: Int) async -> Bool {
+    func switchRow(to row: Int, allowingHidden: Bool) async -> Bool {
         start()
         let revision = epoch
-        guard await waitForUpdate(), revision == epoch, rowConfiguration.isVisible(row) else { return false }
+        guard await waitForUpdate(), revision == epoch, rowConfiguration.rows.indices.contains(row),
+              allowingHidden || rowConfiguration.isVisible(row) else { return false }
         let wasSuspended = suspended
         defer { if wasSuspended != suspended { feed.send(()) } }
         manuallySuspended = false
@@ -261,7 +262,7 @@ final class NativeMenuBarService: MenuBarService {
                 if NativeMenuBarInventory.isSystemHost(bundle) { return [key] }
                 return bundle.isEmpty ? [] : [bundle + ":native"]
             }
-        }, names: configuration.names, visibility: configuration.visibility)
+        }, names: configuration.names, visibility: configuration.visibility, ids: configuration.ids)
     }
 
     /// System capacity/folding can omit these known items without ending their owner's lifetime.

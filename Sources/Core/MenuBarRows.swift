@@ -5,17 +5,27 @@ public struct MenuBarRows: Equatable, Sendable {
     public private(set) var rows: [[String]]
     public private(set) var names: [String]
     public private(set) var visibility: [Bool]
+    public private(set) var ids: [String]
     public var visibleRows: [Int] { rows.indices.filter { visibility[$0] } }
     // Hidden rows retain membership, so their items do not become always-visible items.
     public var selectedKeys: Set<String> { Set(rows.flatMap { $0 }) }
 
-    public init(_ rows: [[String]] = [[], [], []], names: [String] = [], visibility: [Bool] = []) {
+    public init(_ rows: [[String]] = [[], [], []], names: [String] = [], visibility: [Bool] = [], ids: [String] = []) {
         self.rows = (rows.isEmpty ? [[]] : rows).map { row in
             var seen = Set<String>()
             return row.filter { Self.accepts($0) && seen.insert($0).inserted }
         }
         self.names = self.rows.indices.map { names.indices.contains($0) ? Self.cleanName(names[$0]) : "" }
         self.visibility = self.rows.indices.map { visibility.indices.contains($0) ? visibility[$0] : true }
+        var seen = Set<String>()
+        self.ids = self.rows.indices.map { index in
+            // Stable migration keys preserve shortcuts before legacy rows are first saved.
+            let candidate = ids.indices.contains(index) ? ids[index] : "legacy-row-\(index)"
+            if !candidate.isEmpty, seen.insert(candidate).inserted { return candidate }
+            let replacement = UUID().uuidString
+            seen.insert(replacement)
+            return replacement
+        }
         ensureVisibleRow()
     }
 
@@ -67,12 +77,13 @@ public struct MenuBarRows: Equatable, Sendable {
         rows = Array(rows.prefix(count)) + Array(repeating: [], count: max(0, count - rows.count))
         names = Array(names.prefix(count)) + Array(repeating: "", count: max(0, count - names.count))
         visibility = Array(visibility.prefix(count)) + Array(repeating: true, count: max(0, count - visibility.count))
+        ids = Array(ids.prefix(count)) + (0..<max(0, count - ids.count)).map { _ in UUID().uuidString }
         ensureVisibleRow()
     }
 
     public mutating func removeRow(at row: Int) {
         guard rows.count > 1, rows.indices.contains(row) else { return }
-        rows.remove(at: row); names.remove(at: row); visibility.remove(at: row)
+        rows.remove(at: row); names.remove(at: row); visibility.remove(at: row); ids.remove(at: row)
         ensureVisibleRow()
     }
 
@@ -81,6 +92,7 @@ public struct MenuBarRows: Equatable, Sendable {
         rows.insert(rows.remove(at: source), at: destination)
         names.insert(names.remove(at: source), at: destination)
         visibility.insert(visibility.remove(at: source), at: destination)
+        ids.insert(ids.remove(at: source), at: destination)
     }
 
     /// Inserting an existing reference reorders it in this row; other rows are untouched.

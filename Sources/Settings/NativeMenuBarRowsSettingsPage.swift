@@ -252,7 +252,9 @@ struct NativeMenuBarRowsSettingsPage: View {
                             .focused($focusedRemove, equals: membership)
                         }
                         .onHover { hoveredMembership = $0 ? membership : nil }
-                        .focusable().focused($focusedMembership, equals: membership).focusEffectDisabled()
+                        // Only an explicit selection should capture editing keys or initial focus.
+                        .focusable(interactions: selectedMembership == membership ? .edit : .activate)
+                        .focused($focusedMembership, equals: membership).focusEffectDisabled()
                         .onDeleteCommand { model.remove(key, from: row) }
                         .accessibilityAction(named: L10n.text("rows.settings.showRow")) { Task { await model.selectRow(row) } }
                         .accessibilityAction(named: L10n.text("rows.settings.removeItem")) { model.remove(key, from: row) }

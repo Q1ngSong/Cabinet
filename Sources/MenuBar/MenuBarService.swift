@@ -43,7 +43,8 @@ public protocol MenuBarService: AnyObject {
     /// A hidden selection advances to the next visible row, wrapping at the end.
     /// An explicit index outside the new configuration is rejected without changing it.
     func configureRows(_ configuration: MenuBarRows, selecting row: Int?) async -> Bool
-    func switchRow(to row: Int) async -> Bool
+    /// Explicit row shortcuts may visit a hidden row without changing its visibility setting.
+    func switchRow(to row: Int, allowingHidden: Bool) async -> Bool
     /// Restores visibility and pauses restrictions until the next explicit row action. Memberships are kept.
     func resetLayout() async -> Bool
     func start()
@@ -54,6 +55,9 @@ public protocol MenuBarService: AnyObject {
 }
 
 public extension MenuBarService {
+    func switchRow(to row: Int) async -> Bool {
+        await switchRow(to: row, allowingHidden: false)
+    }
     var unavailableReason: String? { nil }
     var inventoryRevision: Int? { nil }
     func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }

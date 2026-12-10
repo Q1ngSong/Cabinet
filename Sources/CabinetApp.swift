@@ -4,7 +4,7 @@ import SwiftUI
 @main @MainActor
 enum CabinetApp {
     /// Keep the app, bundle metadata and bundled changelog on the same version.
-    static let version = "1.0.5"
+    static let version = "1.0.6"
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -55,6 +55,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             case .openSettings: self.toggleSettings()
             }
         }
+        model.shortcuts.performRow = { [weak self] row in self?.navigate(.jump(row)) }
         model.shortcuts.start(); model.service.start()
         model.updates.start()
         for code in [SIGTERM, SIGINT] {
@@ -69,7 +70,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             source.resume(); signals.append(source)
         }
         if !model.accessibilityGranted { model.page = .diagnostics; showSettings() }
-        else if !model.showMenuBarIcon, model.shortcuts.errors[.openTray] != nil {
+        else if !model.showMenuBarIcon, model.shortcuts.error(for: .command(.openTray)) != nil {
             model.page = .shortcuts; showSettings()
         }
     }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.5" />
+  <img src="../public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.6" />
 </p>
 
 <h1 align="center">屉 · Cabinet</h1>

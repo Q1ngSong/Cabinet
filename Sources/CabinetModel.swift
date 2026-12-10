@@ -29,7 +29,7 @@ final class CabinetModel {
     let service: NativeMenuBarService
     let editor: NativeMenuBarRowsSettingsModel
     let navigator: MenuBarRowNavigator
-    let shortcuts = CabinetShortcuts()
+    let shortcuts: CabinetShortcuts
     let updates: AppUpdates
     var accessibilityGranted = AXIsProcessTrusted()
     var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -57,9 +57,14 @@ final class CabinetModel {
                                            inputMenu: NativeInputMenuVisibility.shared,
                                            save: { preferences.saveRows($0, current: $1) })
         self.service = service
+        shortcuts = CabinetShortcuts(rows: service.rowConfiguration)
         navigator = MenuBarRowNavigator(service: service)
         editor = NativeMenuBarRowsSettingsModel(service: service, navigator: navigator)
-        navigator.didChange = { [weak editor] in await editor?.refresh() }
+        navigator.didChange = { [weak self] in
+            guard let self else { return }
+            shortcuts.updateRows(service.rowConfiguration)
+            await editor.refresh()
+        }
         applyAppearance()
     }
 

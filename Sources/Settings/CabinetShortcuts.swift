@@ -2,139 +2,189 @@ import AppKit
 import Carbon
 import Observation
 
-enum CabinetCommand: UInt32, CaseIterable, Identifiable {
-    case openTray = 1, nextRow = 2, previousRow = 3, openSettings = 4
-    var id: UInt32 { rawValue }
-    var title: String {
-        switch self {
-        case .openTray: L10n.text("shortcuts.openTray")
-        case .nextRow: L10n.text("shortcuts.nextRow")
-        case .previousRow: L10n.text("shortcuts.previousRow")
-        case .openSettings: L10n.text("shortcuts.openSettings")
-        }
-    }
-    var defaultShortcut: CabinetShortcut {
-        let code: Int
-        let key: String
-        switch self {
-        case .openTray: code = kVK_ANSI_M; key = "M"
-        case .nextRow: code = kVK_RightArrow; key = "→"
-        case .previousRow: code = kVK_LeftArrow; key = "←"
-        case .openSettings: code = kVK_ANSI_Slash; key = "/"
-        }
-        return CabinetShortcut(keyCode: UInt32(code), modifiers: UInt32(optionKey), key: key)
-    }
-}
-
-struct CabinetShortcut: Codable, Equatable {
-    let keyCode: UInt32
-    let modifiers: UInt32
-    let key: String
-    var label: String {
-        [(controlKey, "⌃"), (optionKey, "⌥"), (shiftKey, "⇧"), (cmdKey, "⌘")]
-            .filter { modifiers & UInt32($0.0) != 0 }.map(\.1).joined() + (keyCode == kVK_Space ? L10n.text("shortcuts.space") : key)
-    }
-    var isValid: Bool {
-        keyCode <= 127 && modifiers & UInt32(controlKey | optionKey | cmdKey) != 0
-            && modifiers & ~UInt32(controlKey | optionKey | shiftKey | cmdKey) == 0
-    }
-    init(keyCode: UInt32, modifiers: UInt32, key: String) {
-        self.keyCode = keyCode; self.modifiers = modifiers; self.key = key
-    }
-    init(event: NSEvent) {
-        keyCode = UInt32(event.keyCode)
-        var flags: UInt32 = 0
-        for (flag, carbon) in [(NSEvent.ModifierFlags.command, cmdKey), (.option, optionKey), (.control, controlKey), (.shift, shiftKey)] {
-            if event.modifierFlags.contains(flag) { flags |= UInt32(carbon) }
-        }
-        modifiers = flags
-        let special: [UInt16: String] = [123: "←", 124: "→", 125: "↓", 126: "↑", 36: "↩", 48: "⇥", 49: "Space", 51: "⌫"]
-        key = special[event.keyCode] ?? event.charactersIgnoringModifiers?.uppercased() ?? "\(event.keyCode)"
-    }
-}
-
-/// Register only the named hotkeys. No event tap or global pointer interception.
+/// Registers global actions and the currently applied rows as native hotkeys.
 @MainActor @Observable
 final class CabinetShortcuts {
     private(set) var values: [CabinetCommand: CabinetShortcut] = [:]
-    private var errorKeys: [CabinetCommand: String] = [:]
-    var errors: [CabinetCommand: String] { errorKeys.mapValues { L10n.text($0) } }
+    private(set) var rows: MenuBarRows
+    private var customRows: [String: CabinetShortcut]
+    private var errorKeys: [CabinetShortcutAction: String] = [:]
     @ObservationIgnored var perform: (CabinetCommand) -> Void = { _ in }
-    @ObservationIgnored private var references: [CabinetCommand: EventHotKeyRef] = [:]
+    @ObservationIgnored var performRow: (Int) -> Void = { _ in }
+    @ObservationIgnored private var references: [CabinetShortcutAction: EventHotKeyRef] = [:]
+    @ObservationIgnored private var installed: [CabinetShortcutAction: CabinetShortcut] = [:]
+    @ObservationIgnored private var identifiers: [UInt32: CabinetShortcutAction] = [:]
+    @ObservationIgnored private var nextIdentifier: UInt32 = 0
     @ObservationIgnored private var handler: EventHandlerRef?
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var recording = false
     @ObservationIgnored private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
+    init(defaults: UserDefaults = .standard, rows: MenuBarRows = MenuBarRows()) {
+        self.defaults = defaults; self.rows = rows
+        customRows = defaults.data(forKey: "rowShortcuts")
+            .flatMap { try? JSONDecoder().decode([String: CabinetShortcut].self, from: $0) }?
+            .filter { $0.value.isValid } ?? [:]
         for command in CabinetCommand.allCases {
             let saved = defaults.data(forKey: "shortcut.\(command.rawValue)")
                 .flatMap { try? JSONDecoder().decode(CabinetShortcut.self, from: $0) }
             var fallback = command.defaultShortcut
             if command == .previousRow, let next = values[.nextRow] {
                 let matching = CabinetShortcut(keyCode: UInt32(kVK_LeftArrow), modifiers: next.modifiers, key: "←")
-                if !values.values.contains(where: { $0.keyCode == matching.keyCode && $0.modifiers == matching.modifiers }) {
-                    fallback = matching
-                }
+                if !values.values.contains(where: { $0.conflicts(with: matching) }) { fallback = matching }
             }
             let shortcut = (saved?.isValid == true ? saved : nil) ?? fallback
-            if values.values.contains(where: { $0.keyCode == shortcut.keyCode && $0.modifiers == shortcut.modifiers }) {
-                errorKeys[command] = "shortcuts.duplicate"
+            if values.values.contains(where: { $0.conflicts(with: shortcut) }) {
+                errorKeys[.command(command)] = "shortcuts.duplicate"
             } else { values[command] = shortcut }
         }
     }
 
+    var actions: [CabinetShortcutAction] {
+        CabinetCommand.allCases.map(CabinetShortcutAction.command) + rows.ids.map(CabinetShortcutAction.row)
+    }
+    func title(for action: CabinetShortcutAction) -> String {
+        switch action {
+        case .command(let command): return command.title
+        case .row(let id):
+            guard let index = rows.ids.firstIndex(of: id) else { return "" }
+            return rows.names[index].isEmpty
+                ? L10n.text("shortcuts.selectRow", String(index + 1))
+                : L10n.text("shortcuts.namedRow", rows.names[index], String(index + 1))
+        }
+    }
+    func shortcut(for action: CabinetShortcutAction) -> CabinetShortcut? {
+        switch action {
+        case .command(let command): return values[command]
+        case .row(let id):
+            guard let index = rows.ids.firstIndex(of: id) else { return nil }
+            return customRows[id] ?? CabinetShortcut.rowDefault(index)
+        }
+    }
+    func error(for action: CabinetShortcutAction) -> String? { errorKeys[action].map { L10n.text($0) } }
+
+    func updateRows(_ configuration: MenuBarRows) {
+        guard rows != configuration else { return }
+        let bindingsChanged = rows.ids != configuration.ids
+        rows = configuration
+        // Names, memberships and visibility update the UI without interrupting active shortcuts.
+        guard bindingsChanged else { return }
+        customRows = customRows.filter { configuration.ids.contains($0.key) }
+        saveRows()
+        if started, !recording { installAll() }
+    }
+
     func start() {
-        guard handler == nil else { return }
+        guard !started else { return }
+        started = true
         var event = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let status = InstallEventHandler(GetApplicationEventTarget(), { _, event, context in
             guard let event, let context else { return OSStatus(eventNotHandledErr) }
             var identifier = EventHotKeyID()
             let result = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                                           nil, MemoryLayout<EventHotKeyID>.size, nil, &identifier)
-            guard result == noErr, identifier.signature == 0x43414254,
-                  let command = CabinetCommand(rawValue: identifier.id) else { return OSStatus(eventNotHandledErr) }
-            MainActor.assumeIsolated { Unmanaged<CabinetShortcuts>.fromOpaque(context).takeUnretainedValue().perform(command) }
+            guard result == noErr, identifier.signature == 0x43414254 else { return OSStatus(eventNotHandledErr) }
+            MainActor.assumeIsolated {
+                let owner = Unmanaged<CabinetShortcuts>.fromOpaque(context).takeUnretainedValue()
+                if let action = owner.identifiers[identifier.id], !owner.recording { owner.activate(action) }
+            }
             return noErr
         }, 1, &event, Unmanaged.passUnretained(self).toOpaque(), &handler)
-        guard status == noErr else {
-            for command in CabinetCommand.allCases { errorKeys[command] = "shortcuts.registrationFailed" }
-            return
-        }
-        for command in CabinetCommand.allCases { _ = set(values[command] ?? command.defaultShortcut, for: command) }
+        if status != noErr { handler = nil }
+        installAll()
     }
 
-    @discardableResult func set(_ shortcut: CabinetShortcut, for command: CabinetCommand) -> Bool {
-        guard shortcut.isValid else {
-            errorKeys[command] = "shortcuts.modifierRequired"
-            return false
+    private func activate(_ action: CabinetShortcutAction) {
+        guard started, !recording, installed[action] != nil else { return }
+        switch action {
+        case .command(let command): perform(command)
+        case .row(let id):
+            if let index = rows.ids.firstIndex(of: id) { performRow(index) }
         }
-        guard !values.contains(where: { $0.key != command && $0.value.keyCode == shortcut.keyCode && $0.value.modifiers == shortcut.modifiers }) else {
-            errorKeys[command] = "shortcuts.duplicate"
-            return false
+    }
+
+    private func prepare(_ shortcut: CabinetShortcut?, for action: CabinetShortcutAction) -> Bool {
+        guard actions.contains(action), shortcut?.isValid != false else {
+            errorKeys[action] = "shortcuts.modifierRequired"; return false
         }
-        if values[command] == shortcut, references[command] != nil { errorKeys[command] = nil; return true }
-        var reference: EventHotKeyRef?
-        let status = RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers,
-                                        EventHotKeyID(signature: 0x43414254, id: command.rawValue),
-                                        GetApplicationEventTarget(), 0, &reference)
-        guard status == noErr, let reference else {
-            errorKeys[command] = "shortcuts.unavailable"
-            return false
+        if let shortcut {
+            guard !actions.contains(where: { $0 != action && self.shortcut(for: $0)?.conflicts(with: shortcut) == true }) else {
+                errorKeys[action] = "shortcuts.duplicate"; return false
+            }
         }
-        if let previous = references[command] { UnregisterEventHotKey(previous) }
-        references[command] = reference; values[command] = shortcut; errorKeys[command] = nil
-        defaults.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut.\(command.rawValue)")
+        if started, installed[action] != shortcut {
+            if let shortcut {
+                guard install(shortcut, for: action) else { return false }
+            } else { unregister(action) }
+        }
+        errorKeys[action] = nil
         return true
     }
 
-    func suspendRecordingHotkeys() {
-        references.values.forEach { UnregisterEventHotKey($0) }; references = [:]
+    @discardableResult func set(_ shortcut: CabinetShortcut, for action: CabinetShortcutAction) -> Bool {
+        guard prepare(shortcut, for: action) else { return false }
+        switch action {
+        case .command(let command):
+            values[command] = shortcut
+            defaults.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut.\(command.rawValue)")
+        case .row(let id):
+            customRows[id] = shortcut; saveRows()
+        }
+        return true
     }
-    func resumeRecordingHotkeys() {
-        for command in CabinetCommand.allCases { _ = set(values[command] ?? command.defaultShortcut, for: command) }
+
+    @discardableResult func reset(_ action: CabinetShortcutAction) -> Bool {
+        switch action {
+        case .command(let command): return set(command.defaultShortcut, for: action)
+        case .row(let id):
+            guard let index = rows.ids.firstIndex(of: id) else { return false }
+            guard prepare(CabinetShortcut.rowDefault(index), for: action) else { return false }
+            if customRows.removeValue(forKey: id) != nil { saveRows() }
+            return true
+        }
     }
+
+    private func install(_ shortcut: CabinetShortcut, for action: CabinetShortcutAction) -> Bool {
+        var replacement: EventHotKeyRef?
+        guard handler != nil else { errorKeys[action] = "shortcuts.registrationFailed"; return false }
+        nextIdentifier &+= 1
+        let status = RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers,
+            EventHotKeyID(signature: 0x43414254, id: nextIdentifier), GetApplicationEventTarget(), 0, &replacement)
+        guard status == noErr, replacement != nil else { errorKeys[action] = "shortcuts.unavailable"; return false }
+        unregister(action)
+        identifiers[nextIdentifier] = action
+        references[action] = replacement
+        installed[action] = shortcut; errorKeys[action] = nil
+        return true
+    }
+
+    private func installAll() {
+        unregister()
+        for action in actions {
+            guard let shortcut = shortcut(for: action) else {
+                if case .command = action { errorKeys[action] = "shortcuts.duplicate" }
+                continue
+            }
+            if installed.values.contains(where: { $0.conflicts(with: shortcut) }) {
+                errorKeys[action] = "shortcuts.duplicate"
+            } else { _ = install(shortcut, for: action) }
+        }
+    }
+    private func unregister(_ action: CabinetShortcutAction) {
+        if let reference = references.removeValue(forKey: action) { UnregisterEventHotKey(reference) }
+        installed[action] = nil
+        identifiers = identifiers.filter { $0.value != action }
+    }
+    private func unregister() {
+        references.values.forEach { UnregisterEventHotKey($0) }
+        references = [:]; installed = [:]; identifiers = [:]; errorKeys = [:]
+    }
+    private func saveRows() { defaults.set(try? JSONEncoder().encode(customRows), forKey: "rowShortcuts") }
+
+    func suspendRecordingHotkeys() { recording = true; unregister() }
+    func resumeRecordingHotkeys() { recording = false; if started { installAll() } }
     func stop() {
-        suspendRecordingHotkeys()
+        started = false; recording = false; unregister()
         if let handler { RemoveEventHandler(handler) }; handler = nil
     }
 }
