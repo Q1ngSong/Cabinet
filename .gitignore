@@ -17,6 +17,7 @@ __pycache__/
 /design/
 /scripts/check.sh
 /public/*.md
+/public/assets/images/banner.svg
 /public/assets/videos/*
 !/public/assets/videos/menu-bar-demo.mp4
 **/.gitkeep
