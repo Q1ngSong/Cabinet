@@ -20,8 +20,8 @@
 
 A small menu bar utility for macOS 27. Organize your icons into rows and switch to the ones you need.
 
-> 🎉 **[Cabinet 1.0.7 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.7)**
-> More resilient menu bar discovery, clearer diagnostics, and smoother tray row switching.
+> 🎉 **[Cabinet 1.1.0](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.1.0)**
+> A hands-on keyboard tutorial, more reliable icon discovery, and an optional Notification Center workaround in Beta Testing.
 
 ## Demo
 
@@ -41,12 +41,13 @@ Cabinet is an independently maintained open-source project. We cannot currently 
 
 1. Download Cabinet from the official GitHub Releases above, open the DMG, drag Cabinet into **Applications**, and try opening it once.
 2. If macOS says the developer cannot be verified or Apple cannot check the app for malicious software, open **System Settings → Privacy & Security → Open Anyway**, then follow the prompts to confirm opening Cabinet. See [Apple's instructions](https://support.apple.com/en-us/102445).
-3. Once Cabinet opens, use **Diagnostics** to grant Accessibility access for menu bar management. This is separate from the first-launch approval.
+3. Once Cabinet opens, follow the first-use tutorial or use **Diagnostics** to grant Accessibility access for menu bar management. This is separate from the first-launch approval.
 
 Cabinet is [MIT-licensed](LICENSE). Its source code is open for anyone to review and audit, with build instructions available for those who prefer to build it themselves. We firmly reject malicious code in any form.
 
 ## Use
 
+- Start with the guided tutorial: grant Accessibility access, open the tray with ⌥M, switch rows directly with ⌥← / ⌥→, and jump to a row with ⌥ + a number. It follows your current shortcuts and can be replayed from Settings or Getting started.
 - Assign menu bar items to rows. Items outside every row keep their normal visibility.
 - Left-click the single menu bar icon for the next row; right-click to open the tray.
 - Choose from 20 solid menu bar icons. Offset is the default, with a colored mark in Settings and Help.
@@ -59,7 +60,11 @@ Cabinet is [MIT-licensed](LICENSE). Its source code is open for anyone to review
 
 ## TODO
 
-- [ ] Fix [#1](https://github.com/Q1ngSong/Cabinet/issues/1): clicking the menu bar date and time should open Notification Center while row filtering is active.
+- [ ] **[#1](https://github.com/Q1ngSong/Cabinet/issues/1): open Notification Center by clicking the menu bar date and time — partially addressed in 1.1.0.**
+
+You can enable **Notification Center link (Beta)** on the **Beta Testing** page in Cabinet's settings window. The workaround briefly reveals menu bar icons while handling the date click, then restores the selected row. This is a trade-off we made to preserve row filtering. It is still not fully reliable, so it remains an optional Beta feature, off by default. If you rely on the date-and-time entry point, we hope this patch helps.
+
+Our preferred alternative is macOS's own **Notification Center Hot Corner**, set to the top-right corner near the date and time. In **System Settings → Desktop & Dock → Hot Corners**, assign that corner to Notification Center; moving the pointer into it opens the panel. See [Apple's Hot Corners guide](https://support.apple.com/en-euro/guide/mac-help/mchlp3000/27/mac/27).
 
 ## Build locally
 

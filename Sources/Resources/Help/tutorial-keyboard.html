@@ -1,0 +1,79 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>.stage{position:relative;height:365px;margin:12px -20px 0;perspective:1200px;isolation:isolate;overflow:hidden}.keyboard{position:absolute;width:660px;height:284px;left:50%;top:47%;transform:translate(-50%,-50%) scale(var(--fit)) perspective(1200px) rotateX(var(--tilt)) rotateZ(-3deg);transform-origin:center;transition:transform 160ms ease;isolation:isolate}
+.deck{position:absolute;inset:0;border-radius:19px 22px 27px 15px;background:linear-gradient(132deg,#f4f4f1 0%,#eeefeb 55%,#f8f8f5 100%);border:1px solid #fff;box-shadow:0 2px 1px #d6d8d0,0 6px 2px #e4e5de,0 12px 14px rgb(46 49 36 / calc(var(--shadow)*.25)),0 30px 45px rgb(46 49 36 / calc(var(--shadow)*.3)),inset 0 1px 2px #fff}
+.deck:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,#fff8,transparent 24%,transparent 90%,#fff7);pointer-events:none}
+.key-viewport{position:absolute;inset:0;border-radius:19px 22px 27px 15px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0px,#000 58px);mask-image:linear-gradient(90deg,transparent 0px,#000 58px)}
+.keys{position:absolute;inset:20px;isolation:isolate}.key{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border:0;padding:0;background:transparent;border-radius:10px;isolation:isolate;--on:0;--spill:0;--rx:50%;--ry:100%;-webkit-user-select:none;user-select:none}.key[data-active=true]{--on:1}.key[data-action]{cursor:pointer}.key:not([data-action]){cursor:default}.key:focus-visible{outline-offset:7px;z-index:5}
+.key-body{position:absolute;inset:0;z-index:1;isolation:isolate;transform:translateY(0);transition:transform 160ms cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.ambient{position:absolute;inset:1px -2px -5px;border-radius:13px;background:hsl(var(--hue) 100% 66%);opacity:calc(var(--on)*var(--glow)*.9);filter:blur(var(--spread));transform:translateY(5px) scale(1.1);z-index:1;transition:opacity 160ms ease;pointer-events:none}
+.emitter{position:absolute;inset:6px 5px -1px;border-radius:9px;background:radial-gradient(ellipse at 50% 80%,hsl(var(--hue) 100% 78%) 0%,hsl(var(--hue) 96% 61%) 52%,hsl(var(--hue) 100% 63% / 0) 100%);box-shadow:0 4px 8px hsl(var(--hue) 98% 58% / .5);opacity:calc(var(--on)*var(--glow));z-index:2;transition:opacity 160ms ease;pointer-events:none}
+.cap{position:absolute;inset:0 0 6px;border-radius:10px;background:linear-gradient(150deg,rgb(255 255 253 / calc(.98 - var(--on)*var(--glass)*.3)),rgb(250 250 247 / calc(.95 - var(--on)*var(--glass)*.6)));border:1px solid rgb(255 255 255 / .94);box-shadow:0 1px 1px #fff9,inset 0 1px 2px #fffc,inset 0 -2px 3px #a6aa9910,0 4px 0 rgb(211 214 203 / .65),0 var(--contact-y,6px) var(--contact-blur,6px) rgb(45 49 33 / calc(var(--shadow)*.45));backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));z-index:3;transition:box-shadow 160ms ease,background 220ms ease;overflow:hidden}
+.cap:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 115%,hsl(var(--hue) 98% 68% / calc(var(--on)*var(--glow)*var(--glass)*.6)),transparent 74%),radial-gradient(ellipse at var(--rx) var(--ry),hsl(var(--hue) 100% 73% / var(--spill)),transparent 76%);border-radius:inherit;pointer-events:none;transition:opacity 250ms ease}
+.cap:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -1px 2px hsl(var(--hue) 88% 74% / calc(var(--on)*var(--glow)*.55));background:linear-gradient(135deg,#fff8,transparent 55%);pointer-events:none}
+.legend{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;z-index:4;font-size:23px;font-weight:400;color:#6f746a;text-shadow:0 1px .4px #fff;transition:color 220ms,text-shadow 220ms}.key[data-active=true] .legend{color:color-mix(in srgb,#686d63 calc(100% - var(--legend)*100%),hsl(var(--hue) 95% 67%));text-shadow:0 1px .5px #fffd,0 0 4px hsl(var(--hue) 95% 62% / calc(var(--glow)*var(--legend)*.65))}.legend small{display:block;font-size:10px;letter-spacing:.01em}.modifier .legend{flex-direction:column;align-items:flex-start;gap:4px;padding:11px;font-size:24px}.wide .legend{justify-content:flex-end;padding:0 14px}.arrow .legend{font-size:17px}.key[data-active=true].pressed .key-body{transform:translateY(2px)}.key[data-active=true].pressed .cap{--contact-y:5px;--contact-blur:3px}
+
+:root{--glow:1;--spread:4px;--hue:31;--glass:0;--blur:0px;--legend:.85;--bounce:0;--shadow:.8;--tilt:16deg;--fit:.6}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;font-family:-apple-system,BlinkMacSystemFont,sans-serif;user-select:none}
+.stage{height:100%;margin:0;pointer-events:none}.keyboard{top:45%}.keyboard.left .key-viewport{-webkit-mask-image:linear-gradient(270deg,transparent 0px,#000 58px);mask-image:linear-gradient(270deg,transparent 0px,#000 58px)}.keyboard.compact .key-viewport{-webkit-mask-image:none;mask-image:none}.compact .keys{inset:20px}.compact .legend{font-size:24px}.compact .modifier .legend{font-size:24px}.compact .target .legend{font-size:20px}
+html.reduce-motion *,html.reduce-motion *:before,html.reduce-motion *:after{transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+</style></head><body aria-hidden="true">
+<div class="stage" id="stage"><div class="keyboard" id="keyboard"><div class="deck"></div><div class="key-viewport"><div class="keys" id="keys"></div></div></div></div>
+<script>const keyboard=document.getElementById('keyboard'), stage=document.getElementById('stage'), keys=document.getElementById('keys');
+const keyDefinitions = [
+ ['H',-.5,0,1,1,'H'],['J',.5,0,1,1,'J'],['K',1.5,0,1,1,'K'],['L',2.5,0,1,1,'L'],['Semicolon',3.5,0,1,1,';'],['Quote',4.5,0,1,1,'′'],['Return',5.5,0,2.25,1,'↩','wide'],
+ ['N',0,1,1,1,'N'],['M',1,1,1,1,'M'],['Comma',2,1,1,1,','],['Period',3,1,1,1,'.'],['Slash',4,1,1,1,'/'],['Shift',5,1,2.75,1,'⇧','wide'],
+ ['Space',-3,2,5.25,1,''],['Command',2.25,2,1.25,1,'⌘','modifier','command'],['Option',3.5,2,1.25,1,'⌥','modifier','option'],
+ ['ArrowLeft',4.75,2.5,1,.5,'←','arrow'],['ArrowUp',5.75,2,1,.5,'↑','arrow'],['ArrowDown',5.75,2.5,1,.5,'↓','arrow'],['ArrowRight',6.75,2.5,1,.5,'→','arrow']
+];
+const leftKeyDefinitions = [
+ ['Grave',0,0,1,1,'`'],['Digit1',1,0,1,1,'1'],['Digit2',2,0,1,1,'2'],['Digit3',3,0,1,1,'3'],['Digit4',4,0,1,1,'4'],['Digit5',5,0,1,1,'5'],['Digit6',6,0,1,1,'6'],['Digit7',7,0,1,1,'7'],
+ ['Tab',0,1,1.5,1,'⇥'],['Q',1.5,1,1,1,'Q'],['W',2.5,1,1,1,'W'],['E',3.5,1,1,1,'E'],['R',4.5,1,1,1,'R'],['T',5.5,1,1,1,'T'],['Y',6.5,1,1,1,'Y'],
+ ['CapsLock',0,2,1.75,1,'⇪'],['A',1.75,2,1,1,'A'],['S',2.75,2,1,1,'S'],['D',3.75,2,1,1,'D'],['F',4.75,2,1,1,'F'],['G',5.75,2,1,1,'G'],['H',6.75,2,1,1,'H'],
+ ['Shift',0,3,2.25,1,'⇧'],['Z',2.25,3,1,1,'Z'],['X',3.25,3,1,1,'X'],['C',4.25,3,1,1,'C'],['V',5.25,3,1,1,'V'],['B',6.25,3,1,1,'B'],
+ ['Fn',0,4,1,1,'fn'],['Control',1,4,1,1,'⌃','modifier','control'],['Option',2,4,1,1,'⌥','modifier','option'],['Command',3,4,1.25,1,'⌘','modifier','command'],['Space',4.25,4,5.25,1,'']
+];
+let state={keys:[],sequence:0,reduceMotion:false}, previousSequence=0, timer, drawnKeys;
+function draw(){
+ const active=new Map(state.keys.map(key=>[key.id,key]));
+ const left=state.keys.some(key=>/^Digit[1-6]$/.test(key.id));
+ const layout=left ? leftKeyDefinitions : keyDefinitions;
+ const compact=state.keys.some(key=>!layout.some(definition=>definition[0]===key.id));
+ const definitions=compact ? state.keys.map((key,index)=>[key.id,index*1.25,0,1.25,1.3,key.label,key.small?'modifier':'target',key.small]) : layout;
+ const width=compact ? state.keys.length*100+30 : 660;
+ const height=compact ? 144 : left ? 444 : 284;
+ keyboard.style.width=width+'px';keyboard.style.height=height+'px';keyboard.classList.toggle('compact',compact);keyboard.classList.toggle('left',left&&!compact);
+ const signature=JSON.stringify(state.keys.map(({id,label,small=''})=>[id,label,small]));
+ if(signature!==drawnKeys){
+ keys.replaceChildren();
+ for(const [id,x,y,w,h,label,kind='',small=''] of definitions){
+  const selected=active.get(id), element=document.createElement('div');
+  element.className='key '+kind;element.dataset.key=id;element.dataset.active=String(!!selected);
+  element.style.cssText=`--x:${x*80}px;--y:${y*80}px;--w:${w*80-10}px;--h:${h*80-10}px`;
+  const body=document.createElement('span');body.className='key-body';
+  for(const layer of ['ambient','emitter']){const span=document.createElement('span');span.className=layer;body.append(span);}
+  const cap=document.createElement('span');cap.className='cap';
+  const legend=document.createElement('span');legend.className='legend';legend.textContent=selected?.label||label;
+  const caption=selected?.small||small;
+  if(caption){const sub=document.createElement('small');sub.textContent=caption;legend.append(sub);}
+  cap.append(legend);body.append(cap);element.append(body);keys.append(element);
+ }
+ drawnKeys=signature;
+ }
+ const fit=Math.min((stage.clientWidth-40)/(width+40),(stage.clientHeight-34)/(height+12),compact?1.0:1.1);
+ document.documentElement.style.setProperty('--fit',Math.max(.2,fit));
+}
+window.updateKeyboard=function(value){
+ clearTimeout(timer);keys.querySelectorAll('.pressed').forEach(key=>key.classList.remove('pressed'));state=value;document.documentElement.classList.toggle('reduce-motion',value.reduceMotion);draw();
+ if(state.sequence!==previousSequence&&!state.reduceMotion){
+  // Establish the resting pose before pressing newly rendered keycaps.
+  void keyboard.offsetHeight;
+  keys.querySelectorAll('[data-active=true]').forEach(key=>key.classList.add('pressed'));
+  timer=setTimeout(()=>keys.querySelectorAll('.pressed').forEach(key=>key.classList.remove('pressed')),220);
+ }
+ previousSequence=state.sequence;
+};
+new ResizeObserver(draw).observe(stage);draw();
+</script></body></html>

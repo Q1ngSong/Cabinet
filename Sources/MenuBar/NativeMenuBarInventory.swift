@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 import Darwin
 
-/// App identities for the native allow-list; an incomplete scan must never authorize hiding.
+/// App identities for the allow-list; a local read failure cannot authorize new hiding of that app.
 struct NativeMenuBarSnapshot: Sendable {
     var items: [MenuBarItem]
     var runningBundleIdentifiers: Set<String>
@@ -15,6 +15,9 @@ struct NativeMenuBarSnapshot: Sendable {
     var diagnostics: [String] = []
     /// Complete owner reads, including apps which successfully reported no status items.
     var fullyReadBundleIdentifiers: Set<String> = []
+    /// Cache lifetime and replacement follow physical owners, not shared bundle identities.
+    var runningOwnerPIDs: Set<Int32> = []
+    var fullyReadOwnerPIDs: Set<Int32> = []
 }
 
 /// Reads original owners through AX. macOS 27 no longer gives each item its own capture window.
@@ -159,6 +162,8 @@ enum NativeMenuBarInventory {
         var failure = cancelled ? "Menu bar inventory was cancelled." : nil
         var unreadable = Set<String>()
         var fullyRead = Set<String>()
+        var fullyReadOwners = Set<Int32>()
+        var unreadableOwners = Set<Int32>()
         var diagnostics: [String] = []
         if owners.contains(where: { $0.bundleID == MenuBarItem.managerBundleID && !$0.hasRegisteredIdentity }) {
             failure = failure ?? "Cabinet must run from its registered application location."
@@ -167,6 +172,7 @@ enum NativeMenuBarInventory {
         let inputMenuOwners = owners.filter { $0.bundleID?.lowercased() == "com.apple.textinputmenuagent" }
         func recordFailure(_ owner: Owner, _ reason: String, global: Bool = false, identityConfirmed: Bool = false) {
             diagnostics.append(reason)
+            unreadableOwners.insert(owner.pid)
             if global { failure = failure ?? reason }
             else if let bundle = owner.bundleID, !bundle.isEmpty {
                 if !identityConfirmed { unreadable.insert(bundle) }
@@ -190,7 +196,11 @@ enum NativeMenuBarInventory {
                 diagnostics.append("\(owner.name) [\(owner.pid)]: unregistered application; its items remain unmanaged.")
             }
             if reading.failureReason == nil, let bundle = owner.bundleID, !bundle.isEmpty,
-               owner.hasRegisteredIdentity || isSystemHost(bundle) { fullyRead.insert(bundle) }
+               owner.hasRegisteredIdentity || isSystemHost(bundle) {
+                fullyRead.insert(bundle)
+                // A renderer slot confirms the app, not its complete collection of status items.
+                if fallback == nil { fullyReadOwners.insert(owner.pid) }
+            }
             guard !entries.isEmpty else { continue }
             guard let bundle = owner.bundleID, !bundle.isEmpty else {
                 unidentified = true
@@ -232,7 +242,7 @@ enum NativeMenuBarInventory {
                                          bundleID: bundle, frame: item.frame,
                                          selectionKey: key,
                                          isVisible: false, canMove: inputMenu || systemItem != nil || !isSystemHost(bundle),
-                                         systemIdentifier: systemItem?.identifier))
+                                         systemIdentifier: systemItem?.identifier, ownerPID: owner.pid))
             }
         }
         for owner in owners where isCandidate(owner) && !completed.contains(owner.pid) {
@@ -240,13 +250,15 @@ enum NativeMenuBarInventory {
         }
         fullyRead.subtract(unreadable)
         fullyRead.subtract(unregistered)
-        if failure != nil { fullyRead = [] }
+        fullyReadOwners.subtract(unreadableOwners)
+        if failure != nil { fullyRead = []; fullyReadOwners = [] }
         return NativeMenuBarSnapshot(items: items.sorted { ($0.bundleID, $0.id) < ($1.bundleID, $1.id) },
                                      runningBundleIdentifiers: bundles,
                                      hasUnidentifiedItems: unidentified, failureReason: failure,
                                      unregisteredBundleIdentifiers: unregistered,
                                      unreadableBundleIdentifiers: unreadable, diagnostics: diagnostics,
-                                     fullyReadBundleIdentifiers: fullyRead)
+                                     fullyReadBundleIdentifiers: fullyRead,
+                                     runningOwnerPIDs: livePIDs, fullyReadOwnerPIDs: fullyReadOwners)
     }
 
     /// A renderer slot confirms app-level ownership, never an individual system control.

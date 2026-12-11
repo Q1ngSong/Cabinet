@@ -13,8 +13,10 @@ public struct MenuBarItem: Identifiable, Equatable, Sendable {
     public let canMove: Bool
     /// A native system control's stable identifier; its host bundle is not its visibility scope.
     public let systemIdentifier: String?
+    /// Physical scan owner; app-level row membership still uses selectionKey.
+    public let ownerPID: Int32?
 
-    public init(id: String, title: String, bundleID: String, frame: CGRect, selectionKey: String? = nil, sourceFrame: CGRect? = nil, isVisible: Bool = true, canMove: Bool = true, systemIdentifier: String? = nil) {
+    public init(id: String, title: String, bundleID: String, frame: CGRect, selectionKey: String? = nil, sourceFrame: CGRect? = nil, isVisible: Bool = true, canMove: Bool = true, systemIdentifier: String? = nil, ownerPID: Int32? = nil) {
         self.id = id
         self.title = title
         self.bundleID = bundleID
@@ -24,6 +26,7 @@ public struct MenuBarItem: Identifiable, Equatable, Sendable {
         self.isVisible = isVisible
         self.canMove = canMove && bundleID != Self.managerBundleID && MenuBarRows.accepts(self.selectionKey)
         self.systemIdentifier = systemIdentifier
+        self.ownerPID = ownerPID
     }
 }
 

@@ -13,6 +13,7 @@ struct HelpSheet: View {
     let initialTab: HelpTab
     let availableSize: CGSize
     let appearance: NSAppearance?
+    let startTutorial: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,7 +22,7 @@ struct HelpSheet: View {
         // The sheet's default environment can inherit NSApp.appearance instead of the panel's.
         let dark = appearance.map { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua } ?? (colorScheme == .dark)
         HelpWebView(initialTab: initialTab, language: L10n.language, dark: dark,
-                    reduceMotion: reduceMotion, close: { dismiss() })
+                    reduceMotion: reduceMotion, close: { dismiss() }, startTutorial: startTutorial)
             .frame(width: min(854, max(320, availableSize.width - 32)),
                    height: min(660, max(400, availableSize.height - 32)))
             .preferredColorScheme(appearance == nil ? nil : dark ? .dark : .light)
@@ -47,13 +48,14 @@ struct HelpWebView: NSViewRepresentable {
     let dark: Bool
     let reduceMotion: Bool
     let close: () -> Void
+    let startTutorial: () -> Void
 
     private var environment: [String: Any] {
         ["initialTab": initialTab.rawValue, "version": CabinetApp.version,
          "language": language, "content": L10n.helpContent(language: language), "dark": dark, "reduceMotion": reduceMotion]
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(close: close) }
+    func makeCoordinator() -> Coordinator { Coordinator(close: close, startTutorial: startTutorial) }
 
     func makeNSView(context: Context) -> WKWebView {
         context.coordinator.environment = environment
@@ -76,6 +78,7 @@ struct HelpWebView: NSViewRepresentable {
 
     func updateNSView(_ view: WKWebView, context: Context) {
         context.coordinator.close = close
+        context.coordinator.startTutorial = startTutorial
         context.coordinator.environment = environment
         view.callAsyncJavaScript("window.updateHelpEnvironment?.(environment)",
                                  arguments: ["environment": environment], in: nil, in: .page)
@@ -89,10 +92,12 @@ struct HelpWebView: NSViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var close: () -> Void
+        var startTutorial: () -> Void
         var environment: [String: Any] = [:]
 
-        init(close: @escaping () -> Void) {
+        init(close: @escaping () -> Void, startTutorial: @escaping () -> Void) {
             self.close = close
+            self.startTutorial = startTutorial
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -105,6 +110,7 @@ struct HelpWebView: NSViewRepresentable {
             guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
                   HelpResources.isDocument(url), let body = message.body as? [String: Any] else { return }
             if body["close"] as? Bool == true { close() }
+            if body["tutorial"] as? Bool == true { startTutorial() }
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

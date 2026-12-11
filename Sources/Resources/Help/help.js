@@ -298,6 +298,7 @@ function selectTab(name,focus = false) {
 }
 function closeDialog() { resetSupport();nativeMessage({close:true}); }
 byId('close-dialog').addEventListener('click',closeDialog);
+byId('start-tutorial').addEventListener('click',() => nativeMessage({tutorial:true}));
 tabs.forEach(tab => {
   tab.addEventListener('click',() => selectTab(tab.id.slice(4)));
   tab.addEventListener('keydown',event => {

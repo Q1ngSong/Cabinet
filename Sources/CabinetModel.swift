@@ -4,12 +4,13 @@ import Observation
 import ServiceManagement
 
 enum CabinetPage: String, CaseIterable {
-    case menuBar, shortcuts, settings, diagnostics
+    case menuBar, shortcuts, settings, beta, diagnostics
     var title: String {
         switch self {
         case .settings: L10n.text("app.settings")
         case .shortcuts: L10n.text("app.shortcuts")
         case .menuBar: L10n.text("app.menuBar")
+        case .beta: L10n.text("app.beta")
         case .diagnostics: L10n.text("app.diagnostics")
         }
     }
@@ -18,6 +19,7 @@ enum CabinetPage: String, CaseIterable {
         case .settings: "gearshape"
         case .shortcuts: "keyboard"
         case .menuBar: "menubar.rectangle"
+        case .beta: "testtube.2"
         case .diagnostics: "waveform.path.ecg"
         }
     }
@@ -31,6 +33,8 @@ final class CabinetModel {
     let navigator: MenuBarRowNavigator
     let shortcuts: CabinetShortcuts
     let updates: AppUpdates
+    let notificationCenterLink: NotificationCenterLink
+    @ObservationIgnored var showTutorial: () -> Void = {}
     var accessibilityGranted = AXIsProcessTrusted()
     var launchAtLogin = SMAppService.mainApp.status == .enabled
     var settingsError: String?
@@ -49,6 +53,12 @@ final class CabinetModel {
     var showMenuBarIcon = UserDefaults.standard.object(forKey: "showMenuBarIcon") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showMenuBarIcon, forKey: "showMenuBarIcon") }
     }
+    var notificationCenterLinkEnabled = UserDefaults.standard.bool(forKey: "notificationCenterLinkBeta") {
+        didSet {
+            UserDefaults.standard.set(notificationCenterLinkEnabled, forKey: "notificationCenterLinkBeta")
+            notificationCenterLink.setEnabled(notificationCenterLinkEnabled)
+        }
+    }
 
     init(service: NativeMenuBarService? = nil, beforeUpdateRelaunch: @escaping @MainActor () async -> Void = {}) {
         updates = AppUpdates(beforeRelaunch: beforeUpdateRelaunch)
@@ -57,6 +67,7 @@ final class CabinetModel {
                                            inputMenu: NativeInputMenuVisibility.shared,
                                            save: { preferences.saveRows($0, current: $1) })
         self.service = service
+        notificationCenterLink = NotificationCenterLink(service: service)
         shortcuts = CabinetShortcuts(rows: service.rowConfiguration)
         navigator = MenuBarRowNavigator(service: service)
         editor = NativeMenuBarRowsSettingsModel(service: service, navigator: navigator)
@@ -70,6 +81,7 @@ final class CabinetModel {
 
     func refreshPermission() {
         accessibilityGranted = AXIsProcessTrusted()
+        notificationCenterLink.refresh()
         launchAtLogin = SMAppService.mainApp.status == .enabled
         if observesMenuBar { Task { await checkDiagnostics() } }
     }

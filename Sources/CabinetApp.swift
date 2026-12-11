@@ -4,7 +4,7 @@ import SwiftUI
 @main @MainActor
 enum CabinetApp {
     /// Keep the app, bundle metadata and bundled changelog on the same version.
-    static let version = "1.0.7"
+    static let version = "1.1.0"
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -23,6 +23,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var displayedIcon: MenuBarIconStyle?
     private var updatingMenuBarIcon = false
     private var settingsWindow: NSWindow?
+    private let tutorial = CabinetTutorialWindow()
     private lazy var tray = CabinetTray(model: model, openSettings: { [weak self] in self?.showSettings() },
                                        navigate: { [weak self] in self?.navigate($0) })
     private var signals: [DispatchSourceSignal] = []
@@ -48,6 +49,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         model.shortcuts.perform = { [weak self] command in
             guard let self else { return }
+            if tutorial.handle(command) { return }
             switch command {
             case .openTray: self.toggleTray()
             case .nextRow: self.navigate(.cycle(1))
@@ -55,8 +57,13 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             case .openSettings: self.toggleSettings()
             }
         }
-        model.shortcuts.performRow = { [weak self] row in self?.navigate(.jump(row)) }
+        model.shortcuts.performRow = { [weak self] row in
+            guard let self, !tutorial.handleRow(row) else { return }
+            navigate(.jump(row))
+        }
+        model.showTutorial = { [weak self] in self?.showTutorial() }
         model.shortcuts.start(); model.service.start()
+        model.notificationCenterLink.start(enabled: model.notificationCenterLinkEnabled)
         model.updates.start()
         for code in [SIGTERM, SIGINT] {
             signal(code, SIG_IGN)
@@ -69,7 +76,8 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             source.resume(); signals.append(source)
         }
-        if !model.accessibilityGranted { model.page = .diagnostics; showSettings() }
+        if CabinetTutorial.claimFirstPresentation() { showTutorial() }
+        else if !model.accessibilityGranted { model.page = .diagnostics; showSettings() }
         else if !model.showMenuBarIcon, model.shortcuts.error(for: .command(.openTray)) != nil {
             model.page = .shortcuts; showSettings()
         }
@@ -108,11 +116,19 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if displayedIcon != style { statusItem?.button?.image = style.image; displayedIcon = style }
         statusItem?.button?.toolTip = L10n.text("app.statusHint")
         settingsWindow?.title = AppIdentity.displayName
+        tutorial.refreshTitle()
     }
 
     private func toggleTray(isClick: Bool = false) {
         let button = statusItem?.isVisible == true ? statusItem?.button : nil
         tray.toggle(at: button, isClick: isClick)
+    }
+
+    private func showTutorial() {
+        tray.dismiss()
+        tutorial.show(model: model) { [weak self] page in
+            self?.model.page = page; self?.showSettings()
+        }
     }
 
     private func toggleSettings() {
@@ -156,6 +172,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func prepareForTermination() async {
         if let shutdownTask { await shutdownTask.value; return }
         shuttingDown = true
+        model.notificationCenterLink.stop()
         model.navigator.stop(); tray.stop()
         model.editor.stop()
         model.service.stop(); model.shortcuts.stop()

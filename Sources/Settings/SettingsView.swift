@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var model: CabinetModel
     @ViewState private var helpTab: HelpTab?
+    @ViewState private var tutorialAfterHelp = false
     @AppStorage("helpViewedVersion") private var viewedVersion = ""
 
     var body: some View {
@@ -32,7 +33,10 @@ struct SettingsView: View {
                         }
                     }.padding(.horizontal, 12)
                     Spacer()
-                    navigationButton(.diagnostics, compact: compact).padding(.horizontal, 12).padding(.bottom, 16)
+                    VStack(spacing: 3) {
+                        navigationButton(.beta, compact: compact)
+                        navigationButton(.diagnostics, compact: compact)
+                    }.padding(.horizontal, 12).padding(.bottom, 16)
                 }.frame(width: width).background {
                     SettingsSurface.navigation
                 }
@@ -40,9 +44,13 @@ struct SettingsView: View {
                 .environment(\.settingsCompactLayout, room.size.width - width < 600)
             }
             .clipShape(RoundedRectangle(cornerRadius: 14))
-            .sheet(item: $helpTab) { tab in
+            .sheet(item: $helpTab, onDismiss: {
+                if tutorialAfterHelp { tutorialAfterHelp = false; model.showTutorial() }
+            }) { tab in
                 HelpSheet(initialTab: tab, availableSize: room.size,
-                          appearance: model.nativeAppearance)
+                          appearance: model.nativeAppearance, startTutorial: {
+                              tutorialAfterHelp = true; helpTab = nil
+                          })
             }
         }
         .environment(\.locale, Locale(identifier: model.language))
@@ -85,6 +93,7 @@ private struct SettingsPages: View {
                                                      showShortcuts: { model.page = .shortcuts }, showGuide: showGuide)
                     case .shortcuts: ShortcutsPage(shortcuts: model.shortcuts, isActive: model.page == .shortcuts)
                     case .settings: GeneralPage(model: model)
+                    case .beta: BetaPage(model: model)
                     case .diagnostics: DiagnosticsPage(model: model)
                     }
                 }
@@ -151,6 +160,26 @@ private struct GeneralPage: View {
                     }
                 }
                 if let error = model.settingsError { Text(error).foregroundStyle(.secondary) }
+            }
+            Section {
+                HStack {
+                    Text(L10n.text("tutorial.settingsHint"))
+                    Spacer()
+                    Button(L10n.text("tutorial.start"), action: model.showTutorial)
+                }
+            }
+        }.settingsFormStyle()
+    }
+}
+
+private struct BetaPage: View {
+    @Bindable var model: CabinetModel
+    var body: some View {
+        Form {
+            Section {
+                Toggle(L10n.text("settings.notificationCenterLinkBeta"), isOn: $model.notificationCenterLinkEnabled)
+                Text(L10n.text("settings.notificationCenterLinkBetaHint"))
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }.settingsFormStyle()
     }

@@ -76,6 +76,7 @@ final class NativeMenuBarService: MenuBarService {
     private var sessionResigned = false
     private var needsVisibilityRefresh = false
     private var manuallySuspended = false
+    private var notificationCenterReveal: UUID?
     private var suspended: Bool { manuallySuspended || failureKey != nil }
     private var epoch = 0
     private var failureKey: String?
@@ -146,6 +147,7 @@ final class NativeMenuBarService: MenuBarService {
     /// Requests release before returning; a suspended operation cannot reapply it after stop.
     func stop() {
         started = false; epoch += 1; restoringRevision = nil
+        notificationCenterReveal = nil
         systemSleeping = false; screensSleeping = false; sessionResigned = false
         reconcileTask?.cancel(); reconcileTask = nil
         applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
@@ -179,7 +181,7 @@ final class NativeMenuBarService: MenuBarService {
                         isVisible: !hidden.contains(item.bundleID) && !systemHidden
                             && !(inputMenuHidden && NativeMenuBarInventory.isInputMenu(item)) && item.isVisible,
                         canMove: item.canMove && (!NativeMenuBarInventory.isInputMenu(item) || inputMenu?.isAvailable == true),
-                        systemIdentifier: item.systemIdentifier)
+                        systemIdentifier: item.systemIdentifier, ownerPID: item.ownerPID)
         }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
@@ -212,6 +214,7 @@ final class NativeMenuBarService: MenuBarService {
 
     /// Recovery intentionally reveals every application; saved memberships are retained.
     func resetLayout() async -> Bool {
+        notificationCenterReveal = nil
         epoch += 1; reconcileTask?.cancel(); reconcileTask = nil
         applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
         revealAll(); manuallySuspended = true; failureKey = nil; failureDetail = nil; lastScan = nil
@@ -226,6 +229,31 @@ final class NativeMenuBarService: MenuBarService {
         if started, observeWorkspace { scheduleReconcile() }
         feed.send(())
         return restored
+    }
+
+    /// Release only the assessment lease; the independent input-menu setting stays unchanged.
+    func beginNotificationCenterReveal() async -> UUID? {
+        guard started, isAvailable, !suspended, notificationCenterReveal == nil else { return nil }
+        let token = UUID()
+        notificationCenterReveal = token
+        epoch += 1
+        reconcileTask?.cancel(); reconcileTask = nil
+        applicationRefreshTask?.cancel(); applicationRefreshTask = nil; applicationsDirty = false
+        resetAssessment()
+        return token
+    }
+
+    func ownsNotificationCenterReveal(_ token: UUID) -> Bool {
+        started && isAvailable && !suspended && notificationCenterReveal == token
+    }
+
+    /// Restore the latest saved selection, not the row that was active when the date was clicked.
+    func endNotificationCenterReveal(_ token: UUID) async {
+        guard notificationCenterReveal == token else { return }
+        notificationCenterReveal = nil
+        defer { if started, observeWorkspace, reconcileTask == nil { scheduleReconcile() } }
+        guard started, !suspended, await waitForUpdate() else { return }
+        _ = await update(configuration: rowConfiguration, row: currentRow, persist: false)
     }
 
     /// System controls retain independent keys; application siblings share their bundle key.
@@ -310,29 +338,46 @@ final class NativeMenuBarService: MenuBarService {
         let previous = known
         // Discovery is not a current visibility list: folding can omit system items from AX.
         running = snapshot.runningBundleIdentifiers
-        // A fresh nonempty read replaces old AX generations even while that app is hidden.
-        // An empty hidden read still cannot prove the app removed its status items.
+        // Owner-less entries use bundle-level discovery; native reads carry physical owners.
         let refreshed = Set(snapshot.items.map(\.bundleID))
             .union(snapshot.fullyReadBundleIdentifiers.subtracting(hidden))
             .subtracting(snapshot.unreadableBundleIdentifiers)
             .subtracting(snapshot.unregisteredBundleIdentifiers)
+        let nonemptyOwners = Set(snapshot.items.compactMap(\.ownerPID))
         if snapshot.failureReason == nil {
-            let rediscovered = Set(snapshot.items.filter { Self.retainsDiscoveryAcrossEmptyReads($0) }.map(\.selectionKey))
+            let rediscovered = Set(snapshot.items.filter {
+                Self.retainsDiscoveryAcrossEmptyReads($0)
+                    && ($0.ownerPID.map { snapshot.fullyReadOwnerPIDs.contains($0) } ?? true)
+            }.map(\.selectionKey))
             let inputMenuRediscovered = snapshot.items.contains {
                 $0.bundleID.lowercased() == "com.apple.textinputmenuagent"
             }
             known = known.filter { _, item in
+                guard running.contains(item.bundleID),
+                      item.ownerPID.map({ snapshot.runningOwnerPIDs.contains($0) }) ?? true else { return false }
                 // Revoke stale single-menu capability when new input identities are ambiguous,
                 // and remove those stale identities when one canonical menu is read again.
                 if inputMenuRediscovered && item.bundleID.lowercased() == "com.apple.textinputmenuagent" { return false }
                 let concealedSystem = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))
                     .map { hiddenSystemItems.contains($0.rawValue) } ?? false
+                // One owner's nonempty result cannot retire a hidden sibling owner's cache.
+                let replaced = item.ownerPID.map {
+                    snapshot.fullyReadOwnerPIDs.contains($0)
+                        && (nonemptyOwners.contains($0) || !hidden.contains(item.bundleID))
+                } ?? refreshed.contains(item.bundleID)
                 // Replace the prior AX generation when a stable item reappears.
-                return running.contains(item.bundleID) && !rediscovered.contains(item.selectionKey)
-                    && (!refreshed.contains(item.bundleID) || concealedSystem || Self.retainsDiscoveryAcrossEmptyReads(item))
+                return !rediscovered.contains(item.selectionKey)
+                    && (!replaced || concealedSystem || Self.retainsDiscoveryAcrossEmptyReads(item))
             }
         }
-        for item in snapshot.items { known[item.id] = item }
+        // Keep the last owner collection when a partial traversal cannot match AX generations.
+        // A first partial read can seed discovery, but cannot accumulate later partial copies.
+        let retainedOwners = Set(known.values.compactMap(\.ownerPID))
+        for item in snapshot.items {
+            if let owner = item.ownerPID, retainedOwners.contains(owner),
+               !snapshot.fullyReadOwnerPIDs.contains(owner) { continue }
+            known[item.id] = item
+        }
         // Switching rows moves and hides originals without changing the editor's icon list.
         let inputMenuAvailable = inputMenu?.isAvailable == true
         let capabilityChanged = inputMenuWasAvailable != inputMenuAvailable
@@ -359,16 +404,16 @@ final class NativeMenuBarService: MenuBarService {
             !snapshot.unregisteredBundleIdentifiers.contains($0.bundleID)
                 && (!snapshot.unreadableBundleIdentifiers.contains($0.bundleID) || retainsHiddenIdentity($0))
         }
-        let hiding = Set(concealed.filter {
+        let hiding: Set<String> = notificationCenterReveal != nil ? [] : Set(concealed.filter {
             $0.systemIdentifier == nil && !NativeMenuBarInventory.isSystemHost($0.bundleID)
         }.map(\.bundleID))
-        let hidingSystemItems = Set(concealed.compactMap {
+        let hidingSystemItems: Set<Int> = notificationCenterReveal != nil ? [] : Set(concealed.compactMap {
             $0.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))?.rawValue
         })
         let hideInputMenu = concealed.contains(where: NativeMenuBarInventory.isInputMenu)
         let needsRestriction = !hiding.isEmpty || !hidingSystemItems.isEmpty
         // Only an observed item with no bundle identity cannot be exempted from the allowlist.
-        let needsAssessment = candidates.contains {
+        let needsAssessment = notificationCenterReveal == nil && candidates.contains {
             !NativeMenuBarInventory.isSystemHost($0.bundleID)
                 || $0.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:)) != nil
         }
