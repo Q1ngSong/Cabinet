@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/images/banner.svg" width="100%" alt="Cabinet — v1.0.6" />
+  <img src="public/assets/images/banner.png" width="100%" alt="Cabinet" />
 </p>
 
 <h1 align="center">Cabinet</h1>

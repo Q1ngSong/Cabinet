@@ -296,6 +296,13 @@
   },
   "changelog": [
     {
+      "version": null,
+      "date": null,
+      "changes": [
+        "Updated the GitHub README banner with a warm drawer illustration and simple icons, without a version label."
+      ]
+    },
+    {
       "version": "1.0.6",
       "date": "2026-12-10",
       "changes": [

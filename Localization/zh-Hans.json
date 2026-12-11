@@ -296,6 +296,13 @@
   },
   "changelog": [
     {
+      "version": null,
+      "date": null,
+      "changes": [
+        "GitHub README 横幅换为暖色抽屉插画与简洁图标，并移除版本号。"
+      ]
+    },
+    {
       "version": "1.0.6",
       "date": "2026-12-10",
       "changes": [
