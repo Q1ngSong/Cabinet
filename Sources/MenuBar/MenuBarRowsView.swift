@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 
 /// Native row layout for macOS 27 artwork and the fixed glass appearance.
 @MainActor final class MenuBarRowsView: NSView {
@@ -18,6 +19,8 @@ import AppKit
                                 target: nil, action: nil)
     private let scroll = NSScrollView()
     private let rows = FlippedRowsView()
+    private let selectionBackground = MenuBarTraySkinView(row: true)
+    private static let selectionAnimation = "rowSelection"
     private let title = NSTextField(labelWithString: L10n.text("tray.rows.title"))
     private let hint = NSTextField(labelWithString: L10n.text("tray.rows.choose"))
     private let footer = NSTextField(wrappingLabelWithString: "")
@@ -60,6 +63,8 @@ import AppKit
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         scroll.drawsBackground = false; scroll.hasVerticalScroller = false; scroll.borderType = .noBorder
         rows.autoresizingMask = [.width]
+        selectionBackground.isHidden = true
+        rows.addSubview(selectionBackground)
         scroll.documentView = rows; addSubview(scroll)
         setAccessibilityRole(.group); setAccessibilityLabel(L10n.text("tray.rows.title"))
     }
@@ -67,6 +72,8 @@ import AppKit
     func show(items: [MenuBarItem], configuration: MenuBarRows, current: Int, message: String? = nil) {
         setAccessibilityLabel(L10n.text("tray.rows.title"))
         if rowIndices != configuration.visibleRows {
+            finishSelectionAnimation()
+            selectionBackground.isHidden = true
             choices.forEach { $0.removeFromSuperview() }
             rowIndices = configuration.visibleRows
             choices = rowIndices.map { row in
@@ -111,6 +118,38 @@ import AppKit
     func revealSelection() {
         if let choice = choices.first(where: \.selected) { choice.scrollToVisible(choice.bounds) }
     }
+    func finishSelectionAnimation() {
+        selectionBackground.layer?.removeAnimation(forKey: Self.selectionAnimation)
+    }
+    /// A single surface follows the latest target from its current onscreen position.
+    private func positionSelection() {
+        guard let choice = choices.first(where: \.selected) else {
+            finishSelectionAnimation()
+            selectionBackground.isHidden = true
+            return
+        }
+        let target = choice.frame
+        let animate = window?.isVisible == true && !selectionBackground.isHidden
+            && selectionBackground.frame.size == target.size
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        guard selectionBackground.frame != target || selectionBackground.isHidden else { return }
+        let layer = selectionBackground.layer
+        let start = layer?.presentation()?.position ?? layer?.position
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        finishSelectionAnimation()
+        selectionBackground.frame = target
+        selectionBackground.isHidden = false
+        if animate, let layer, let start, start != layer.position {
+            let animation = CABasicAnimation(keyPath: "position")
+            animation.fromValue = NSValue(point: start)
+            animation.toValue = NSValue(point: layer.position)
+            animation.duration = 0.16
+            animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            layer.add(animation, forKey: Self.selectionAnimation)
+        }
+        CATransaction.commit()
+    }
     /// Routine instructions stay in the tooltip; progress and failures get a readable status area.
     func showMessage(_ text: String) {
         let wasHidden = footer.isHidden
@@ -124,6 +163,7 @@ import AppKit
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let paint = MenuBarTrayPaint(dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
             background.update(paint)
+            selectionBackground.update(paint, selected: true)
             title.textColor = paint.ink; mark.contentTintColor = paint.ink
             hint.textColor = paint.secondary; footer.textColor = paint.secondary
             quit.contentTintColor = paint.secondary
@@ -133,7 +173,10 @@ import AppKit
             choices.forEach { $0.apply(paint) }
         }
     }
-    @objc private func accessibilityChanged() { updateMaterial() }
+    @objc private func accessibilityChanged() {
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { finishSelectionAnimation() }
+        updateMaterial()
+    }
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance(); updateMaterial()
     }
@@ -154,6 +197,7 @@ import AppKit
         for (row, choice) in choices.enumerated() {
             choice.frame = CGRect(x: 0, y: CGFloat(row) * Self.rowHeight, width: rows.bounds.width, height: Self.rowHeight - 6)
         }
+        positionSelection()
         footer.frame = CGRect(x: 18, y: scroll.frame.maxY + 3, width: bounds.width - 36, height: 34)
         reset.frame = CGRect(x: 18, y: bounds.height - 35, width: 110, height: 22)
         hint.frame = CGRect(x: 140, y: bounds.height - 31, width: bounds.width - 160, height: 16)
@@ -217,7 +261,7 @@ import AppKit
     func apply(_ paint: MenuBarTrayPaint) { self.paint = paint; updatePaint() }
     private func updatePaint() {
         guard let paint else { return }
-        background.update(paint, selected: selected, hovered: hovered)
+        background.update(paint, hovered: hovered && !selected)
         number.textColor = selected ? paint.ink : paint.secondary
         empty.textColor = paint.ink
         name.textColor = paint.secondary

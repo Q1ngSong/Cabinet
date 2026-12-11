@@ -275,7 +275,10 @@
     "updates.incompatible": "没有适用于这台 Mac 的更新。{0}",
     "settings.system": "跟随系统",
     "shortcuts.directRows": "直达第 n 行",
-    "shortcuts.rowPattern": "Option＋行号"
+    "shortcuts.rowPattern": "Option＋行号",
+    "diagnostics.partial": "可用，部分项目读取异常",
+    "diagnostics.details": "读取详情",
+    "diagnostics.partialHint": "部分进程暂时无法完整读取或确认身份，其他项目仍按行显示。读取恢复后，这里的信息会自动更新。"
   },
   "guide": {
     "source": "docs/README.zh-CN.md",
@@ -296,10 +299,13 @@
   },
   "changelog": [
     {
-      "version": null,
-      "date": null,
+      "version": "1.0.7",
+      "date": "2026-12-11",
       "changes": [
-        "GitHub README 与中英文官网统一使用暖色抽屉横幅和简洁图标，不再显示版本号。"
+        "刷新可正常读取的应用时替换旧图标，减少其他进程读取异常或隐藏项目更新造成的重复显示。",
+        "个别进程读取失败不再让其他正常应用停止按行切换。不主动管理无法确认身份的应用，诊断页显示读取详情，并在恢复后自动更新。",
+        "GitHub README 与中英文官网统一使用暖色抽屉横幅和简洁图标，不再显示版本号。",
+        "托盘换行时，选中框平滑移向最新选择；连续按键或反向切换会直接衔接当前动画。开启系统“减少动态效果”时保持即时切换。"
       ]
     },
     {

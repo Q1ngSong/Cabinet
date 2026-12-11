@@ -275,7 +275,10 @@
     "updates.incompatible": "No update is compatible with this Mac. {0}",
     "settings.system": "Follow System",
     "shortcuts.directRows": "Jump to row n",
-    "shortcuts.rowPattern": "Option + row number"
+    "shortcuts.rowPattern": "Option + row number",
+    "diagnostics.partial": "Available with discovery warnings",
+    "diagnostics.details": "Discovery details",
+    "diagnostics.partialHint": "Some processes could not be fully read or identified. Other items continue to follow their rows. Details update automatically as discovery recovers."
   },
   "guide": {
     "source": "README.md",
@@ -296,10 +299,13 @@
   },
   "changelog": [
     {
-      "version": null,
-      "date": null,
+      "version": "1.0.7",
+      "date": "2026-12-11",
       "changes": [
-        "The GitHub README and bilingual website now share a warm drawer banner with simple icons and no version label."
+        "Refreshing healthy app entries replaces stale icon copies, including hidden entries, even when another process cannot be read.",
+        "Per-process read errors no longer stop healthy apps from switching rows. Apps with unconfirmed identities are excluded from row control, and Diagnostics updates discovery warnings as reads recover.",
+        "The GitHub README and bilingual website now share a warm drawer banner with simple icons and no version label.",
+        "Switching rows in the tray now moves the selection highlight smoothly to the latest row, including during rapid or reversed input. Reduce Motion keeps transitions immediate."
       ]
     },
     {

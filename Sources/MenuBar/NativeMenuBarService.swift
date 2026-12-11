@@ -310,8 +310,11 @@ final class NativeMenuBarService: MenuBarService {
         let previous = known
         // Discovery is not a current visibility list: folding can omit system items from AX.
         running = snapshot.runningBundleIdentifiers
-        let refreshed = Set(snapshot.items.map(\.bundleID)).union(snapshot.fullyReadBundleIdentifiers)
-            .subtracting(hidden).subtracting(snapshot.unreadableBundleIdentifiers)
+        // A fresh nonempty read replaces old AX generations even while that app is hidden.
+        // An empty hidden read still cannot prove the app removed its status items.
+        let refreshed = Set(snapshot.items.map(\.bundleID))
+            .union(snapshot.fullyReadBundleIdentifiers.subtracting(hidden))
+            .subtracting(snapshot.unreadableBundleIdentifiers)
             .subtracting(snapshot.unregisteredBundleIdentifiers)
         if snapshot.failureReason == nil {
             let rediscovered = Set(snapshot.items.filter { Self.retainsDiscoveryAcrossEmptyReads($0) }.map(\.selectionKey))
@@ -343,6 +346,7 @@ final class NativeMenuBarService: MenuBarService {
         if lastDiagnostics != snapshot.diagnostics {
             lastDiagnostics = snapshot.diagnostics
             for diagnostic in lastDiagnostics { log.note("Native menu bar discovery: \(diagnostic)") }
+            feed.send(())
         }
         let next = Self.normalized(configuration, items: Array(known.values))
         let selected = next.selectedKeys
@@ -352,7 +356,8 @@ final class NativeMenuBarService: MenuBarService {
             $0.canMove && selected.contains($0.selectionKey) && !shown.contains($0.selectionKey)
         }
         let concealed = candidates.filter {
-            !snapshot.unreadableBundleIdentifiers.contains($0.bundleID) || retainsHiddenIdentity($0)
+            !snapshot.unregisteredBundleIdentifiers.contains($0.bundleID)
+                && (!snapshot.unreadableBundleIdentifiers.contains($0.bundleID) || retainsHiddenIdentity($0))
         }
         let hiding = Set(concealed.filter {
             $0.systemIdentifier == nil && !NativeMenuBarInventory.isSystemHost($0.bundleID)
@@ -362,14 +367,12 @@ final class NativeMenuBarService: MenuBarService {
         })
         let hideInputMenu = concealed.contains(where: NativeMenuBarInventory.isInputMenu)
         let needsRestriction = !hiding.isEmpty || !hidingSystemItems.isEmpty
-        // Resetting clears retained hidden identities. Intended restrictions must still
-        // respect unidentified/unregistered owners on the recovery attempt.
+        // Only an observed item with no bundle identity cannot be exempted from the allowlist.
         let needsAssessment = candidates.contains {
             !NativeMenuBarInventory.isSystemHost($0.bundleID)
                 || $0.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:)) != nil
         }
-        if needsAssessment, snapshot.hasUnidentifiedItems
-            || !Set(known.values.map(\.bundleID)).isDisjoint(with: snapshot.unregisteredBundleIdentifiers) {
+        if needsAssessment, snapshot.hasUnidentifiedItems {
             return fail("menuBar.native.unidentified")
         }
         if let reason = snapshot.failureReason {

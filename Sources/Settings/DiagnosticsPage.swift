@@ -19,9 +19,9 @@ struct DiagnosticsPage: View {
                             Text(AppIdentity.brandName).fontWeight(.medium)
                             Text("v\(CabinetApp.version)")
                                 .font(SettingsTypography.caption).foregroundStyle(.secondary)
-                            Label(checkStatus, systemImage: checking ? "clock" : ready ? "checkmark.circle.fill" : "exclamationmark.circle")
+                            Label(checkStatus, systemImage: checking ? "clock" : ready && !hasDetails ? "checkmark.circle.fill" : "exclamationmark.circle")
                                 .font(SettingsTypography.caption)
-                                .foregroundStyle(checking ? Color.secondary : ready ? .green : .orange)
+                                .foregroundStyle(checking ? Color.secondary : ready && !hasDetails ? .green : .orange)
                             if let date = model.diagnosticsCheckedAt {
                                 Text(L10n.text("diagnostics.lastChecked", date.formatted(.dateTime.hour().minute().locale(L10n.locale))))
                                     .font(SettingsTypography.caption).foregroundStyle(.secondary)
@@ -93,6 +93,18 @@ struct DiagnosticsPage: View {
                 LabeledContent(L10n.text("diagnostics.discoveredItems"), value: "\(model.editor.discoveredItemCount)")
                 LabeledContent(L10n.text("diagnostics.currentRow"), value: "\(model.service.currentRow + 1) / \(model.service.rowConfiguration.rows.count)")
                 LabeledContent(L10n.text("diagnostics.hiding"), value: visibilityStatus)
+                if hasDetails {
+                    DisclosureGroup(L10n.text("diagnostics.details")) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if ready {
+                                Text(L10n.text("diagnostics.partialHint")).foregroundStyle(.secondary)
+                            }
+                            ForEach(model.diagnosticsDetails, id: \.self) { detail in
+                                Text(detail).textSelection(.enabled)
+                            }
+                        }.font(SettingsTypography.caption).padding(.vertical, 4)
+                    }
+                }
             }
             Section {
                 LabeledContent(L10n.text("diagnostics.version"), value: "\(AppIdentity.displayName) \(CabinetApp.version)")
@@ -106,9 +118,11 @@ struct DiagnosticsPage: View {
 
     private var checking: Bool { model.checkingDiagnostics || model.diagnosticsCheckedAt == nil }
     private var ready: Bool { model.accessibilityGranted && model.editor.available && model.diagnosticsIssue == nil }
+    private var hasDetails: Bool { !model.diagnosticsDetails.isEmpty }
     private var checkStatus: String {
         if checking { return L10n.text("diagnostics.checking") }
         if !model.accessibilityGranted { return L10n.text("diagnostics.waiting") }
+        if ready && hasDetails { return L10n.text("diagnostics.partial") }
         return ready ? L10n.text("diagnostics.ready") : L10n.text("diagnostics.attention")
     }
 

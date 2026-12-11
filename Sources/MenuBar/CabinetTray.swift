@@ -48,6 +48,7 @@ import Observation
 
     @objc func dismiss() {
         observationRevision += 1
+        view.finishSelectionAnimation()
         panel.orderOut(nil); model.trayVisible = false
     }
 

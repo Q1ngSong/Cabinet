@@ -20,8 +20,8 @@
 
 A small menu bar utility for macOS 27. Organize your icons into rows and switch to the ones you need.
 
-> 🎉 **[Cabinet 1.0.5 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.5)**
-> Update dialogs now show Cabinet's app icon instead of the system placeholder.
+> 🎉 **[Cabinet 1.0.7 is here!](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.7)**
+> More resilient menu bar discovery, clearer diagnostics, and smoother tray row switching.
 
 ## Demo
 
@@ -56,6 +56,10 @@ Cabinet is [MIT-licensed](LICENSE). Its source code is open for anyone to review
 - In the native tray, use Tab / ↓ for the next row, Shift-Tab / ↑ for the previous row, 1–9 to select, and Esc to close.
 - Choose light or dark Liquid Glass. Open the app icon in Settings for Thanks, Getting started, Changelog and Support.
 - Use **Show all icons** to pause hiding. A normal quit restores visibility; input-menu recovery also runs on the next launch after an interrupted shutdown.
+
+## TODO
+
+- [ ] Fix [#1](https://github.com/Q1ngSong/Cabinet/issues/1): clicking the menu bar date and time should open Notification Center while row filtering is active.
 
 ## Build locally
 

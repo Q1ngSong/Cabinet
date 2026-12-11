@@ -34,6 +34,7 @@ public protocol MenuBarService: AnyObject {
     /// Recovery has released native restrictions until the next explicit configuration change.
     var visibilityIsSuspended: Bool { get }
     var unavailableReason: String? { get }
+    var diagnosticDetails: [String] { get }
     var selectedKeys: Set<String> { get }
     var currentRow: Int { get }
     var rowConfiguration: MenuBarRows { get }
@@ -59,6 +60,7 @@ public extension MenuBarService {
         await switchRow(to: row, allowingHidden: false)
     }
     var unavailableReason: String? { nil }
+    var diagnosticDetails: [String] { [] }
     var inventoryRevision: Int? { nil }
     func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
     func configureRows(_ configuration: MenuBarRows) async -> Bool {

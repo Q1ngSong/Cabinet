@@ -168,12 +168,8 @@ enum NativeMenuBarInventory {
         func recordFailure(_ owner: Owner, _ reason: String, global: Bool = false, identityConfirmed: Bool = false) {
             diagnostics.append(reason)
             if global { failure = failure ?? reason }
-            else if let bundle = owner.bundleID, !bundle.isEmpty,
-                    owner.hasRegisteredIdentity || isSystemHost(bundle) {
+            else if let bundle = owner.bundleID, !bundle.isEmpty {
                 if !identityConfirmed { unreadable.insert(bundle) }
-            } else if isCandidate(owner) {
-                // An unreadable, unregistered app could own items the allow-list cannot exempt.
-                failure = failure ?? reason
             }
         }
         if inputMenuOwners.count > 1 {
@@ -189,13 +185,19 @@ enum NativeMenuBarInventory {
             let entries = fallback.map { [$0] } ?? reading.items
             if let reason = reading.failureReason {
                 recordFailure(owner, reason, global: reading.failureIsGlobal, identityConfirmed: fallback != nil)
+            } else if let bundle = owner.bundleID, !bundle.isEmpty,
+                      !owner.hasRegisteredIdentity && !isSystemHost(bundle) {
+                diagnostics.append("\(owner.name) [\(owner.pid)]: unregistered application; its items remain unmanaged.")
             }
             if reading.failureReason == nil, let bundle = owner.bundleID, !bundle.isEmpty,
                owner.hasRegisteredIdentity || isSystemHost(bundle) { fullyRead.insert(bundle) }
             guard !entries.isEmpty else { continue }
-            guard let bundle = owner.bundleID, !bundle.isEmpty,
-                  owner.hasRegisteredIdentity || isSystemHost(bundle) else {
+            guard let bundle = owner.bundleID, !bundle.isEmpty else {
                 unidentified = true
+                continue
+            }
+            guard owner.hasRegisteredIdentity || isSystemHost(bundle) else {
+                // A known bundle can stay allowed without authorizing us to manage its items.
                 continue
             }
             let identifierCounts = Dictionary(entries.compactMap { $0.identifier }.filter { !$0.isEmpty }

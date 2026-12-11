@@ -14,6 +14,7 @@ final class NativeMenuBarRowsSettingsModel {
     private(set) var available: Bool
     private(set) var visibilityIsSuspended: Bool
     private(set) var unavailableReason: String?
+    private(set) var diagnosticDetails: [String]
     private var messageKey: String?
     var message: String? { messageKey.map { L10n.text($0) } }
     private(set) var loading = false
@@ -38,6 +39,7 @@ final class NativeMenuBarRowsSettingsModel {
         currentRow = service.currentRow; available = service.isAvailable
         visibilityIsSuspended = service.visibilityIsSuspended
         unavailableReason = service.unavailableReason
+        diagnosticDetails = service.diagnosticDetails
     }
 
     deinit { observation?.cancel() }
@@ -173,6 +175,7 @@ final class NativeMenuBarRowsSettingsModel {
 
     private func readStatus() {
         available = service.isAvailable; unavailableReason = service.unavailableReason
+        diagnosticDetails = service.diagnosticDetails
         visibilityIsSuspended = service.visibilityIsSuspended; currentRow = rowOrder.index(for: service.currentRow)
     }
 

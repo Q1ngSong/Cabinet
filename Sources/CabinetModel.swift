@@ -97,12 +97,13 @@ final class CabinetModel {
         accessibilityGranted ? editor.unavailableReason
             : L10n.text("diagnostics.accessMissing")
     }
-    var diagnosticsDetails: [String] { service.diagnosticDetails }
+    var diagnosticsDetails: [String] { editor.diagnosticDetails }
 
     var diagnosticServiceStatus: String {
         if !accessibilityGranted { return L10n.text("diagnostics.waiting") }
         if !editor.available { return L10n.text("diagnostics.unavailable") }
         if editor.unavailableReason != nil { return L10n.text("diagnostics.attention") }
+        if !diagnosticsDetails.isEmpty { return L10n.text("diagnostics.partial") }
         return L10n.text("diagnostics.available")
     }
 
