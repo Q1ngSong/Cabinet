@@ -18,6 +18,7 @@ enum MenuBarItemName {
     }
 
     static func displayName(for item: MenuBarItem, applicationName: String?) -> String {
+        if NativeMenuExtra.identify(item) == .timeMachine { return L10n.text("rows.settings.timeMachineName") }
         if isInputMenu(item) { return L10n.text("rows.settings.inputMenuName") }
         if isLiveActivity(item) { return L10n.text("rows.settings.liveActivityName") }
         if item.bundleID.lowercased() == "com.apple.weather.menu" { return L10n.text("rows.settings.weatherName") }

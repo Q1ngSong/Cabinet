@@ -106,7 +106,8 @@ final class NativeMenuBarRowsSettingsModel {
         guard !isOffline(item) else { return "" }
         let key = !item.canMove ? "rows.settings.nativeReadOnly"
             : MenuBarItemName.isInputMenu(item) ? "rows.settings.nativeInputMenu"
-            : item.systemIdentifier != nil ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked"
+            : item.systemIdentifier != nil || SiriMenuBarItem.identifies(item)
+                ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked"
         return L10n.text(key)
     }
     func help(for item: MenuBarItem) -> String {
@@ -119,7 +120,7 @@ final class NativeMenuBarRowsSettingsModel {
         if !live.isEmpty { return live }
         let remembered = knownItems.values.filter { $0.selectionKey == key }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         if !remembered.isEmpty { return remembered }
-        if let cached = icons.offlineItem(for: key, annotatesAvailability: false) { return [cached] }
+        if let cached = icons.offlineItem(for: key) { return [cached] }
         let bundle = String(key.split(separator: ":", maxSplits: 1).first ?? "")
         return [MenuBarItem(id: "offline:" + key, title: bundle, bundleID: bundle,
                             frame: CGRect(x: 0, y: 0, width: 28, height: 28), selectionKey: key,
@@ -164,7 +165,7 @@ final class NativeMenuBarRowsSettingsModel {
             refreshedImages[item.id] = icons.preview(for: item)?.image
         }
         for key in retained where !knownItems.values.contains(where: { $0.selectionKey == key }) {
-            if let item = icons.offlineItem(for: key, annotatesAvailability: false) {
+            if let item = icons.offlineItem(for: key) {
                 refreshedImages[item.id] = icons.preview(for: item)?.image
             }
         }

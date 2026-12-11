@@ -15,7 +15,7 @@ final class MenuBarIconCache {
         let system = MenuBarSystemIcons.icon(for: item)
         let key = system?.key ?? item.bundleID
         if let image = images[key] { return Preview(image: image) }
-        guard let artwork = system?.image ?? AppIconProvider.shared.icon(pid: nil, bundleID: item.bundleID)
+        guard let artwork = system?.image ?? AppIconProvider.shared.icon(bundleID: item.bundleID)
             ?? NSImage(systemSymbolName: "app", accessibilityDescription: item.title),
               let image = Self.previewImage(artwork) else { return nil }
         images[key] = image
@@ -41,7 +41,7 @@ final class MenuBarIconCache {
         return context.makeImage()
     }
 
-    func offlineItem(for key: String, annotatesAvailability: Bool = false) -> MenuBarItem? {
+    func offlineItem(for key: String) -> MenuBarItem? {
         if let item = remembered[key] { return item }
         let bundle = String(key.split(separator: ":", maxSplits: 1).first ?? "")
         guard !bundle.isEmpty else { return nil }
@@ -62,7 +62,7 @@ final class MenuBarIconCache {
 final class AppIconProvider {
     static let shared = AppIconProvider()
     private var icons: [String: NSImage] = [:]
-    func icon(pid: Int32?, bundleID: String?) -> NSImage? {
+    func icon(bundleID: String?) -> NSImage? {
         guard let bundleID else { return nil }
         if let icon = icons[bundleID] { return icon }
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first

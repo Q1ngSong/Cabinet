@@ -324,7 +324,9 @@
     "tutorial.numberRow": "Row {0}",
     "tutorial.currentScene": "{0} · Row {1}",
     "tutorial.trayNotNeeded": "The tray is closed. Shortcuts still switch the menu bar.",
-    "tutorial.referenceTray": "{0} · Tray reference"
+    "tutorial.referenceTray": "{0} · Tray reference",
+    "rows.settings.timeMachineName": "Time Machine",
+    "menuBar.native.systemItemFailed": "Could not manage the %@ menu icon. Other menu bar rows continue to work."
   },
   "guide": {
     "source": "README.md",
@@ -344,6 +346,15 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "VPN and Time Machine icons can now follow rows independently. Removing their assignments, showing all icons or quitting restores their original visibility.",
+        "Siri can now follow menu bar rows independently, with its original visibility restored when showing all icons or quitting Cabinet.",
+        "Cancel shortcut recording when opening Help, switching windows or leaving the app, so tutorial shortcuts and text input keep working without changing saved bindings."
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-12-11",

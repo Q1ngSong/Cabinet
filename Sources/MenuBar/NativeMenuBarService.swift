@@ -36,16 +36,17 @@ final class NativeMenuBarService: MenuBarService {
     }
     var unavailableReason: String? {
         if !isAvailable { return L10n.text("menuBar.native.unavailable") }
-        return failureKey.map { L10n.text($0) }
+        return failureKey.map { L10n.text($0) } ?? systemItems.issue
     }
     var diagnosticDetails: [String] {
-        let details = [failureDetail].compactMap { $0 } + lastDiagnostics
+        let details = [failureDetail].compactMap { $0 } + systemItems.diagnostics + lastDiagnostics
         var seen = Set<String>()
         return details.filter { seen.insert($0).inserted }
     }
 
     private let backend: any MenuBarVisibilityBackend
-    private let inputMenu: (any InputMenuVisibilityBackend)?
+    private let inputMenu: (any SystemItemVisibilityBackend)?
+    private let systemItems: IndependentSystemItems
     private let scan: () async -> NativeMenuBarSnapshot
     private let available: () -> Bool
     private let sessionState: () -> ScreenLock.State
@@ -59,6 +60,7 @@ final class NativeMenuBarService: MenuBarService {
     private var known: [String: MenuBarItem] = [:]
     private var inventoryGeneration = 0
     private var inputMenuWasAvailable = false
+    private var availableSystemItems = Set<IndependentSystemItems.Kind>()
     private var hidden = Set<String>()
     private var hiddenSystemItems = Set<Int>()
     private var inputMenuHidden = false
@@ -90,7 +92,10 @@ final class NativeMenuBarService: MenuBarService {
 
     init(configuration: MenuBarRows, currentRow: Int = 0,
          backend: (any MenuBarVisibilityBackend)? = nil,
-         inputMenu: (any InputMenuVisibilityBackend)? = nil,
+         inputMenu: (any SystemItemVisibilityBackend)? = nil,
+         siri: (any SystemItemVisibilityBackend)? = nil,
+         vpn: (any SystemItemVisibilityBackend)? = nil,
+         timeMachine: (any SystemItemVisibilityBackend)? = nil,
          scan: @escaping () async -> NativeMenuBarSnapshot = { await NativeMenuBarInventory.scan() },
          available: @escaping () -> Bool = { AXIsProcessTrusted() },
          sessionState: @escaping () -> ScreenLock.State = { ScreenLock.state() },
@@ -103,11 +108,13 @@ final class NativeMenuBarService: MenuBarService {
         self.currentRow = rowConfiguration.visibleRow(atOrAfter: currentRow)
         self.backend = backend ?? NativeMenuBarVisibility()
         self.inputMenu = inputMenu
+        systemItems = IndependentSystemItems(siri: siri, vpn: vpn, timeMachine: timeMachine)
         self.scan = scan; self.available = available; self.sessionState = sessionState
         self.observeWorkspace = observeWorkspace; self.save = save
         self.displayLayout = displayLayout
         self.now = now
         self.notifications = notifications; self.workspaceNotifications = workspaceNotifications
+        systemItems.onChange = { [weak self] in self?.feed.send(()) }
     }
 
     func start() {
@@ -157,9 +164,11 @@ final class NativeMenuBarService: MenuBarService {
     }
 
     /// Shutdown waits for the persistent setting after stop has invalidated in-flight work.
-    func finishRestoringInputMenu() async {
+    func finishRestoringSystemItems() async {
         guard !started else { return }
         _ = await inputMenu?.apply(hidden: false)
+        guard !started else { return }
+        _ = await systemItems.restore()
     }
 
     func changes() -> AsyncStream<Void> { feed.stream(bufferingNewest: 1) }
@@ -176,11 +185,14 @@ final class NativeMenuBarService: MenuBarService {
         return known.values.map { item in
             let systemHidden = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))
                 .map { hiddenSystemItems.contains($0.rawValue) } ?? false
+            let independent = IndependentSystemItems.identify(item)
             return MenuBarItem(id: item.id, title: item.title, bundleID: item.bundleID, frame: item.frame,
                         selectionKey: item.selectionKey, sourceFrame: item.sourceFrame,
                         isVisible: !hidden.contains(item.bundleID) && !systemHidden
-                            && !(inputMenuHidden && NativeMenuBarInventory.isInputMenu(item)) && item.isVisible,
-                        canMove: item.canMove && (!NativeMenuBarInventory.isInputMenu(item) || inputMenu?.isAvailable == true),
+                            && !(inputMenuHidden && NativeMenuBarInventory.isInputMenu(item))
+                            && !(independent.map { systemItems.hidden.contains($0) } ?? false) && item.isVisible,
+                        canMove: item.canMove && (!NativeMenuBarInventory.isInputMenu(item) || inputMenu?.isAvailable == true)
+                            && (independent.map { systemItems.available.contains($0) } ?? true),
                         systemIdentifier: item.systemIdentifier, ownerPID: item.ownerPID)
         }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
@@ -197,6 +209,7 @@ final class NativeMenuBarService: MenuBarService {
         let wasSuspended = suspended
         defer { if wasSuspended != suspended { feed.send(()) } }
         manuallySuspended = false
+        systemItems.resume()
         let target = configuration.visibleRow(atOrAfter: row ?? min(currentRow, configuration.rows.count - 1))
         return await update(configuration: configuration, row: target, persist: true)
     }
@@ -209,6 +222,7 @@ final class NativeMenuBarService: MenuBarService {
         let wasSuspended = suspended
         defer { if wasSuspended != suspended { feed.send(()) } }
         manuallySuspended = false
+        systemItems.resume()
         return await update(configuration: rowConfiguration, row: row, persist: true)
     }
 
@@ -225,10 +239,12 @@ final class NativeMenuBarService: MenuBarService {
         }
         let restored = await inputMenu?.apply(hidden: false) ?? true
         guard revision == epoch else { return false }
+        let systemItemsRestored = await systemItems.restore()
+        guard revision == epoch else { return false }
         if !restored { failureKey = "menuBar.native.inputMenuFailed" }
         if started, observeWorkspace { scheduleReconcile() }
         feed.send(())
-        return restored
+        return restored && systemItemsRestored
     }
 
     /// Release only the assessment lease; the independent input-menu setting stays unchanged.
@@ -304,6 +320,7 @@ final class NativeMenuBarService: MenuBarService {
     /// identity remains hidden; an unreadable new target still cannot authorize hiding.
     private func retainsHiddenIdentity(_ item: MenuBarItem) -> Bool {
         guard running.contains(item.bundleID) else { return false }
+        if let kind = IndependentSystemItems.identify(item) { return systemItems.hidden.contains(kind) }
         if let system = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:)) {
             return hiddenSystemItems.contains(system.rawValue)
         }
@@ -352,12 +369,16 @@ final class NativeMenuBarService: MenuBarService {
             let inputMenuRediscovered = snapshot.items.contains {
                 $0.bundleID.lowercased() == "com.apple.textinputmenuagent"
             }
+            let siriRediscovered = snapshot.items.contains {
+                SiriMenuBarItem.matches(owner: $0.bundleID, title: $0.title)
+            }
             known = known.filter { _, item in
                 guard running.contains(item.bundleID),
                       item.ownerPID.map({ snapshot.runningOwnerPIDs.contains($0) }) ?? true else { return false }
                 // Revoke stale single-menu capability when new input identities are ambiguous,
                 // and remove those stale identities when one canonical menu is read again.
                 if inputMenuRediscovered && item.bundleID.lowercased() == "com.apple.textinputmenuagent" { return false }
+                if siriRediscovered && SiriMenuBarItem.identifies(item) { return false }
                 let concealedSystem = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))
                     .map { hiddenSystemItems.contains($0.rawValue) } ?? false
                 // One owner's nonempty result cannot retire a hidden sibling owner's cache.
@@ -380,13 +401,15 @@ final class NativeMenuBarService: MenuBarService {
         }
         // Switching rows moves and hides originals without changing the editor's icon list.
         let inputMenuAvailable = inputMenu?.isAvailable == true
-        let capabilityChanged = inputMenuWasAvailable != inputMenuAvailable
+        let independentAvailable = systemItems.available
+        let capabilityChanged = inputMenuWasAvailable != inputMenuAvailable || availableSystemItems != independentAvailable
         if previous.count != known.count || capabilityChanged || known.contains(where: { id, item in
             guard let old = previous[id] else { return true }
             return old.title != item.title || old.bundleID != item.bundleID || old.selectionKey != item.selectionKey
                 || old.canMove != item.canMove || old.systemIdentifier != item.systemIdentifier
         }) { inventoryGeneration += 1 }
         inputMenuWasAvailable = inputMenuAvailable
+        availableSystemItems = independentAvailable
         if previous != known || capabilityChanged { feed.send(()) }
         if lastDiagnostics != snapshot.diagnostics {
             lastDiagnostics = snapshot.diagnostics
@@ -400,9 +423,12 @@ final class NativeMenuBarService: MenuBarService {
         let candidates = manuallySuspended ? [] : known.values.filter {
             $0.canMove && selected.contains($0.selectionKey) && !shown.contains($0.selectionKey)
         }
+        let confirmedExtras = Set(snapshot.items.filter { NativeMenuExtra.identify($0) != nil }.map(\.selectionKey))
         let concealed = candidates.filter {
+            // Native menu-extra identity is independently verified; retain dev's unregistered-owner gate.
             !snapshot.unregisteredBundleIdentifiers.contains($0.bundleID)
-                && (!snapshot.unreadableBundleIdentifiers.contains($0.bundleID) || retainsHiddenIdentity($0))
+                && (!snapshot.unreadableBundleIdentifiers.contains($0.bundleID) || retainsHiddenIdentity($0)
+                    || confirmedExtras.contains($0.selectionKey))
         }
         let hiding: Set<String> = notificationCenterReveal != nil ? [] : Set(concealed.filter {
             $0.systemIdentifier == nil && !NativeMenuBarInventory.isSystemHost($0.bundleID)
@@ -411,6 +437,7 @@ final class NativeMenuBarService: MenuBarService {
             $0.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))?.rawValue
         })
         let hideInputMenu = concealed.contains(where: NativeMenuBarInventory.isInputMenu)
+        let hideIndependent = Set(concealed.compactMap(IndependentSystemItems.identify))
         let needsRestriction = !hiding.isEmpty || !hidingSystemItems.isEmpty
         // Only an observed item with no bundle identity cannot be exempted from the allowlist.
         let needsAssessment = notificationCenterReveal == nil && candidates.contains {
@@ -428,9 +455,10 @@ final class NativeMenuBarService: MenuBarService {
         allowed.insert(MenuBarItem.managerBundleID)
         if let own = Bundle.main.bundleIdentifier { allowed.insert(own) }
         let allowedSystemItems = NativeMenuBarSystemItem.allowedByDefault.subtracting(hidingSystemItems)
-        // The input menu uses a separate system setting. Hide it before admitting the
-        // incoming row; restoration waits until the outgoing assessment items are hidden.
+        // Independent switches hide before the incoming row is admitted, and restore
+        // after the outgoing assessment items are hidden. They do not restrict their host.
         if hideInputMenu, !(await applyInputMenu(hidden: true, revision: revision)) { return false }
+        if !(await applySystemItems(hideIndependent, hiding: true, revision: revision)) { return false }
         if !needsRestriction {
             resetAssessment()
         } else if needsVisibilityRefresh || appliedAllowlist != allowed || appliedSystemAllowlist != allowedSystemItems {
@@ -449,6 +477,7 @@ final class NativeMenuBarService: MenuBarService {
             needsVisibilityRefresh = false
         }
         if !hideInputMenu, !(await applyInputMenu(hidden: false, revision: revision)) { return false }
+        if !(await applySystemItems(hideIndependent, hiding: false, revision: revision)) { return false }
         hidden = hiding
         hiddenSystemItems = hidingSystemItems
         inputMenuHidden = hideInputMenu
@@ -478,6 +507,16 @@ final class NativeMenuBarService: MenuBarService {
         return true
     }
 
+    /// Independent failures remain diagnostic; cancelled/stale work cannot commit a row.
+    private func applySystemItems(_ desired: Set<IndependentSystemItems.Kind>, hiding: Bool, revision: Int) async -> Bool {
+        let valid = await systemItems.apply(desired, hiding: hiding)
+        guard started, revision == epoch, !Task.isCancelled, isAvailable else {
+            if revision == epoch { pauseOrReleaseVisibility() }
+            return false
+        }
+        return valid
+    }
+
     private func fail(_ key: String, detail: String? = nil) -> Bool {
         log.problem("Native menu bar recovery: \(key)")
         revealAll()
@@ -494,6 +533,7 @@ final class NativeMenuBarService: MenuBarService {
     private func revealAll() {
         resetAssessment()
         inputMenu?.reset()
+        systemItems.reset()
         inputMenuHidden = false
     }
 

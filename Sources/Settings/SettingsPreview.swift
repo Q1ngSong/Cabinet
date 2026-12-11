@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A bounded settings canvas for saved layouts and illustrative desktops.
+/// A titled canvas for the diagnostics status card.
 public struct SettingsPreview<Content: View>: View {
     private let title: String
     private let content: Content

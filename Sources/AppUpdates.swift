@@ -48,7 +48,7 @@ final class AppUpdates: NSObject, SPUUpdaterDelegate, @preconcurrency SPUStandar
                 else if self.checkStatus == .checking { self.checkStatus = .idle }
             }.store(in: &observations)
         do { try updater.start() }
-        catch { startupProblem = L10n.text("updates.unavailable", String(describing: (error.localizedDescription))) }
+        catch { startupProblem = L10n.text("updates.unavailable", error.localizedDescription) }
     }
 
     static func isConfigurationValid(_ info: [String: Any]) -> Bool {
@@ -154,10 +154,10 @@ enum AppUpdateStatus: Equatable {
         case .idle: L10n.text("updates.idle")
         case .checking: L10n.text("updates.checking")
         case .current: L10n.text("updates.current")
-        case .available(let version): L10n.text("updates.available", String(describing: (version)))
-        case .downloaded(let version): L10n.text("updates.downloaded", String(describing: (version)))
+        case .available(let version): L10n.text("updates.available", version)
+        case .downloaded(let version): L10n.text("updates.downloaded", version)
         case .noCompatibleUpdate(let reason): reason
-        case .failed(let reason): L10n.text("updates.failed", String(describing: (reason)))
+        case .failed(let reason): L10n.text("updates.failed", reason)
         }
     }
     var isFailure: Bool {
@@ -176,7 +176,7 @@ enum AppUpdateStatus: Equatable {
                 return .noCompatibleUpdate(L10n.text("updates.newer"))
             }
             // An empty feed, unsupported OS or unsupported CPU does not mean the App is up to date.
-            return .noCompatibleUpdate(L10n.text("updates.incompatible", String(describing: (error.localizedDescription))))
+            return .noCompatibleUpdate(L10n.text("updates.incompatible", error.localizedDescription))
         case Int(SUError.installationCanceledError.rawValue), Int(SUError.installationAuthorizeLaterError.rawValue):
             return nil
         default:

@@ -65,6 +65,9 @@ final class CabinetModel {
         let preferences = MenuBarPreferences()
         let service = service ?? NativeMenuBarService(configuration: preferences.rows, currentRow: preferences.currentRow,
                                            inputMenu: NativeInputMenuVisibility.shared,
+                                           siri: NativeSiriVisibility.shared,
+                                           vpn: NativeMenuExtraVisibility.vpn,
+                                           timeMachine: NativeMenuExtraVisibility.timeMachine,
                                            save: { preferences.saveRows($0, current: $1) })
         self.service = service
         notificationCenterLink = NotificationCenterLink(service: service)

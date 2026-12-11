@@ -324,7 +324,9 @@
     "tutorial.numberRow": "第 {0} 行",
     "tutorial.currentScene": "{0} · 第 {1} 行",
     "tutorial.trayNotNeeded": "托盘保持收起，快捷键直接切换菜单栏。",
-    "tutorial.referenceTray": "{0} · 托盘参考"
+    "tutorial.referenceTray": "{0} · 托盘参考",
+    "rows.settings.timeMachineName": "时间机器",
+    "menuBar.native.systemItemFailed": "%@ 菜单栏图标暂时无法控制，其他行仍可正常使用。"
   },
   "guide": {
     "source": "docs/README.zh-CN.md",
@@ -344,6 +346,15 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "VPN 和时间机器图标现在可以独立跟随行切换；移出各行、显示所有图标或退出屉时，恢复它们原来的显示状态。",
+        "Siri 图标现在可以独立跟随行切换，显示所有图标或退出屉时会恢复原来的显示设置。",
+        "打开帮助、切换窗口或离开应用时自动结束快捷键录制，避免影响教程快捷键和文字输入，或误改已保存的快捷键。"
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-12-11",

@@ -322,7 +322,8 @@ struct NativeMenuBarRowsSettingsPage: View {
         .foregroundStyle(.primary).padding(.horizontal, 6).padding(.vertical, 4)
         .help(model.help(for: item))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(MenuBarItemName.isLiveActivity(item) ? model.shortName(for: item) : item.title)
+        .accessibilityLabel(MenuBarItemName.isLiveActivity(item) || NativeMenuExtra.identify(item) != nil
+            ? model.shortName(for: item) : item.title)
         .accessibilityValue(model.itemStatus(item))
     }
 

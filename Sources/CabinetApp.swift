@@ -178,7 +178,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.service.stop(); model.shortcuts.stop()
         if let preferencesObserver { NotificationCenter.default.removeObserver(preferencesObserver) }
         model.windowVisible = false; model.trayVisible = false
-        let task = Task { await model.service.finishRestoringInputMenu() }
+        let task = Task { await model.service.finishRestoringSystemItems() }
         shutdownTask = task
         await task.value
     }

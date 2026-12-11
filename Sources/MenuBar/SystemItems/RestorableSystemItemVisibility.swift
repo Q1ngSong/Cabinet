@@ -1,25 +1,9 @@
 import AppKit
-import Foundation
 
-/// The system input menu has a persistent visibility switch, separate from app restrictions.
+/// Owns one persistent switch. Save before writing; clear only after confirmed restoration.
+/// Each adapter has a separate instance/journal. A killed process recovers at next launch.
 @MainActor
-protocol InputMenuVisibilityBackend: AnyObject {
-    var isAvailable: Bool { get }
-    var failureReason: String? { get }
-    /// Reports an external visibility choice until the next apply or reset.
-    var requiresExplicitResume: Bool { get }
-    func apply(hidden: Bool) async -> Bool
-    func reset()
-}
-
-extension InputMenuVisibilityBackend {
-    var requiresExplicitResume: Bool { false }
-}
-
-/// Temporarily owns the input-menu switch and records its original value before changing it.
-/// A killed process cannot undo this system setting; the next launch recovers the saved value.
-@MainActor
-final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
+class RestorableSystemItemVisibility: SystemItemVisibilityBackend {
     struct Hooks {
         var available: () -> Bool
         var readVisible: () -> Bool?
@@ -27,15 +11,10 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
         var loadOriginal: () -> Bool?
         var saveOriginal: (Bool?) -> Bool
         var wait: () async -> Void
-        var isHostLaunch: (Notification) -> Bool = { note in
-            (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
-                .bundleIdentifier?.lowercased() == "com.apple.textinputmenuagent"
-        }
+        var isHostLaunch: (Notification) -> Bool = { _ in false }
     }
 
-    static let shared = NativeInputMenuVisibility(hooks: .live,
-        workspaceNotifications: NSWorkspace.shared.notificationCenter)
-    nonisolated static let recoveryKey = "cabinet.menuBar.inputMenuOriginalVisibility"
+    private let name: String
     private let hooks: Hooks
     private let notifications: NotificationCenter
     private let workspaceNotifications: NotificationCenter?
@@ -52,8 +31,9 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
 
     var isAvailable: Bool { hooks.available() }
 
-    init(hooks: Hooks, notifications: NotificationCenter = .default,
+    init(name: String, hooks: Hooks, notifications: NotificationCenter = .default,
          workspaceNotifications: NotificationCenter? = nil, attempts: Int = 12) {
+        self.name = name
         self.hooks = hooks
         self.notifications = notifications
         self.workspaceNotifications = workspaceNotifications
@@ -92,7 +72,7 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
         guard !Task.isCancelled else { reset(); return false }
         if !hidden, original == nil { failureReason = nil; return true }
         guard isAvailable else {
-            failureReason = "The system input menu is unavailable."
+            failureReason = "The \(name) is unavailable."
             reset()
             return false
         }
@@ -106,7 +86,7 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
         failureReason = nil
         if holdingHidden {
             guard let visible = hooks.readVisible() else {
-                failureReason = "Could not read the system input menu visibility."
+                failureReason = "Could not read the \(name) visibility."
                 reset()
                 return false
             }
@@ -114,17 +94,17 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
             // A user or another controller made it visible. Relinquish ownership rather
             // than repeatedly hiding it or restoring a value that overrides that choice.
             relinquishOwnership(keeping: visible)
-            failureReason = "The system input menu was changed outside Cabinet."
+            failureReason = "The \(name) was changed outside Cabinet."
             requiresExplicitResume = true
             return false
         }
         if original == nil {
             guard let visible = hooks.readVisible() else {
-                failureReason = "Could not read the system input menu visibility."
+                failureReason = "Could not read the \(name) visibility."
                 return false
             }
             guard hooks.saveOriginal(visible) else {
-                failureReason = "Could not save the system input menu recovery state."
+                failureReason = "Could not save the \(name) recovery state."
                 return false
             }
             original = visible
@@ -136,7 +116,7 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
             holdingHidden = true
             return true
         }
-        failureReason = "The system input menu did not confirm hiding."
+        failureReason = "The \(name) did not confirm hiding."
         reset()
         return false
     }
@@ -154,20 +134,20 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
         guard let original else { needsRecovery = false; return }
         needsRecovery = true
         let request = generation
-        // Send even if read-back already matches: a preceding hide notification may still
-        // be queued, and the restoring notification must follow it in that same sequence.
+        // Send even if read-back already matches: a preceding hide request may still
+        // be queued, and restoration must follow it in that same sequence.
         hooks.postVisible(original)
         recovery = Task { [weak self] in
             guard let self else { return false }
             guard await confirm(original, generation: request), generation == request else {
                 if generation == request {
-                    failureReason = "The system input menu did not confirm restoration."
+                    failureReason = "The \(name) did not confirm restoration."
                     recovery = nil
                 }
                 return false
             }
             guard hooks.saveOriginal(nil) else {
-                failureReason = "Could not clear the system input menu recovery state."
+                failureReason = "Could not clear the \(name) recovery state."
                 recovery = nil
                 return false
             }
@@ -190,45 +170,12 @@ final class NativeInputMenuVisibility: InputMenuVisibilityBackend {
         for _ in 0..<attempts {
             await hooks.wait()
             guard generation == request, !Task.isCancelled else { return false }
-            matchingReads = hooks.readVisible() == visible ? matchingReads + 1 : 0
+            // Unknown is an IPC/read failure, not a delayed acknowledgement. Keep the
+            // journal and retry during recovery instead of repeatedly blocking on a dead host.
+            guard let current = hooks.readVisible() else { return false }
+            matchingReads = current == visible ? matchingReads + 1 : 0
             if matchingReads >= 2 { return true }
         }
         return false
-    }
-}
-
-private extension NativeInputMenuVisibility.Hooks {
-    static var live: Self {
-        let domain = "com.apple.TextInputMenu" as CFString
-        let recoveryDomain = AppIdentity.bundleIdentifier as CFString
-        let recoveryKey = NativeInputMenuVisibility.recoveryKey as CFString
-        func read(_ key: CFString, _ domain: CFString) -> Bool? {
-            guard CFPreferencesAppSynchronize(domain),
-                  let value = CFPreferencesCopyAppValue(key, domain),
-                  CFGetTypeID(value) == CFBooleanGetTypeID() else { return nil }
-            return (value as? NSNumber)?.boolValue
-        }
-        return Self(
-            available: { ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27
-                && NSWorkspace.shared.runningApplications.contains {
-                    $0.bundleIdentifier?.lowercased() == "com.apple.textinputmenuagent"
-                } },
-            readVisible: { read("visible" as CFString, domain) },
-            postVisible: { visible in
-                let action = visible ? "statusItemInsert" : "statusItemRemove"
-                DistributedNotificationCenter.default().postNotificationName(
-                    Notification.Name("com.apple.controlcenter.setting." + action), object: nil,
-                    userInfo: ["identifier": "TextInputMenu"], deliverImmediately: true)
-            },
-            loadOriginal: { read(recoveryKey, recoveryDomain) },
-            saveOriginal: { value in
-                CFPreferencesSetAppValue(recoveryKey, value.map { $0 ? kCFBooleanTrue : kCFBooleanFalse }, recoveryDomain)
-                guard CFPreferencesAppSynchronize(recoveryDomain) else { return false }
-                let saved = CFPreferencesCopyAppValue(recoveryKey, recoveryDomain)
-                guard let value else { return saved == nil }
-                guard let saved, CFGetTypeID(saved) == CFBooleanGetTypeID() else { return false }
-                return (saved as? NSNumber)?.boolValue == value
-            },
-            wait: { try? await Task.sleep(for: .milliseconds(100)) })
     }
 }

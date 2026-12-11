@@ -3,8 +3,7 @@ import SwiftUI
 /// Use SwiftUI's public property wrapper when Command Line Tools lack SwiftUIMacros.
 typealias ViewState<Value> = SwiftUI.State<Value>
 
-/// Settings typography is shared by native forms and custom pages such as Workspaces.
-/// Miniature app illustrations keep their own scaled text; these roles describe the settings UI.
+/// Shared typography for Cabinet's native forms and custom settings pages.
 public enum SettingsTypography {
     public static let brand: Font = .system(size: 12, weight: .semibold)
     public static let sidebarItem: Font = .system(size: 12)

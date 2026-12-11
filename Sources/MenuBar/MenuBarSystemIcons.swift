@@ -58,6 +58,14 @@ enum MenuBarSystemIcons {
     static func icon(for item: MenuBarItem, inputSource: () -> InputSource?,
                      siriImage: () -> NSImage?, settingsImage: (String) -> NSImage? = { _ in nil }) -> Icon? {
         let bundle = item.bundleID.lowercased()
+        if let extra = NativeMenuExtra.identify(item) {
+            if extra == .vpn, let image = settingsImage("com.apple.graphic-icon.vpn") {
+                return Icon(key: extra.identifier + ":settings-icon-v1", image: image)
+            }
+            return symbol(extra == .vpn ? "network" : "clock.arrow.circlepath", title: item.title).map {
+                Icon(key: extra.identifier + ":native-symbol-v1", image: $0)
+            }
+        }
         if bundle == "com.apple.campo" {
             // Campo's application name and icon are Siri; its menu extra is Spotlight search.
             return symbol("magnifyingglass", title: item.title).map {
@@ -118,7 +126,7 @@ enum MenuBarSystemIcons {
         for path in ["/System/Library/CoreServices/Siri.app", "/System/Applications/Siri.app"] {
             if let image = NSImage(contentsOfFile: path + "/Contents/Resources/AppIcon.icns") { return image }
         }
-        return AppIconProvider.shared.icon(pid: nil, bundleID: "com.apple.Siri")
+        return AppIconProvider.shared.icon(bundleID: "com.apple.Siri")
     }()
 
     /// Read the selected input mode each time: one host can display many different keyboards.
@@ -142,7 +150,7 @@ enum MenuBarSystemIcons {
         }
         if let rawBundle = TISGetInputSourceProperty(source, kTISPropertyBundleID) {
             let bundle = Unmanaged<CFString>.fromOpaque(rawBundle).takeUnretainedValue() as String
-            if let image = AppIconProvider.shared.icon(pid: nil, bundleID: bundle) {
+            if let image = AppIconProvider.shared.icon(bundleID: bundle) {
                 return remember(image)
             }
         }

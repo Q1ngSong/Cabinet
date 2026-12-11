@@ -218,6 +218,9 @@ private struct ShortcutsPage: View {
         }.onDisappear(perform: stopRecording)
             .onChange(of: isActive) { _, active in if !active { stopRecording() } }
             .onChange(of: rowsExpanded) { _, expanded in if !expanded { stopRecording() } }
+            // Presenting a sheet keeps this page mounted, but ends its recording session.
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in stopRecording() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in stopRecording() }
     }
 
     private func shortcutRows(_ actions: [CabinetShortcutAction]) -> some View {
@@ -241,8 +244,14 @@ private struct ShortcutsPage: View {
     }
 
     private func record(_ action: CabinetShortcutAction) {
-        stopRecording(); shortcuts.suspendRecordingHotkeys(); recording = action
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        stopRecording()
+        guard let window = NSApp.keyWindow else { return }
+        shortcuts.suspendRecordingHotkeys(); recording = action
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak window] event in
+            guard let window, window.isKeyWindow, event.window === window else {
+                stopRecording()
+                return event
+            }
             if event.keyCode != 53 {
                 let shortcut = CabinetShortcut(event: event)
                 if !shortcuts.set(shortcut, for: action) { return nil }

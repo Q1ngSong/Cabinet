@@ -105,6 +105,16 @@ enum NativeMenuBarInventory {
         }
         var result = snapshot(owners: owners, readings: readings, rendered: rendered,
                               cancelled: Task.isCancelled, isRunning: processExists)
+        let systemHosts = owners.filter { $0.bundleID?.lowercased() == "com.apple.systemuiserver" && processExists($0.pid) }
+        if systemHosts.count == 1, !Task.isCancelled {
+            let extras = await withTaskGroup(of: [NativeMenuExtra: NativeMenuExtraAPI.Reading].self) { group in
+                group.addTask { NativeMenuExtraInventory.read() }
+                return await group.next() ?? [:]
+            }
+            if !Task.isCancelled, processExists(systemHosts[0].pid) {
+                result = NativeMenuExtraInventory.include(in: result, host: systemHosts[0], readings: extras)
+            }
+        }
         if !currentProcessIsRegistered(owners: owners, pid: ProcessInfo.processInfo.processIdentifier,
                                        bundleID: Bundle.main.bundleIdentifier) {
             result.failureReason = result.failureReason ?? "Cabinet must run from its registered application location."
@@ -217,8 +227,12 @@ enum NativeMenuBarInventory {
             let inputMenu = !cancelled && bundle.lowercased() == "com.apple.textinputmenuagent"
                 && reading.failureReason == nil && entries.count == 1
                 && inputMenuOwners.count == 1
+            let siriCount = entries.filter { SiriMenuBarItem.matches(owner: bundle, title: $0.title) }.count
+            let siriHostIsUnique = owners.filter { $0.bundleID?.lowercased() == "com.apple.systemuiserver" }.count == 1
             for item in entries {
                 let systemItem = NativeMenuBarSystemItem.identify(owner: bundle, identifier: item.identifier)
+                let siri = !cancelled && reading.failureReason == nil && siriHostIsUnique && siriCount == 1
+                    && SiriMenuBarItem.matches(owner: bundle, title: item.title)
                 // AX can recreate a status element while its app stays running. Only a unique
                 // explicit identifier can join those generations without merging siblings.
                 let id = item.identifier.flatMap {
@@ -226,6 +240,7 @@ enum NativeMenuBarInventory {
                 } ?? item.id
                 let key: String
                 if inputMenu { key = inputMenuSelectionKey }
+                else if siri { key = SiriMenuBarItem.selectionKey }
                 else if let systemItem { key = systemItem.selectionKey }
                 else if !isSystemHost(bundle) { key = bundle + ":native" }
                 else if reading.failureReason == nil, let identifier = item.identifier,
@@ -241,7 +256,7 @@ enum NativeMenuBarInventory {
                 items.append(MenuBarItem(id: id, title: item.title.isEmpty ? owner.name : item.title,
                                          bundleID: bundle, frame: item.frame,
                                          selectionKey: key,
-                                         isVisible: false, canMove: inputMenu || systemItem != nil || !isSystemHost(bundle),
+                                         isVisible: false, canMove: inputMenu || siri || systemItem != nil || !isSystemHost(bundle),
                                          systemIdentifier: systemItem?.identifier, ownerPID: owner.pid))
             }
         }
