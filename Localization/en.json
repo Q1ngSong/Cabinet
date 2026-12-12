@@ -347,24 +347,18 @@
   },
   "changelog": [
     {
-      "version": null,
-      "date": null,
-      "changes": [
-        "VPN and Time Machine icons can now follow rows independently. Removing their assignments, showing all icons or quitting restores their original visibility.",
-        "Siri can now follow menu bar rows independently, with its original visibility restored when showing all icons or quitting Cabinet.",
-        "Cancel shortcut recording when opening Help, switching windows or leaving the app, so tutorial shortcuts and text input keep working without changing saved bindings."
-      ]
-    },
-    {
       "version": "1.1.0",
-      "date": "2026-12-11",
+      "date": "2026-12-12",
       "changes": [
         "Added a four-step first-use tutorial covering Accessibility access, opening the tray, switching rows without opening it, and jumping directly to a row with number shortcuts.",
         "The tutorial follows your current shortcuts, with interactive keyboard illustrations and a small reference tray. Completed steps keep their checkmarks when revisited; first-time completion waits about a second before advancing. Replay it from Settings or Getting started.",
         "Added a dedicated Beta Testing page above Diagnostics for optional experimental features.",
         "Partially addressed Notification Center access through the date and time with an optional Notification Center link (Beta), off by default. This compatibility workaround briefly reveals menu bar icons when needed, then restores the selected row. It is still experimental and not fully reliable.",
         "Keep every cached menu bar item when multiple processes of the same app are hidden and one temporarily returns no items.",
-        "Keep the last reliable icon list during incomplete reads instead of adding duplicate copies; refresh it when reading recovers or the owning process exits or restarts."
+        "Keep the last reliable icon list during incomplete reads instead of adding duplicate copies; refresh it when reading recovers or the owning process exits or restarts.",
+        "VPN and Time Machine icons can now follow rows independently. Removing their assignments, showing all icons or quitting restores their original visibility.",
+        "Siri can now follow menu bar rows independently, with its original visibility restored when showing all icons or quitting Cabinet.",
+        "Cancel shortcut recording when opening Help, switching windows or leaving the app, so tutorial shortcuts and text input keep working without changing saved bindings."
       ]
     },
     {
