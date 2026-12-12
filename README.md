@@ -60,11 +60,6 @@ Cabinet is [MIT-licensed](LICENSE). Its source code is open for anyone to review
 
 ## TODO
 
-- [ ] **[#1](https://github.com/Q1ngSong/Cabinet/issues/1): open Notification Center by clicking the menu bar date and time — partially addressed in 1.1.0.**
-
-You can enable **Notification Center link (Beta)** on the **Beta Testing** page in Cabinet's settings window. The workaround briefly reveals menu bar icons while handling the date click, then restores the selected row. This is a trade-off we made to preserve row filtering. It is still not fully reliable, so it remains an optional Beta feature, off by default. If you rely on the date-and-time entry point, we hope this patch helps.
-
-Our preferred alternative is macOS's own **Notification Center Hot Corner**, set to the top-right corner near the date and time. In **System Settings → Desktop & Dock → Hot Corners**, assign that corner to Notification Center; moving the pointer into it opens the panel. See [Apple's Hot Corners guide](https://support.apple.com/en-euro/guide/mac-help/mchlp3000/27/mac/27).
 
 ## Build locally
 
