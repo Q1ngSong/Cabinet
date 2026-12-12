@@ -4,6 +4,7 @@ cabinet_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$cabinet_root"
 . "$cabinet_root/scripts/environment.sh"
 python3 scripts/localization.py
+python3 scripts/contributors.py
 cabinet_identifier=$(plutil -extract CFBundleIdentifier raw Configuration/Info.plist)
 cabinet_pinned_identity=''
 if [ -f Configuration/signing.json ]; then

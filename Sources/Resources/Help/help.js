@@ -1,7 +1,6 @@
 
 // Add named entries here; image paths are relative to this bundled page. Empty images stay placeholders.
 const CONFIG = {
-  repo:'Q1ngSong/Cabinet',
   // Support can open before community QR codes are available.
   communityEnabled:false,
   supportEnabled:true,
@@ -17,8 +16,6 @@ const CONFIG = {
   ],
   language:window.__cabinetHelp?.language || 'en'
 };
-const SNAPSHOT = {date:'2026-10-27',users:[{login:'Q1ngS0ng',avatar_url:'https://avatars.githubusercontent.com/u/82202173?v=4',type:'User'}]};
-const CACHE_KEY = 'cabinet-contributors-v1:' + CONFIG.repo;
 const byId = id => document.getElementById(id);
 const selectedCodes = {community:0,donation:0};
 
@@ -89,15 +86,6 @@ function showCode(kind) {
 }
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 let currentTab = 'thanks';
-let refreshing = false;
-let retryAfter = 0;
-let saved = SNAPSHOT;
-try { const cache = JSON.parse(localStorage.getItem(CACHE_KEY)); if(cache && Array.isArray(cache.users) && typeof cache.date === 'string') saved = cache; } catch {}
-
-function validUsers(users) {
-  const seen = new Set();
-  return users.filter(user => user && user.type === 'User' && typeof user.login === 'string' && /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(user.login) && !seen.has(user.login.toLowerCase()) && seen.add(user.login.toLowerCase()));
-}
 function renderChangelog() {
   const entries = window.__cabinetHelp.content.changelog;
   const host = byId('changelog-entries');host.replaceChildren();
@@ -126,46 +114,16 @@ function renderChangelog() {
     article.append(heading,list);host.append(article);
   }
 }
-function renderContributors(users) {
-  const people = validUsers(users);
+function renderContributors() {
+  const people = window.CABINET_CONTRIBUTORS.users;
   byId('contributors').replaceChildren();
-  byId('contributor-count').textContent = people.length ? tr('help.contributorCount',people.length) : '';
+  byId('contributor-count').textContent = tr('help.contributorCount',people.length);
   for(const user of people) {
     const link = document.createElement('a');link.className = 'contributor';link.href = 'https://github.com/' + encodeURIComponent(user.login);link.target = '_blank';link.rel = 'noopener noreferrer';link.setAttribute('aria-label',tr('help.viewContributor',user.login));
     const avatar = document.createElement('span');avatar.className = 'avatar';avatar.textContent = user.login.slice(0,1).toUpperCase();avatar.setAttribute('aria-hidden','true');
-    if(typeof user.avatar_url === 'string' && /^https:\/\/avatars\.githubusercontent\.com\//.test(user.avatar_url)) { const image = document.createElement('img');image.src = user.avatar_url;image.alt = '';image.referrerPolicy = 'no-referrer';image.addEventListener('error',() => image.remove());avatar.append(image); }
+    if(user.avatar) { const image = document.createElement('img');image.src = user.avatar;image.alt = '';image.addEventListener('error',() => image.remove());avatar.append(image); }
     const details = document.createElement('span');details.className = 'person';const name = document.createElement('strong');name.textContent = user.login;const caption = document.createElement('small');caption.textContent = tr('help.codeContributor');details.append(name,caption);link.append(avatar,details);byId('contributors').append(link);
   }
-}
-function dateLabel(value) { const date = new Date(value);return Number.isNaN(date.getTime()) ? tr('help.lastUpdate') : date.toLocaleDateString(CONFIG.language,{month:'numeric',day:'numeric'}); }
-async function refreshContributors() {
-  if(refreshing) return;
-  if(Date.now() < retryAfter) { showSyncStatus('help.rateLimited',true);return; }
-  refreshing = true;const refresh = byId('refresh-contributors');refresh.disabled = true;refresh.classList.add('loading');showSyncStatus();
-  const controller = new AbortController();const timeout = setTimeout(() => controller.abort(),12000);
-  try {
-    const users = [];let page = 1;
-    // Fetch every page before replacing the saved list, so a failed later page cannot truncate it.
-    while(true) {
-      const response = await fetch('https://api.github.com/repos/' + CONFIG.repo + '/contributors?per_page=100&page=' + page,{headers:{Accept:'application/vnd.github+json'},signal:controller.signal,cache:'no-cache',credentials:'omit'});
-      if(response.status === 403 || response.status === 429) {
-        const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
-        const wait = Number(response.headers.get('retry-after')) * 1000;
-        retryAfter = Math.max(Date.now() + (wait || 60000),Number.isFinite(reset) ? reset : 0);
-        throw new Error('rate');
-      }
-      if(response.status === 204) break;
-      if(!response.ok) throw new Error('network');
-      const batch = await response.json();if(!Array.isArray(batch)) throw new Error('format');users.push(...batch);
-      if(batch.length < 100) break;
-      page++;
-    }
-    saved = {date:new Date().toISOString(),users:validUsers(users)};renderContributors(saved.users);
-    try { localStorage.setItem(CACHE_KEY,JSON.stringify(saved)); } catch {}
-    showSyncStatus(saved.users.length ? '' : 'help.noContributors');
-  } catch(error) {
-    showSyncStatus(error.message === 'rate' ? 'help.rateLimited' : 'help.refreshUnavailable',true);
-  } finally { clearTimeout(timeout);refreshing = false;refresh.disabled = false;refresh.classList.remove('loading'); }
 }
 let chapters = [...document.querySelectorAll('.readme-chapter')];
 let chapterButtons = [...document.querySelectorAll('[data-guide-chapter]')];
@@ -294,7 +252,6 @@ function selectTab(name,focus = false) {
   document.querySelector('.dialog').classList.toggle('guide-open',name === 'guide');
   tabs.forEach(tab => { const selected = tab.id === 'tab-' + name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex = selected ? 0 : -1;byId(tab.getAttribute('aria-controls')).hidden = !selected;if(selected && focus) tab.focus(); });
   byId('panels').scrollTop = 0;
-  if(name === 'thanks') refreshContributors();
 }
 function closeDialog() { resetSupport();nativeMessage({close:true}); }
 byId('close-dialog').addEventListener('click',closeDialog);
@@ -320,12 +277,11 @@ document.addEventListener('keydown',event => {
     else if(!event.shiftKey && document.activeElement === last) { event.preventDefault();first.focus(); }
   }
 });
-byId('refresh-contributors').addEventListener('click',refreshContributors);
 byId('support-button').addEventListener('click',() => setSupportExpanded(byId('support-button').getAttribute('aria-expanded') !== 'true'));
 byId('community-select').addEventListener('change',event => {
   selectedCodes.community = Number(event.target.value);showCode('community');
 });
-renderContributors(saved.users);
+renderContributors();
 translateDocument();
 buildGuide();
 renderCodes('community');renderCodes('donation');

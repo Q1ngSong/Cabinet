@@ -106,6 +106,8 @@ def main():
     output = ROOT / "dist/release"
     if output.exists() and any(output.iterdir()):
         raise ValueError("dist/release is not empty; move the previous artifacts aside first")
+    # Snapshot public credits before building; a failed fetch leaves the previous snapshot intact.
+    run("python3", "scripts/contributors.py", "--refresh")
     if (ROOT / "Tests/CabinetTests").is_dir():
         run("sh", "scripts/check.sh")
     run("sh", "scripts/build.sh")

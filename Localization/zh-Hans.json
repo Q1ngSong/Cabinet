@@ -172,7 +172,6 @@
     "help.thanksIntroStart": "从一行代码到一条建议，",
     "help.thanksIntroEnd": "谢谢你和我们一起，让屉更好用。",
     "help.contributors": "开发贡献者",
-    "help.refreshContributors": "刷新 GitHub 贡献者",
     "help.githubContributors": "GitHub 开发贡献者",
     "help.codeContributor": "代码贡献",
     "help.thankUsers": "也谢谢认真使用它的你。",
@@ -221,11 +220,6 @@
     "help.wechatHint": "使用微信扫一扫",
     "help.alipayHint": "使用支付宝扫一扫",
     "help.madeForMac": "为 macOS 而做",
-    "help.lastUpdate": "上次",
-    "help.rateLimited": "GitHub 请求较多，稍后再试",
-    "help.refreshUnavailable": "暂时无法更新",
-    "help.noContributors": "GitHub 暂未返回可展示的开发贡献者",
-    "help.recordStatus": "{0} · 显示 {1} 的记录",
     "help.supportVia": "通过 {0} 支持 ↗",
     "help.contributorCount": "{0} 位",
     "help.viewContributor": "{0}，在 GitHub 查看贡献者",
@@ -346,6 +340,13 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "贡献者名单和头像随 App 内置，致谢页可完全离线使用，不再自动联网或提供在线刷新。"
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-12-12",

@@ -172,7 +172,6 @@
     "help.thanksIntroStart": "From a line of code to a thoughtful suggestion,",
     "help.thanksIntroEnd": "thank you for making Cabinet better with us.",
     "help.contributors": "Contributors",
-    "help.refreshContributors": "Refresh GitHub contributors",
     "help.githubContributors": "GitHub contributors",
     "help.codeContributor": "Code contributor",
     "help.thankUsers": "And thank you for using Cabinet.",
@@ -221,11 +220,6 @@
     "help.wechatHint": "Scan with WeChat",
     "help.alipayHint": "Scan with Alipay",
     "help.madeForMac": "Made for macOS",
-    "help.lastUpdate": "the last update",
-    "help.rateLimited": "GitHub’s request limit was reached. Try again later",
-    "help.refreshUnavailable": "Unable to refresh right now",
-    "help.noContributors": "GitHub has not returned any contributors yet",
-    "help.recordStatus": "{0} · Showing the record from {1}",
     "help.supportVia": "Support via {0} ↗",
     "help.contributorCount": "{0}",
     "help.viewContributor": "{0}, view on GitHub",
@@ -346,6 +340,13 @@
     ]
   },
   "changelog": [
+    {
+      "version": null,
+      "date": null,
+      "changes": [
+        "Contributor names and avatars are now bundled with the app. Thanks works entirely offline, with no automatic or manual network refresh."
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-12-12",

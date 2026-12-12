@@ -13,14 +13,6 @@ function translateDocument() {
 }
 function nativeMessage(body) { window.webkit?.messageHandlers?.help?.postMessage(body); }
 function reduceMotion() { return window.__cabinetHelp?.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches; }
-function recordStatus(message) {
-  return tr('help.recordStatus',tr(message),dateLabel(saved.date));
-}
-let syncMessage = '', syncShowsDate = false;
-function showSyncStatus(message = '',withDate = false) {
-  syncMessage = message;syncShowsDate = withDate;
-  byId('sync-status').textContent = withDate ? recordStatus(message) : tr(message);
-}
 function buildGuide() {
   const guide = window.__cabinetHelp.content.guide;
   document.querySelector('.guide-source').href = 'https://github.com/Q1ngSong/Cabinet/blob/main/' + guide.source;
@@ -67,8 +59,7 @@ window.updateHelpEnvironment = environment => {
   if(changed) {
     resetSupport();
     translateDocument();
-    buildGuide();renderContributors(saved.users);
-    showSyncStatus(syncMessage,syncShowsDate);
+    buildGuide();renderContributors();
     renderCodes('community');renderCodes('donation');
   }
   renderChangelog();
