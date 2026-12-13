@@ -286,7 +286,7 @@ final class NativeMenuBarService: MenuBarService {
                         && !$0.selectionKey.hasPrefix("session:") }
                     return siri.count == 1 ? [siri[0].selectionKey] : [key]
                 }
-                if host == "com.apple.textinputmenuagent", key.lowercased() == host + ":native" {
+                if InputMenuHost.matches(bundle), key.lowercased() == host + ":native" {
                     let inputs = items.filter { $0.bundleID.lowercased() == host && !$0.selectionKey.hasPrefix("session:") }
                     return inputs.count == 1 ? [inputs[0].selectionKey] : [key]
                 }

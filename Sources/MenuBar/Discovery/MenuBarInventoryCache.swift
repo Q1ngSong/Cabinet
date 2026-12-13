@@ -63,13 +63,13 @@ struct MenuBarInventoryCache {
             if let owner = item.inventoryOwner, !snapshot.fullyReadOwners.contains(owner) { return nil }
             return item.selectionKey
         })
-        let hasInputMenu = snapshot.items.contains { $0.bundleID.lowercased() == "com.apple.textinputmenuagent" }
+        let hasInputMenu = snapshot.items.contains { InputMenuHost.matches($0.bundleID) }
         let hasSiri = snapshot.items.contains { SiriMenuBarItem.matches(owner: $0.bundleID, title: $0.title) }
 
         itemsByID = itemsByID.filter { _, item in
             guard snapshot.runningBundleIdentifiers.contains(item.bundleID) else { return false }
             // Losing the unique identity also revokes the old control's capabilities.
-            if hasInputMenu && item.bundleID.lowercased() == "com.apple.textinputmenuagent" { return false }
+            if hasInputMenu && InputMenuHost.matches(item.bundleID) { return false }
             if hasSiri && SiriMenuBarItem.identifies(item) { return false }
             if rediscovered.contains(item.selectionKey) { return false }
 
