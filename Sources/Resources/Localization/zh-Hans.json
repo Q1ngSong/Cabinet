@@ -282,7 +282,7 @@
     "diagnostics.partialHint": "部分进程暂时无法完整读取或确认身份，其他项目仍按行显示。读取恢复后，这里的信息会自动更新。",
     "settings.notificationCenterLinkBeta": "通知中心联动",
     "settings.notificationCenterLinkBetaHint": "点击日期打开或关闭通知中心。图标可能短暂出现，操作完成后立即恢复当前行。这是一项临时兼容功能。",
-    "settings.badgeRevealTitle": "有数字提醒时临时常驻",
+    "settings.badgeRevealTitle": "数字提醒时临时常驻",
     "settings.badgeScope": "应用范围",
     "settings.badgeStable": "稳定",
     "settings.badgeAll": "所有",
@@ -291,7 +291,7 @@
     "settings.badgeDuration": "显示时长",
     "settings.badgeUntilClear": "直到数字清零",
     "settings.badgeSeconds": "{0} 秒",
-    "settings.badgeRevealHint": "数字清空后，图标恢复原来的分组。限时显示时，数字增加会重新计时。",
+    "settings.badgeRevealHint": "所选应用的菜单栏图标有数字时，可在所有行显示。数字清零后恢复原分组。限时显示时，数字增加会重新计时。",
     "settings.badgeRevealEmpty": "暂未发现此范围内的菜单栏图标。",
     "settings.badgeInactive": "暂未发现菜单栏图标",
     "settings.badgePaused": "暂未监测",
@@ -385,6 +385,7 @@
       "changes": [
         "可选每 6 小时、每天或每周自动检查更新。普通更新只在设置中显示。关键更新会自动弹窗，并在更新说明顶部加粗显示发布者的建议。",
         "在大图标下方查看版本号，绿色文字表示已是最新版本，黑色文字表示有新版本。检查更新和运行诊断已分开，诊断完成后可在「诊断信息」中复制报告。"
+        "在「Beta 功能测试」中，可以一键关闭所有数字提醒。重新开启时会保留之前选择的应用和显示时长。"
       ]
     },
     {
