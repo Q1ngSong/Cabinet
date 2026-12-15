@@ -314,15 +314,6 @@ enum NativeMenuBarInventory {
         guard !wanted.isEmpty else { return [:] }
         let deadline = ContinuousClock.now.advanced(by: .seconds(1))
         var found: [Int32: Item] = [:]
-        func children(_ node: AXUIElement, limit: Int) -> [AXUIElement]? {
-            var count: CFIndex = 0
-            guard AXUIElementGetAttributeValueCount(node, kAXChildrenAttribute as CFString, &count) == .success,
-                  count > 0, count <= limit else { return nil }
-            var value: CFArray?
-            guard AXUIElementCopyAttributeValues(node, kAXChildrenAttribute as CFString, 0, count, &value) == .success,
-                  let values = value as? [AXUIElement], values.count == count else { return nil }
-            return values
-        }
         for rendererPID in rendererPIDs {
             guard !Task.isCancelled, ContinuousClock.now < deadline else { return found }
             guard let windows = AXRead.attribute(AXRead.application(rendererPID), kAXWindowsAttribute) as? [AXUIElement],
@@ -334,7 +325,7 @@ enum NativeMenuBarInventory {
                 guard AXUIElementGetPid(window, &windowPID) == .success, windowPID == rendererPID,
                       AXRead.string(AXRead.attribute(window, kAXRoleAttribute)) == kAXWindowRole,
                       let windowFrame = try? AXRead.frame(of: window).get(), isMenuBarRendererWindow(windowFrame),
-                      let slots = children(window, limit: 256) else { continue }
+                      let slots = AXRead.children(window, limit: 256) else { continue }
                 for slot in slots {
                     guard !Task.isCancelled, ContinuousClock.now < deadline else { return found }
                     AXUIElementSetMessagingTimeout(slot, AXRead.timeout)
@@ -342,7 +333,7 @@ enum NativeMenuBarInventory {
                     guard AXUIElementGetPid(slot, &slotPID) == .success, slotPID == rendererPID,
                           AXRead.string(AXRead.attribute(slot, kAXRoleAttribute)) == kAXGroupRole,
                           let slotFrame = try? AXRead.frame(of: slot).get(),
-                          let references = children(slot, limit: 16) else { continue }
+                          let references = AXRead.children(slot, limit: 16) else { continue }
                     var pids: [Int32] = []
                     for reference in references {
                         var pid: pid_t = 0
@@ -366,6 +357,12 @@ enum NativeMenuBarInventory {
         guard InputMenuHost.matches(owner.bundleID),
               original.failureReason == nil, original.items.isEmpty else { return original }
         return readInputMenuRenderer(owner, rendererPIDs: rendererPIDs)
+    }
+
+    nonisolated static func itemTitle(fallback: String, read: (String) -> String?) -> String {
+        if let description = read(kAXDescriptionAttribute), !description.isEmpty { return description }
+        if let title = read(kAXTitleAttribute), !title.isEmpty { return title }
+        return fallback
     }
 
     /// Only menu-height renderer windows may supply the input menu's missing owner tree.
@@ -453,8 +450,9 @@ enum NativeMenuBarInventory {
                         case .success(let value): frame = value
                         }
                         let identifier = AXRead.string(AXRead.attribute(node, kAXIdentifierAttribute)).flatMap { $0.isEmpty ? nil : $0 }
-                        let title = [AXRead.string(AXRead.attribute(node, kAXDescriptionAttribute)),
-                                     AXRead.string(AXRead.attribute(node, kAXTitleAttribute))].compactMap { $0 }.first { !$0.isEmpty } ?? owner.name
+                        let title = itemTitle(fallback: owner.name) {
+                            AXRead.string(AXRead.attribute(node, $0))
+                        }
                         guard let item = inputMenuRendererItem(owner: owner, pid: pid, role: role,
                             id: "ax:\(owner.pid):\(CFHash(node))", title: title, identifier: identifier,
                             frame: frame, windowFrame: windowFrame) else { return failed("input-menu renderer item is outside its menu bar") }
@@ -517,9 +515,9 @@ enum NativeMenuBarInventory {
             if role == kAXMenuBarItemRole {
                 // A hidden item may have no current geometry; its owner still needs an identity.
                 let identifier = AXRead.string(AXRead.attribute(node, kAXIdentifierAttribute)).flatMap { $0.isEmpty ? nil : $0 }
-                let title = [AXRead.string(AXRead.attribute(node, kAXDescriptionAttribute)),
-                             AXRead.string(AXRead.attribute(node, kAXTitleAttribute)), identifier]
-                    .compactMap { $0 }.first { !$0.isEmpty } ?? owner.name
+                let title = itemTitle(fallback: identifier ?? owner.name) {
+                    AXRead.string(AXRead.attribute(node, $0))
+                }
                 items.append(Item(id: "ax:\(owner.pid):\(CFHash(node))", title: title, identifier: identifier,
                                   frame: (try? AXRead.frame(of: node).get()) ?? .zero))
                 continue
