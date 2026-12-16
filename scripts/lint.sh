@@ -12,15 +12,18 @@ trap 'rm -rf "$work"' EXIT
 git archive --format=tar -o "$work/base.tar" "$base" -- Package.swift Sources
 mkdir "$work/project"
 tar -xf "$work/base.tar" -C "$work/project"
-# Existing errors must be recorded too. Only new findings fail the check.
-(cd "$work/project" && swiftlint lint --quiet --no-cache --lenient --write-baseline ../baseline.json . >/dev/null)
+# Capture both snapshots at the same path, including existing errors.
+snapshot() {
+    (cd "$work/project" && swiftlint lint --quiet --no-cache "$1" --write-baseline "$2" . >/dev/null)
+}
+snapshot --lenient ../previous.json
 
 mv "$work/project" "$work/base"
 mkdir "$work/project"
 cp -R Package.swift Sources "$work/project/"
 printf 'Checking Package.swift and Sources against %s\n' "$base"
 status=0
-(cd "$work/project" && swiftlint lint --quiet --no-cache --strict --baseline ../baseline.json .) >"$work/report" || status=$?
-# Report paths relative to the repository root.
-sed 's|^.*/project/||' "$work/report"
-exit "$status"
+snapshot --strict ../current.json || status=$?
+# SwiftLint returns 2 for violations. Propagate tool failures unchanged.
+if [ "$status" -ne 2 ]; then exit "$status"; fi
+python3 scripts/lint_baseline.py "$work/previous.json" "$work/current.json"
