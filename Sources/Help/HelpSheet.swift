@@ -50,7 +50,7 @@ struct HelpWebView: NSViewRepresentable {
     let close: () -> Void
     let startTutorial: () -> Void
 
-    private var environment: [String: Any] {
+    private func makeEnvironment() -> [String: Any] {
         ["initialTab": initialTab.rawValue, "version": CabinetApp.version,
          "language": language, "content": L10n.helpContent(language: language), "dark": dark, "reduceMotion": reduceMotion]
     }
@@ -58,6 +58,7 @@ struct HelpWebView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(close: close, startTutorial: startTutorial) }
 
     func makeNSView(context: Context) -> WKWebView {
+        let environment = makeEnvironment()
         context.coordinator.environment = environment
         let config = WKWebViewConfiguration()
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
@@ -79,6 +80,7 @@ struct HelpWebView: NSViewRepresentable {
     func updateNSView(_ view: WKWebView, context: Context) {
         context.coordinator.close = close
         context.coordinator.startTutorial = startTutorial
+        let environment = makeEnvironment()
         context.coordinator.environment = environment
         view.callAsyncJavaScript("window.updateHelpEnvironment?.(environment)",
                                  arguments: ["environment": environment], in: nil, in: .page)
