@@ -36,6 +36,8 @@ Use one type in the English PR title, for example `docs: explain how to change a
 - **App text** — Check the [language files](Sources/Resources/Localization) and preserve placeholders. Run `python3 scripts/localization.py` from the repository root.
 - **App behavior** — [Build on macOS](README.md#build-locally) and try the affected action. For a menu bar issue, include the Cabinet and macOS versions, Accessibility status and what appeared before and after switching rows. The [menu bar reference](docs/MENUBAR_APIS.md) can help you find the relevant code.
 
+For an optional Swift style check, run `sh scripts/lint.sh develop` with SwiftLint on your PATH (tested with 0.65.1). Replace `develop` with your local reference to the target branch, such as `upstream/develop`. The script builds a temporary baseline at the common ancestor and reports new findings in the working copies of `Sources/` and `Package.swift`.
+
 For a bug fix, show the result before and after the change. If you're unsure how to write an automated test, include the steps you tried and what you expected to happen. You can ask for help in the same PR.
 
 Summarize the change, link any related issue and note anything you couldn't verify. Remove personal information from screenshots and diagnostics before sharing.
