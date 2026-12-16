@@ -5,6 +5,7 @@ struct DiagnosticsPage: View {
     let model: CabinetModel
     private enum CopyState { case hidden, ready, copied }
     @ViewState private var copyState: CopyState = .hidden
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.settingsCompactLayout) private var compact
 
     var body: some View {
@@ -92,7 +93,11 @@ struct DiagnosticsPage: View {
             }
             .padding(.vertical, 10)
             .frame(maxWidth: 310, minHeight: 184)
-            .background { Color.clear.settingsPreviewSurface(cornerRadius: 22) }
+            .background {
+                RoundedRectangle(cornerRadius: 22)
+                    .fill((colorScheme == .dark ? Color.black : .white).opacity(0.4))
+                    .settingsPreviewSurface(cornerRadius: 22)
+            }
             .padding(.horizontal, 16)
         }
     }
@@ -100,9 +105,12 @@ struct DiagnosticsPage: View {
     @ViewBuilder private var versionBadge: some View {
         if model.updates.startupProblem == nil {
             if model.updates.checkStatus == .current {
-                badge(L10n.text("updates.badge.current"), "checkmark.circle", Color(red: 0, green: 0.34, blue: 0.17))
+                let green = colorScheme == .dark
+                    ? Color(red: 0.55, green: 1, blue: 0.68)
+                    : Color(red: 0, green: 0.25, blue: 0.12)
+                badge(L10n.text("updates.badge.current"), "checkmark.circle", green)
             } else if model.updates.availableVersion != nil {
-                badge(L10n.text("updates.badge.available"), "exclamationmark.circle", .black)
+                badge(L10n.text("updates.badge.available"), "exclamationmark.circle", .primary)
             }
         }
     }
