@@ -23,7 +23,7 @@
 | D01 | 检查辅助功能权限 | `AXIsProcessTrusted`、`AXIsProcessTrustedWithOptions` [A7](https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions) | 公开 | 读取菜单栏项目前，屉会检查权限，必要时提示用户授权。提示框异步弹出，本次检查仍返回提示前的状态。授权后还要确认系统能否控制图标。 | [CabinetModel.swift:120](../Sources/CabinetModel.swift#L120) |
 | D02 | 读取菜单栏项目信息 | `AXUIElementCreateApplication`、`CopyAttributeValue`、`CopyMultipleAttributeValues`、`AXValueGetValue` [A8](https://developer.apple.com/documentation/applicationservices/axuielement_h) | 公开 | 读取项目的角色、标识、名称、位置和大小。这里不会读取图标像素。目标进程已经退出和暂时无响应需要分别处理。 | [AXRead.swift:25](../Sources/Core/AXRead.swift#L25) |
 | D03 | 限制遍历范围并核对所属进程 | `AXUIElementGetAttributeValueCount`、`CopyAttributeValues`、`GetPid`、`SetMessagingTimeout` [A8](https://developer.apple.com/documentation/applicationservices/axuielement_h) | 公开 | 屉限制每次读取的子元素数量，并核对它们所属的进程。AXRead 的 0.15 秒超时只适用于单次调用。完整扫描可能更久，调用超时也不能当作没有子元素。 | [AXRead.swift:100](../Sources/Core/AXRead.swift#L100) |
-| D04 | 查找菜单栏附加项和代理显示的图标 | `AXExtrasMenuBar`（SDK 的 `kAXExtrasMenuBarAttribute`）[H3]；MenuBarAgent / TextInputMenuAgent 树形态 | 混合 | 屉先读取菜单栏附加项，必要时检查负责渲染的代理节点。SDK 头文件公开了这个属性。进程名、代理关系和元素层级都可能变化，使用前需要核对。 | [NativeMenuBarInventory.swift:486](../Sources/MenuBar/Discovery/NativeMenuBarInventory.swift#L486) |
+| D04 | 查找菜单栏附加项和代理显示的图标 | `AXExtrasMenuBar`（SDK 的 `kAXExtrasMenuBarAttribute`）[H3]；MenuBarAgent / TextInputMenuAgent 树形态 | 混合 | 屉先读取菜单栏附加项，必要时检查负责渲染的代理节点。SDK 头文件公开了这个属性。进程名、代理关系和元素层级都可能变化，使用前需要核对。 | [NativeMenuBarInventory.swift:501](../Sources/MenuBar/Discovery/NativeMenuBarInventory.swift#L501) · `readOwner(_:)` |
 
 ## 控制图标可见性与恢复
 
