@@ -36,7 +36,7 @@ PR 标题用英文，例如 `docs: explain how to change a shortcut`。根据改
 - **应用文案** — 核对[语言文件](../Sources/Resources/Localization)，保留占位符。在仓库根目录运行 `python3 scripts/localization.py`。
 - **应用行为** — 在 macOS 上[本地构建](README.zh-CN.md#本地构建)，试一下受影响的操作。反馈菜单栏问题时，写明屉和 macOS 的版本、辅助功能权限状态，以及切换行前后看到了哪些图标。可以从[菜单栏接口参考](MENUBAR_APIS.zh-CN.md)查找相关代码。
 
-如需检查新增的 Swift 代码规范问题，请在 PATH 中准备好 SwiftLint（已用 0.65.1 验证），运行 `sh scripts/lint.sh develop`。可将 `develop` 换成本地记录的目标分支，例如 `upstream/develop`。脚本以两个分支的共同祖先生成临时基线，检查工作区内的 `Sources/` 和 `Package.swift`。
+如需检查新增的 Swift 代码规范问题，请在 PATH 中准备好 Python 3 和 SwiftLint（已用 0.65.1 验证），运行 `sh scripts/lint.sh develop`。可将 `develop` 换成本地记录的目标分支，例如 `upstream/develop`。脚本以两个分支的共同祖先生成临时基线，检查工作区内的 `Sources/` 和 `Package.swift`。文件、类型或函数的长度或圈复杂度已超限时，仅数值变化不算新增问题。
 
 修复问题时，写明修改前后的实际结果。如果不确定怎么写自动化测试，先提供手动操作步骤和预期结果，可以直接在这个 PR 里请大家帮忙。
 
