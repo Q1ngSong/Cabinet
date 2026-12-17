@@ -146,10 +146,13 @@ final class CabinetModel {
     }
 
     /// Show applied memberships while the navigator previews a pending selection.
-    var trayContent: TrayContent {
+    var trayContent: TrayContent { trayContent(showing: nil) }
+
+    /// `rows` stands in for the applied memberships while a tray drop is still being applied.
+    func trayContent(showing rows: MenuBarRows?) -> TrayContent {
         // The native current row is not observable. Track its published mirror as well.
         _ = editor.currentRow
-        let configuration = editor.baseline
+        let configuration = rows ?? editor.baseline
         // The tray shows what each row would put in the menu bar now; Settings keeps apps that aren't running.
         // Until the inventory can be read, remembered icons stand in so the rows don't all read as offline.
         let live = editor.available && !editor.items.isEmpty

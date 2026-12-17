@@ -22,6 +22,11 @@ import Observation
     private var lookup: Task<Void, Never>?
     private var pendingDrag: (signal: MenuBarDragGate.Signal, target: MenuBarTrayDrop.Target)?
     private var bars: [CGRect] = []
+    /// Rows a drop or ⊖ changed, shown at once. Applying them rescans the menu bar and Settings reads
+    /// them back afterwards; showing the applied rows meanwhile would put the icon back in its old row.
+    private var shownRows: MenuBarRows?
+    /// Tray changes the navigator has not finished applying.
+    private var applying = 0
     private let dragLog = DiagnosticLog("trayDrag")
     var isVisible: Bool { panel.isVisible }
 
@@ -203,7 +208,7 @@ import Observation
         let service = model.service
         return MenuBarTrayDrop.plan(key: drag.item.selectionKey, canMove: drag.item.canMove, from: drag.source,
             to: target(at: point), current: currentRow, copy: copy,
-            rows: service.rowConfiguration, editing: model.editor.hasChanges || model.editor.applying)
+            rows: shownRows ?? service.rowConfiguration, editing: model.editor.hasChanges || model.editor.applying)
     }
 
     private var currentRow: Int? { model.service.visibilityIsSuspended ? nil : model.service.currentRow }
@@ -245,7 +250,7 @@ import Observation
         guard !(model.editor.hasChanges || model.editor.applying) else {
             view.flashNote(L10n.text("tray.drag.pendingEdits")); return
         }
-        let rows = model.service.rowConfiguration
+        let rows = shownRows ?? model.service.rowConfiguration
         guard let removal = MenuBarTrayDrop.removal(key: item.selectionKey, from: row, rows: rows) else { return }
         apply(removal.rows)
         view.flashNote(L10n.text(removal.alwaysVisible ? "tray.edit.alwaysVisible" : "tray.edit.removed",
@@ -253,11 +258,19 @@ import Observation
     }
 
     /// The same path as Apply in Settings: rows change only if nothing replaced them meanwhile.
+    /// A change made before the previous one finished builds on the rows the tray already shows.
     private func apply(_ rows: MenuBarRows) {
-        let baseline = model.service.rowConfiguration
+        let baseline = shownRows ?? model.service.rowConfiguration
         let task = model.navigator.configureRows(rows, replacing: baseline)
+        shownRows = rows; applying += 1
+        if isVisible { update() }
         Task { [weak self] in
-            guard !(await task.value), let self, isVisible, drag == nil else { return }
+            let applied = await task.value
+            guard let self else { return }
+            applying -= 1
+            if !applied { shownRows = nil }
+            if isVisible { update() }
+            guard !applied, isVisible, drag == nil else { return }
             view.flashNote(L10n.text("tray.drag.failed"))
         }
     }
@@ -266,7 +279,10 @@ import Observation
         observationRevision += 1
         let revision = observationRevision
         withObservationTracking {
-            let content = model.trayContent
+            // Read outside the condition so a later change to Settings' rows still refreshes the tray.
+            let applied = model.editor.baseline
+            if shownRows != nil, applying == 0, applied == model.service.rowConfiguration { shownRows = nil }
+            let content = model.trayContent(showing: shownRows)
             _ = model.language
             let current = content.selectedRow
             // Inventory refreshes update behind the snapshot; a new row must respond immediately.

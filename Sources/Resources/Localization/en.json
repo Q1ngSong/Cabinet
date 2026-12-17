@@ -390,11 +390,12 @@
   },
   "changelog": [
     {
-      "version": null,
-      "date": null,
+      "version": "1.3.0",
+      "date": "2026-12-17",
       "changes": [
         "Fixed horizontal lines that briefly appeared as the tray opened. The dark tray now uses a solid background to keep its brightness steady.",
         "Hold ⌘ to drag a menu bar icon into a tray row. Cabinet checks its current position when you start dragging. Dragging an icon back to the menu bar after jumping to a hidden row keeps that row active.",
+        "Fixed a brief flash of the icon in its original row after you moved it to another tray row.",
         "Choose automatic checks every six hours, daily or weekly. Regular updates appear in Settings. Critical updates open a prompt with the publisher’s recommendation in bold at the top of the release notes.",
         "The status below the version number adapts to light and dark appearances. A green checkmark means Cabinet is up to date. An exclamation mark means an update is available. Check for updates and run diagnostics separately, then copy the report under Diagnostic information.",
         "In Beta Testing, you can now turn off all menu bar count alerts at once without losing your app selections or display duration.",
