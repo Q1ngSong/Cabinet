@@ -8,6 +8,8 @@ dist/
 /docs/*
 !/docs/README.zh-CN.md
 !/docs/CONTRIBUTING.zh-CN.md
+!/docs/CODE_OF_CONDUCT.zh-CN.md
+!/docs/SECURITY.zh-CN.md
 !/docs/MENUBAR_APIS.md
 !/docs/MENUBAR_APIS.zh-CN.md
 __pycache__/

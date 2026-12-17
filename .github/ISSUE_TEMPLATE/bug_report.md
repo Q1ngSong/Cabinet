@@ -1,6 +1,6 @@
 ---
 name: Bug report / 问题反馈
-about: Tell us what went wrong and how to reproduce it. / 描述遇到的问题和复现方法。
+about: Report a bug. For vulnerabilities, read SECURITY.md first. / 反馈一般问题。安全漏洞请先阅读 SECURITY.md。
 ---
 
 <!-- English or Chinese is fine. Remove personal details from screenshots and diagnostics.

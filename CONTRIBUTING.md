@@ -2,6 +2,8 @@
 
 [简体中文](docs/CONTRIBUTING.zh-CN.md) · [README](README.md)
 
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). If you suspect a vulnerability, use the [Security Policy](SECURITY.md) to report it privately.
+
 For a first contribution, clarify an instruction, improve a translation or share the steps to reproduce a bug. You can [open an issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose) in English or Chinese without a fork or pull request. For a new feature, describe the task you want to make easier in [Issues](https://github.com/Q1ngSong/Cabinet/issues) before you start coding.
 
 ## Choose one topic
