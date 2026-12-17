@@ -9,6 +9,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="preview.css" />
+    <link rel="stylesheet" href="tutorials.css" />
     <link rel="stylesheet" href="comparison.css" />
     <link rel="stylesheet" href="discussion.css" />
     <link rel="canonical" href="https://q1ngsong.github.io/Cabinet/zh.html" />
@@ -43,6 +44,7 @@
     </script>
     <script src="star.js" defer></script>
     <script src="site.js" defer></script>
+    <script src="tutorials.js" defer></script>
     <script src="comparison.js" defer></script>
     <script src="discussion.js" defer></script>
   </head>
@@ -207,21 +209,131 @@
         <div class="demo-copy">
           <h2 id="demo-title">给菜单栏添个小柜子。</h2>
           <div id="demo-description">
-            <p>在意的，留在柜面。其余的，收进抽屉。<br>工作一屉，听歌一屉，游戏一屉。<br>下一个场景，下一个抽屉，下一组图标。</p>
-            <p>让图标随你的生活自由组合。<br>让菜单栏回归简单与宁静。</p>
+            <p><span>在意的，留在柜面。其余的，收进抽屉。</span><span>工作一屉，听歌一屉，游戏一屉。</span><br>下一个场景，下一个抽屉，下一组图标。</p>
+            <p>让图标随你的生活自由组合。让菜单栏回归简单与宁静。</p>
           </div>
+        </div>
+        <div class="quick-start">
+          <h3 class="demo-label" id="quick-title">快速开始</h3>
           <dl class="shortcuts">
             <div><dt>打开托盘</dt><dd><kbd>⌥</kbd> <kbd>M</kbd></dd></div>
             <div><dt>上一行或下一行</dt><dd><kbd>⌥</kbd> <kbd>←</kbd> <span>/</span> <kbd>⌥</kbd> <kbd>→</kbd></dd></div>
             <div><dt>跳到指定行</dt><dd><kbd>⌥</kbd> <kbd>1</kbd> – <kbd>9</kbd></dd></div>
+            <div><dt>从菜单栏拖入托盘</dt><dd><kbd aria-label="Command">⌘</kbd> + 拖动</dd></div>
+            <div><dt>复制到另一行，保留原行</dt><dd><kbd aria-label="Option">⌥</kbd> + 拖动</dd></div>
           </dl>
         </div>
         <div class="media-stage">
-          <video id="demo-video" src="assets/videos/menu-bar-demo.mp4" poster="assets/images/cabinet-demo-zh-CN.png" width="930" height="720" controls playsinline preload="metadata" aria-labelledby="demo-title" aria-describedby="demo-description">
-            <track kind="captions" src="assets/captions/demo-zh.vtt" srclang="zh-Hans" label="简体中文" />
-            你的浏览器不支持播放此视频。<a href="assets/videos/menu-bar-demo.mp4">下载演示视频</a>。
+          <video id="demo-video" src="assets/videos/zh/quick.mp4" poster="assets/videos/zh/quick.jpg"
+            width="1920" height="1200" controls muted playsinline preload="none"
+            aria-labelledby="quick-title" aria-describedby="demo-description">
+            <track kind="captions" src="assets/videos/zh/quick.vtt" srclang="zh-Hans" label="简体中文" />
+            你的浏览器不支持播放此视频。<a href="assets/videos/zh/quick.mp4">下载演示视频</a>。
           </video>
+          <button class="video-play quick-play" type="button" hidden aria-label="播放快速开始"></button>
         </div>
+        <button class="tutorial-heading demo-label" type="button" hidden aria-expanded="false" aria-controls="tutorials">详细演示</button>
+        <section id="tutorials" class="tutorials" aria-labelledby="lesson-title">
+          <div class="lesson-bar">
+            <button id="lesson-prev" type="button" hidden aria-label="上一条" disabled>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m13 4-6 6 6 6" stroke="currentColor" stroke-width="2" /></svg>
+            </button>
+            <h2 id="lesson-title" aria-live="polite"><span class="lesson-no">01</span> 在设置里给图标分组</h2>
+            <div id="lesson-picker">
+              <button id="lesson-menu" type="button" hidden aria-label="教程目录" title="教程目录" aria-expanded="false" aria-controls="lesson-list">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="4" cy="6" r="1.4" /><circle cx="4" cy="12" r="1.4" /><circle cx="4" cy="18" r="1.4" />
+                  <path d="M9 6h11M9 12h11M9 18h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                </svg>
+              </button>
+              <ol id="lesson-list">
+                <li>
+                  <a class="lesson" href="assets/videos/zh/01.mp4" aria-current="true" data-hint="把图标从「已发现的项目」拖到目标行，点「应用」。">
+                    <span class="lesson-no">01</span>
+                    <img src="assets/videos/zh/01.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>在设置里给图标分组</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/02.mp4" data-hint="右键点屉打开托盘。按住 ⌘，把菜单栏图标拖到目标行。">
+                    <span class="lesson-no">02</span>
+                    <img src="assets/videos/zh/02.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>在托盘里给图标分组</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/03.mp4" data-hint="点行列表下方的「＋」添加一行。双击行名可以改名，点「应用」保存。">
+                    <span class="lesson-no">03</span>
+                    <img src="assets/videos/zh/03.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>添加新行</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/04.mp4" data-hint="左键点屉切到下一行，在托盘里选行，按 ⌥ 加行号直达，或按 ⌥ 加左右方向键前后切换。">
+                    <span class="lesson-no">04</span>
+                    <img src="assets/videos/zh/04.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>四种方式切换行</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/05.mp4" data-hint="隐藏的行不会出现在托盘里，日常切换也会跳过它。按 ⌥ 加行号仍能进入。">
+                    <span class="lesson-no">05</span>
+                    <img src="assets/videos/zh/05.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>隐藏一行，但随时找回</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/06.mp4" data-hint="在托盘里按住 ⌥，把图标拖到另一行，原来的行也会保留它。">
+                    <span class="lesson-no">06</span>
+                    <img src="assets/videos/zh/06.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>把一个图标放在两行</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/07.mp4" data-hint="把图标从各行中逐一移除，之后切到哪一行都能看见它。">
+                    <span class="lesson-no">07</span>
+                    <img src="assets/videos/zh/07.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>让图标常驻菜单栏里</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/08.mp4" data-hint="在托盘里长按图标，点 ⊖ 从这一行移除。如果它不再属于任何行，就会常驻菜单栏。">
+                    <span class="lesson-no">08</span>
+                    <img src="assets/videos/zh/08.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>从行里移除图标</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/09.mp4" data-hint="在「Beta 功能测试」中开启数字提醒，勾选应用，选择「直到数字清零」。">
+                    <span class="lesson-no">09</span>
+                    <img src="assets/videos/zh/09.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>数字提醒时临时常驻</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/zh/10.mp4" data-hint="在设置的「托盘动画」里选「神奇效果」。展开和收起托盘时，都会使用这个动画。">
+                    <span class="lesson-no">10</span>
+                    <img src="assets/videos/zh/10.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>托盘的神奇效果</span>
+                  </a>
+                </li>
+              </ol>
+            </div>
+            <button id="lesson-next" type="button" hidden aria-label="下一条">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="2" /></svg>
+            </button>
+          </div>
+          <p id="lesson-description" aria-live="polite">把图标从「已发现的项目」拖到目标行，点「应用」。</p>
+          <div class="tutorial-player">
+            <video id="lesson-video" src="assets/videos/zh/01.mp4" poster="assets/videos/zh/01.jpg"
+              width="1920" height="1200" controls muted playsinline preload="none"
+              aria-labelledby="lesson-title" aria-describedby="lesson-description">
+              <track kind="captions" src="assets/videos/zh/01.vtt" srclang="zh-Hans" label="简体中文" />
+              你的浏览器不支持播放此视频。请用视频目录里的链接下载。
+            </video>
+            <button class="video-play lesson-play" type="button" hidden aria-label="播放教程" aria-describedby="lesson-title"></button>
+          </div>
+        </section>
       </section>
       <section class="comparison-section section-width" id="comparison" aria-labelledby="comparison-title">
         <div class="comparison-toolbar">

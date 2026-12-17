@@ -138,6 +138,17 @@ sh scripts/build.sh
 
 Fork 仓库时，请**取消勾选「Copy the main branch only」**，这样你的 Fork 就会包含 `develop`。按[贡献指南](CONTRIBUTING.zh-CN.md)从 `develop` 新建分支，再向 `Q1ngSong/Cabinet:develop` 提交 PR。
 
+只开发 App 时，可以用下面的命令克隆仓库，跳过官网视频。用 Fork 参与贡献时，先把第一行的 `Q1ngSong` 换成你的 GitHub 用户名。
+
+```sh
+git clone --filter=blob:none --no-checkout -b develop https://github.com/Q1ngSong/Cabinet.git
+cd Cabinet
+git sparse-checkout set --no-cone '/*' '!/public/assets/videos/'
+git checkout develop
+```
+
+以后需要预览官网视频时，运行 `git sparse-checkout disable` 即可下载视频并恢复完整工作区。
+
 不方便提交 PR？可以直接[提 Issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose) 反馈问题或提出建议，无需 Fork。中英文都可以。
 
 ## 社区交流

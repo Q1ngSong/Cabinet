@@ -140,6 +140,17 @@ Run `python3 scripts/localization.py` and `python3 scripts/contributors.py` from
 
 When you fork Cabinet, **uncheck “Copy the main branch only”** to include `develop`. Follow the [contribution guide](CONTRIBUTING.md) to create a branch from `develop` and open a pull request against `Q1ngSong/Cabinet:develop`.
 
+To work on the app without downloading the website videos, use this for a fresh clone. To contribute from a fork, replace `Q1ngSong` with your GitHub username before running the commands.
+
+```sh
+git clone --filter=blob:none --no-checkout -b develop https://github.com/Q1ngSong/Cabinet.git
+cd Cabinet
+git sparse-checkout set --no-cone '/*' '!/public/assets/videos/'
+git checkout develop
+```
+
+Run `git sparse-checkout disable` to download the videos and restore the full working tree.
+
 You can also [open an issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose) in English or Chinese to report a bug or suggest an improvement. No fork or pull request is required.
 
 ## Support

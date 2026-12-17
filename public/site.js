@@ -7,7 +7,6 @@
   const sections = links.map(link => document.querySelector(link.hash));
   const language = header.querySelector(".language-switch");
   const target = language.getAttribute("href");
-  const video = document.querySelector("#demo-video");
 
   menu.hidden = false;
   function setMenu(open) {
@@ -52,11 +51,6 @@
   document.querySelectorAll('a[href="#install"]').forEach(link => {
     link.addEventListener("click", () => { document.querySelector("#install").open = true; });
   });
-  document.querySelector(".watch").addEventListener("click", event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    video.play().catch(() => video.focus({ preventScroll: true }));
-  });
-
   const community = document.querySelector(".community");
   const feed = community.querySelector(".community-window");
   const list = feed.querySelector(".community-list");

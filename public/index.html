@@ -9,6 +9,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="preview.css" />
+    <link rel="stylesheet" href="tutorials.css" />
     <link rel="stylesheet" href="comparison.css" />
     <link rel="canonical" href="https://q1ngsong.github.io/Cabinet/" />
     <link rel="alternate" hreflang="en" href="https://q1ngsong.github.io/Cabinet/" />
@@ -42,6 +43,7 @@
     </script>
     <script src="star.js" defer></script>
     <script src="site.js" defer></script>
+    <script src="tutorials.js" defer></script>
     <script src="comparison.js" defer></script>
   </head>
   <body>
@@ -203,23 +205,133 @@
       </section>
       <section class="section-width demo-section" id="demo" aria-labelledby="demo-title">
         <div class="demo-copy">
-          <h2 id="demo-title">A nightstand<br>for your menu bar.</h2>
+          <h2 id="demo-title">A nightstand for your menu bar.</h2>
           <div id="demo-description">
-            <p>Your favorites on top. The rest in drawers.<br>One for work, one for music, one for games.</p>
-            <p>When the day winds down, one click<br>puts your work icons out of sight<br>and your music controls within reach.</p>
+            <p>Your favorites on top. The rest in drawers. One for work, one for music, one for games.</p>
+            <p>When the day winds down, one click puts your work icons out of sight and your music controls within reach.</p>
           </div>
+        </div>
+        <div class="quick-start">
+          <h3 class="demo-label" id="quick-title">Quick start</h3>
           <dl class="shortcuts">
             <div><dt>Open the tray</dt><dd><kbd>⌥</kbd> <kbd>M</kbd></dd></div>
             <div><dt>Previous or next row</dt><dd><kbd>⌥</kbd> <kbd>←</kbd> <span>/</span> <kbd>⌥</kbd> <kbd>→</kbd></dd></div>
             <div><dt>Jump to a row</dt><dd><kbd>⌥</kbd> <kbd>1</kbd> – <kbd>9</kbd></dd></div>
+            <div><dt>Drag from menu bar to tray</dt><dd><kbd aria-label="Command">⌘</kbd> + drag</dd></div>
+            <div><dt>Copy to another row</dt><dd><kbd aria-label="Option">⌥</kbd> + drag</dd></div>
           </dl>
         </div>
         <div class="media-stage">
-          <video id="demo-video" src="assets/videos/menu-bar-demo.mp4" poster="assets/images/cabinet-demo-en.png" width="930" height="720" controls playsinline preload="metadata" aria-labelledby="demo-title" aria-describedby="demo-description">
-            <track kind="captions" src="assets/captions/demo-en.vtt" srclang="en" label="English" />
-            Your browser cannot play this video. <a href="assets/videos/menu-bar-demo.mp4">Download the demo</a>.
+          <video id="demo-video" src="assets/videos/en/quick.mp4" poster="assets/videos/en/quick.jpg"
+            width="1920" height="1200" controls muted playsinline preload="none"
+            aria-labelledby="quick-title" aria-describedby="demo-description">
+            <track kind="captions" src="assets/videos/en/quick.vtt" srclang="en" label="English" />
+            Your browser cannot play this video. <a href="assets/videos/en/quick.mp4">Download the demo</a>.
           </video>
+          <button class="video-play quick-play" type="button" hidden aria-label="Play quick start"></button>
         </div>
+        <button class="tutorial-heading demo-label" type="button" hidden aria-expanded="false" aria-controls="tutorials">Detailed demos</button>
+        <section id="tutorials" class="tutorials" aria-labelledby="lesson-title">
+          <div class="lesson-bar">
+            <button id="lesson-prev" type="button" hidden aria-label="Previous video" disabled>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m13 4-6 6 6 6" stroke="currentColor" stroke-width="2" /></svg>
+            </button>
+            <h2 id="lesson-title" aria-live="polite"><span class="lesson-no">01</span> Group icons in Settings</h2>
+            <div id="lesson-picker">
+              <button id="lesson-menu" type="button" hidden aria-label="Tutorial list" title="Tutorial list" aria-expanded="false" aria-controls="lesson-list">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="4" cy="6" r="1.4" /><circle cx="4" cy="12" r="1.4" /><circle cx="4" cy="18" r="1.4" />
+                  <path d="M9 6h11M9 12h11M9 18h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                </svg>
+              </button>
+              <ol id="lesson-list">
+                <li>
+                  <a class="lesson" href="assets/videos/en/01.mp4" aria-current="true" data-hint="Drag an icon from Discovered items to a row, then click Apply.">
+                    <span class="lesson-no">01</span>
+                    <img src="assets/videos/en/01.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Group icons in Settings</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/02.mp4" data-hint="Right-click Cabinet to open the tray. Hold ⌘ and drag a menu bar icon into a row.">
+                    <span class="lesson-no">02</span>
+                    <img src="assets/videos/en/02.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Group icons in the tray</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/03.mp4" data-hint="Click + below the last row. Double-click the new name to edit it, then click Apply.">
+                    <span class="lesson-no">03</span>
+                    <img src="assets/videos/en/03.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Add a row</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/04.mp4" data-hint="Click Cabinet, pick a row in the tray, press ⌥ and a row number, or use ⌥← and ⌥→.">
+                    <span class="lesson-no">04</span>
+                    <img src="assets/videos/en/04.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Four ways to switch rows</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/05.mp4" data-hint="Hidden rows skip the tray and normal switching. Press ⌥ and the row number to return.">
+                    <span class="lesson-no">05</span>
+                    <img src="assets/videos/en/05.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Hide a row and return to it</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/06.mp4" data-hint="Hold ⌥ while dragging an icon to another row in the tray. The icon stays in both rows.">
+                    <span class="lesson-no">06</span>
+                    <img src="assets/videos/en/06.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>One icon in two rows</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/07.mp4" data-hint="Remove the icon from every row to keep it in the menu bar as you switch rows.">
+                    <span class="lesson-no">07</span>
+                    <img src="assets/videos/en/07.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Keep an icon visible</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/08.mp4" data-hint="Hold an icon in the tray and click the red minus. Unassigned icons stay visible.">
+                    <span class="lesson-no">08</span>
+                    <img src="assets/videos/en/08.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Remove an icon from a row</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/09.mp4" data-hint="Turn on Menu bar count alerts, select an app, then choose “Until the count clears”.">
+                    <span class="lesson-no">09</span>
+                    <img src="assets/videos/en/09.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>Show icons on alerts</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="lesson" href="assets/videos/en/10.mp4" data-hint="In Settings, choose Genie under Tray animation to see the tray expand and fold away.">
+                    <span class="lesson-no">10</span>
+                    <img src="assets/videos/en/10.jpg" loading="lazy" width="64" height="40" alt="" />
+                    <span>The Genie effect</span>
+                  </a>
+                </li>
+              </ol>
+            </div>
+            <button id="lesson-next" type="button" hidden aria-label="Next video">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="2" /></svg>
+            </button>
+          </div>
+          <p id="lesson-description" aria-live="polite">Drag an icon from Discovered items to a row, then click Apply.</p>
+          <div class="tutorial-player">
+            <video id="lesson-video" src="assets/videos/en/01.mp4" poster="assets/videos/en/01.jpg"
+              width="1920" height="1200" controls muted playsinline preload="none"
+              aria-labelledby="lesson-title" aria-describedby="lesson-description">
+              <track kind="captions" src="assets/videos/en/01.vtt" srclang="en" label="English" />
+              Your browser cannot play this video. Select a tutorial from the list to download it.
+            </video>
+            <button class="video-play lesson-play" type="button" hidden aria-label="Play tutorial" aria-describedby="lesson-title"></button>
+          </div>
+        </section>
       </section>
       <section class="comparison-section section-width" id="comparison" aria-labelledby="comparison-title">
         <div class="comparison-toolbar">
