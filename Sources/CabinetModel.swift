@@ -150,7 +150,12 @@ final class CabinetModel {
         // The native current row is not observable. Track its published mirror as well.
         _ = editor.currentRow
         let configuration = editor.baseline
-        let items = configuration.selectedKeys.sorted().flatMap { editor.rowItems(for: $0) }
+        // The tray shows what each row would put in the menu bar now; Settings keeps apps that aren't running.
+        // Until the inventory can be read, remembered icons stand in so the rows don't all read as offline.
+        let live = editor.available && !editor.items.isEmpty
+        let items = configuration.selectedKeys.sorted().flatMap {
+            live ? editor.liveItems(for: $0) : editor.rowItems(for: $0)
+        }
         var images = editor.images
         for item in items where images[item.id] == nil {
             images[item.id] = editor.icons.preview(for: item)?.image

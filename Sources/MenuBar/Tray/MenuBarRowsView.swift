@@ -28,7 +28,16 @@ import QuartzCore
                                  target: nil, action: nil)
     private var choices: [MenuBarRowChoice] = []
     private var rowIndices: [Int] = []
+    /// One fixed line at the top centre while dragging, so the tray never changes size mid-drag.
+    private let dragNote = NSTextField(labelWithString: "")
+    private var noteGeneration = 0
+    /// A long press on any icon jiggles every row; ⊖ removes an icon from its row.
+    private(set) var editing = false
     var onSelectRow: ((Int) -> Void)?
+    /// A drag of an icon out of a row: the row, the item, its slot on screen, and the gesture.
+    var onDragIcon: ((Int, MenuBarItem, CGRect, MenuBarDragGate.Signal) -> Void)?
+    /// ⊖ on an icon while editing: the row and the item.
+    var onRemoveIcon: ((Int, MenuBarItem) -> Void)?
     var onCycleRow: ((Int) -> Void)?
     var onDismiss: (() -> Void)?
     var onOpenSettings: (() -> Void)?
@@ -48,6 +57,8 @@ import QuartzCore
         hint.alignment = .right; hint.stringValue = "1–9 · Tab/⇧Tab · Esc"
         hint.toolTip = L10n.text("tray.rows.choose")
         footer.font = .systemFont(ofSize: 10); footer.textColor = .secondaryLabelColor; footer.isHidden = true
+        dragNote.font = .systemFont(ofSize: 10, weight: .medium); dragNote.alignment = .center
+        dragNote.lineBreakMode = .byTruncatingTail; dragNote.maximumNumberOfLines = 1; dragNote.isHidden = true
         reset.isBordered = false; reset.contentTintColor = .secondaryLabelColor
         reset.font = .systemFont(ofSize: 10); reset.imagePosition = .imageLeading
         reset.imageHugsTitle = true; reset.alignment = .left
@@ -57,7 +68,7 @@ import QuartzCore
         settings.toolTip = L10n.text("app.settings"); settings.setAccessibilityLabel(settings.toolTip)
         settings.target = self; settings.action = #selector(settingsPressed)
         quit.isBordered = false; quit.target = self; quit.action = #selector(quitPressed)
-        [mark, title, hint, footer, reset, settings, quit].forEach(addSubview)
+        [mark, title, dragNote, hint, footer, reset, settings, quit].forEach(addSubview)
         updateMaterial()
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(accessibilityChanged),
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
@@ -79,8 +90,12 @@ import QuartzCore
             choices = rowIndices.map { row in
                 let choice = MenuBarRowChoice(row: row)
                 choice.autoresizingMask = [.width]
-                choice.onPress = { [weak self] in self?.onSelectRow?(row) }
-                choice.strip.onSelect = { [weak self] in self?.onSelectRow?(row) }
+                choice.onPress = { [weak self] in self?.press(row) }
+                choice.strip.onSelect = { [weak self] in self?.press(row) }
+                choice.strip.onDrag = { [weak self] in self?.onDragIcon?(row, $0, $1, $2) }
+                choice.strip.onLongPress = { [weak self] in self?.setEditing(true) }
+                choice.strip.onRemove = { [weak self] in self?.onRemoveIcon?(row, $0) }
+                choice.strip.editing = editing
                 rows.addSubview(choice)
                 return choice
             }
@@ -148,6 +163,52 @@ import QuartzCore
         }
         CATransaction.commit()
     }
+    /// The row under a screen point, counting only the part of the list scrolled into view.
+    func row(atScreen point: NSPoint) -> Int? {
+        guard let window else { return nil }
+        let visible = window.convertToScreen(scroll.convert(scroll.bounds, to: nil))
+        guard visible.contains(point) else { return nil }
+        for (index, choice) in choices.enumerated()
+        where window.convertToScreen(choice.convert(choice.bounds, to: nil)).contains(point) {
+            return rowIndices[index]
+        }
+        return nil
+    }
+    /// While editing, a click anywhere but ⊖ finishes instead of choosing a row.
+    private func press(_ row: Int) {
+        if editing { setEditing(false) } else { onSelectRow?(row) }
+    }
+    func setEditing(_ on: Bool) {
+        guard on != editing else { return }
+        editing = on
+        choices.forEach { $0.strip.editing = on }
+        if dragNote.isHidden || !on { showDrop(row: nil, accepted: false, note: nil) }
+    }
+    /// Marks the row a dragged icon is over; `note` fills the line at the top centre.
+    /// Without one, the line shows how to leave editing, or nothing.
+    func showDrop(row: Int?, accepted: Bool, note: String?) {
+        for (index, choice) in choices.enumerated() {
+            choice.dropMark = rowIndices[index] != row ? .none : accepted ? .accept : .refuse
+        }
+        noteGeneration += 1
+        let line = note ?? (editing ? L10n.text("tray.edit.hint") : nil)
+        dragNote.stringValue = line ?? ""
+        dragNote.isHidden = line == nil
+    }
+    /// A note about a drag that already ended, cleared after a moment unless another drag replaced it.
+    func flashNote(_ note: String) {
+        showDrop(row: nil, accepted: false, note: note)
+        let generation = noteGeneration
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2.5))
+            guard let self, noteGeneration == generation else { return }
+            showDrop(row: nil, accepted: false, note: nil)
+        }
+    }
+    /// Fades the icon being dragged out of `row`; nil restores every row.
+    func fadeDragSource(row: Int?, id: String?) {
+        for (index, choice) in choices.enumerated() { choice.strip.fade(rowIndices[index] == row ? id : nil) }
+    }
     /// Routine instructions stay in the tooltip; progress and failures get a readable status area.
     func showMessage(_ text: String) {
         let wasHidden = footer.isHidden
@@ -163,7 +224,7 @@ import QuartzCore
             background.update(paint)
             selectionBackground.update(paint, selected: true)
             title.textColor = paint.ink; mark.contentTintColor = paint.ink
-            hint.textColor = paint.secondary; footer.textColor = paint.secondary
+            hint.textColor = paint.secondary; footer.textColor = paint.secondary; dragNote.textColor = paint.secondary
             quit.contentTintColor = paint.secondary
             settings.contentTintColor = paint.secondary; reset.contentTintColor = paint.secondary
             reset.attributedTitle = NSAttributedString(string: reset.title,
@@ -187,6 +248,7 @@ import QuartzCore
         background.frame = bounds
         mark.frame = CGRect(x: 20, y: 14, width: 22, height: 22)
         title.frame = CGRect(x: 56, y: 15, width: bounds.width - 138, height: 19)
+        dragNote.frame = CGRect(x: 100, y: 18, width: max(0, bounds.width - 200), height: 14)
         quit.frame = CGRect(x: bounds.width - 70, y: 13, width: 24, height: 24)
         settings.frame = CGRect(x: bounds.width - 42, y: 13, width: 24, height: 24)
         scroll.frame = CGRect(x: 14, y: Self.headerHeight, width: bounds.width - 28,
@@ -200,11 +262,11 @@ import QuartzCore
         reset.frame = CGRect(x: 18, y: bounds.height - 35, width: 110, height: 22)
         hint.frame = CGRect(x: 140, y: bounds.height - 31, width: bounds.width - 160, height: 16)
     }
-    override func cancelOperation(_ sender: Any?) { onDismiss?() }
+    override func cancelOperation(_ sender: Any?) { if editing { setEditing(false) } else { onDismiss?() } }
     /// The panel routes these before AppKit can use Tab to focus a footer button.
     @discardableResult func handleKey(_ event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
-        if event.keyCode == 53 { onDismiss?(); return true }
+        if event.keyCode == 53 { if editing { setEditing(false) } else { onDismiss?() }; return true }
         if event.keyCode == 48, modifiers.subtracting(.shift).isEmpty {
             if !event.isARepeat { onCycleRow?(modifiers.contains(.shift) ? -1 : 1) }
             return true
@@ -236,6 +298,7 @@ import QuartzCore
     private var paint: MenuBarTrayPaint?
     private var tracking: NSTrackingArea?
     private var hovered = false { didSet { updatePaint() } }
+    var dropMark = MenuBarTraySkinView.DropMark.none { didSet { if dropMark != oldValue { updatePaint() } } }
     var onPress: (() -> Void)?
     var selected = false {
         didSet {
@@ -260,6 +323,7 @@ import QuartzCore
     private func updatePaint() {
         guard let paint else { return }
         background.update(paint, hovered: hovered && !selected)
+        background.dropMark = dropMark
         number.textColor = selected ? paint.ink : paint.secondary
         empty.textColor = paint.ink
         name.textColor = paint.secondary

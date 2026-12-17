@@ -73,12 +73,13 @@ final class MenuBarRowNavigator {
     }
 
     /// Resolve the saved row after earlier selections, while keeping the draft's identity mapping.
+    /// A membership-only edit leaves the current selection to the service.
     func configureRows(_ configuration: MenuBarRows, replacing baseline: MenuBarRows,
-                       selecting row: @escaping (Int) -> Int) -> Task<Bool, Never> {
+                       selecting row: ((Int) -> Int)? = nil) -> Task<Bool, Never> {
         selection?.acceptsInput = false
         return enqueue { [service] in
             guard service.rowConfiguration == baseline else { return false }
-            return await service.configureRows(configuration, selecting: row(service.currentRow))
+            return await service.configureRows(configuration, selecting: row?(service.currentRow))
         }
     }
 

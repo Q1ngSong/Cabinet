@@ -43,8 +43,8 @@ public protocol MenuBarService: AnyObject {
     var rowConfiguration: MenuBarRows { get }
     /// Changes when editor item content changes, excluding position and visibility. Nil means unknown.
     var inventoryRevision: Int? { get }
-    /// Applies memberships and selection together. Nil retains the current index, clamped to the new rows.
-    /// A hidden selection advances to the next visible row, wrapping at the end.
+    /// A membership-only edit with no selection keeps the active row, including a shortcut visit.
+    /// Explicit selections and layout changes advance a hidden row to the next visible one.
     /// An explicit index outside the new configuration is rejected without changing it.
     func configureRows(_ configuration: MenuBarRows, selecting row: Int?) async -> Bool
     /// Explicit row shortcuts may visit a hidden row without changing its visibility setting.

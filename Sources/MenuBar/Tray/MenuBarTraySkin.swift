@@ -26,6 +26,9 @@ import AppKit
     private var paint: MenuBarTrayPaint?
     private var selected = false
     private var hovered = false
+    /// How a row answers an item dragged over it from the menu bar.
+    enum DropMark { case none, accept, refuse }
+    var dropMark = DropMark.none { didSet { if dropMark != oldValue { needsDisplay = true } } }
 
     init(row: Bool = false) {
         isRow = row
@@ -78,6 +81,15 @@ import AppKit
             }
         } else if hovered {
             NSColor.white.withAlphaComponent(paint.dark ? 0.07 : 0.30).setFill(); shape.fill()
+        }
+        switch dropMark {
+        case .none: break
+        case .accept:
+            paint.accent.withAlphaComponent(paint.dark ? 0.16 : 0.12).setFill(); shape.fill()
+            paint.accent.setStroke(); shape.lineWidth = 2; shape.stroke()
+        case .refuse:
+            paint.secondary.withAlphaComponent(0.7).setStroke()
+            shape.lineWidth = 1.5; shape.setLineDash([4, 3], count: 2, phase: 0); shape.stroke()
         }
     }
     private func gradient(_ top: NSColor, _ bottom: NSColor, in shape: NSBezierPath) {

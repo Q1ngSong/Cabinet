@@ -46,7 +46,7 @@ final class NativeMenuBarService: MenuBarService {
 
     private let backend: any MenuBarVisibilityBackend
     private let systemItems: IndependentSystemItems
-    private let scan: () async -> NativeMenuBarSnapshot
+    private let scan: (_ dragOwners: Set<MenuBarOwnerID>?) async -> NativeMenuBarSnapshot
     private let available: () -> Bool
     private let sessionState: () -> ScreenLock.State
     private let displayLayout: @MainActor () -> DisplayLayout?
@@ -95,7 +95,7 @@ final class NativeMenuBarService: MenuBarService {
          siri: (any SystemItemVisibilityBackend)? = nil,
          vpn: (any SystemItemVisibilityBackend)? = nil,
          timeMachine: (any SystemItemVisibilityBackend)? = nil,
-         scan: @escaping () async -> NativeMenuBarSnapshot = { await NativeMenuBarInventory.scan() },
+         scan: (() async -> NativeMenuBarSnapshot)? = nil,
          available: @escaping () -> Bool = { AXIsProcessTrusted() },
          sessionState: @escaping () -> ScreenLock.State = { ScreenLock.state() },
          displayLayout: @escaping @MainActor () -> DisplayLayout? = { DisplayLayout.current() },
@@ -108,7 +108,11 @@ final class NativeMenuBarService: MenuBarService {
         self.backend = backend ?? NativeMenuBarVisibility()
         self.badgeReveal = badgeReveal ?? BadgeRevealMonitor()
         systemItems = IndependentSystemItems(inputMenu: inputMenu, siri: siri, vpn: vpn, timeMachine: timeMachine)
-        self.scan = scan; self.available = available; self.sessionState = sessionState
+        self.scan = { owners in
+            if let scan { return await scan() }
+            return await NativeMenuBarInventory.scan(dragOwners: owners)
+        }
+        self.available = available; self.sessionState = sessionState
         self.observeWorkspace = observeWorkspace; self.save = save
         self.displayLayout = displayLayout
         self.now = now
@@ -193,17 +197,41 @@ final class NativeMenuBarService: MenuBarService {
         if !updating, lastScan == nil || now() - lastScan! >= .seconds(5) {
             _ = await update(configuration: rowConfiguration, row: currentRow, persist: false)
         }
-        return inventoryCache.items.map { item in
-            let systemHidden = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))
-                .map { hiddenSystemItems.contains($0.rawValue) } ?? false
-            let independent = IndependentSystemItems.identify(item)
-            return MenuBarItem(id: item.id, title: item.title, bundleID: item.bundleID, frame: item.frame,
-                        selectionKey: item.selectionKey, sourceFrame: item.sourceFrame,
-                        isVisible: !hidden.contains(item.bundleID) && !systemHidden
-                            && !(independent.map { systemItems.hidden.contains($0) } ?? false) && item.isVisible,
-                        canMove: item.canMove && (independent.map { systemItems.available.contains($0) } ?? true),
-                        systemIdentifier: item.systemIdentifier, ownerPID: item.ownerPID)
-        }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        return inventoryCache.items.map(displayItem).sorted {
+            $0.title.localizedStandardCompare($1.title) == .orderedAscending
+        }
+    }
+
+    /// Coordinates can change without changing the editor revision. Use only this press's readings,
+    /// never retained frames from hidden or unresponsive owners. This read does not apply a layout.
+    func itemsForDrag() async -> [MenuBarItem] {
+        await waitForPendingInventory()
+        guard !Task.isCancelled, started, isAvailable else { return [] }
+        let revision = epoch
+        let owners = Set(inventoryCache.items.filter(isAllowedOnBar).compactMap(\.inventoryOwner))
+        let snapshot = await scan(owners)
+        guard !Task.isCancelled, started, revision == epoch, isAvailable,
+              snapshot.failureReason == nil else { return [] }
+        return snapshot.items.map(displayItem)
+    }
+
+    private func displayItem(_ item: MenuBarItem) -> MenuBarItem {
+        let independent = IndependentSystemItems.identify(item)
+        return MenuBarItem(id: item.id, title: item.title, bundleID: item.bundleID, frame: item.frame,
+                           selectionKey: item.selectionKey, sourceFrame: item.sourceFrame,
+                           isVisible: isAllowedOnBar(item) && item.isVisible,
+                           canMove: item.canMove && (independent.map { systemItems.available.contains($0) } ?? true),
+                           systemIdentifier: item.systemIdentifier, ownerPID: item.ownerPID)
+    }
+
+    /// Whether Cabinet's current restriction, after badge reveals, leaves the item on the menu bar.
+    /// It says nothing about room on the bar; discovery reports no reliable on-screen state.
+    func isAllowedOnBar(_ item: MenuBarItem) -> Bool {
+        let systemHidden = item.systemIdentifier.flatMap(NativeMenuBarSystemItem.init(identifier:))
+            .map { hiddenSystemItems.contains($0.rawValue) } ?? false
+        let independent = IndependentSystemItems.identify(item)
+        return !hidden.contains(item.bundleID) && !systemHidden
+            && !(independent.map { systemItems.hidden.contains($0) } ?? false)
     }
 
     func configureRows(_ configuration: MenuBarRows, selecting row: Int?) async -> Bool {
@@ -219,7 +247,11 @@ final class NativeMenuBarService: MenuBarService {
         defer { if wasSuspended != suspended { feed.send(()) } }
         manuallySuspended = false
         systemItems.resume()
-        let target = configuration.visibleRow(atOrAfter: row ?? min(currentRow, configuration.rows.count - 1))
+        // A tray edit changes membership only. Keep a shortcut visit without unhiding the row.
+        let keepCurrent = row == nil && !wasSuspended && configuration.ids == baseline.ids
+            && configuration.visibility == baseline.visibility
+        let target = keepCurrent ? currentRow
+            : configuration.visibleRow(atOrAfter: row ?? min(currentRow, configuration.rows.count - 1))
         return await update(configuration: configuration, row: target, persist: true)
     }
 
@@ -334,7 +366,7 @@ final class NativeMenuBarService: MenuBarService {
 
     private func updateOnce(configuration: MenuBarRows, row: Int, persist: Bool) async -> Bool {
         let revision = epoch
-        let snapshot = await scan()
+        let snapshot = await scan(nil)
         guard started, revision == epoch, !Task.isCancelled, isAvailable else {
             if revision == epoch { pauseOrReleaseVisibility() }
             return false
