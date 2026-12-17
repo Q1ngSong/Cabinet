@@ -2,6 +2,8 @@
 
 [English](../CONTRIBUTING.md) · [项目介绍](README.zh-CN.md)
 
+参与讨论和开发时，请遵守[社区行为准则](CODE_OF_CONDUCT.zh-CN.md)。如果发现疑似安全漏洞，请按[安全政策](SECURITY.zh-CN.md)私下报告。
+
 第一次参与，可以从补充一条操作说明、修正一处翻译，或提供一组简短的复现步骤开始。不方便提交 PR 时，可以直接用中文或英文[提 Issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose)，无需 Fork。想增加新功能时，建议先在 [Issues](https://github.com/Q1ngSong/Cabinet/issues) 里说说你想让哪件事变得更方便。
 
 ## 一次只讨论一个主题
