@@ -1,0 +1,221 @@
+.preview {
+  width: min(1088px, 90% - 24px);
+  margin: clamp(36px, 5.2vh, 60px) auto 0;
+  animation: appear .72s .08s cubic-bezier(.2,.7,.3,1) backwards;
+}
+.display {
+  border-radius: 34px;
+  padding: 12px;
+  position: relative;
+  background: #070708;
+  box-shadow: inset 0 0 0 1px #bdb5b2a8, inset 0 0 0 3px #484647, inset 0 0 0 5px #191819, 0 38px 76px -28px #000b;
+}
+.display::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border-top: 2px solid #ffefe37d;
+  pointer-events: none;
+  z-index: 1;
+}
+.desktop {
+  position: relative;
+  height: 490px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #372f3a url("assets/images/alpenglow.jpg") 26% 50% / cover no-repeat;
+  color: white;
+  font-size: .875rem;
+  letter-spacing: 0;
+}
+.menubar, .finder, .menu-apps, .pinned, .tray-title, .tray-footer, .tray button {
+  display: flex;
+  align-items: center;
+}
+.menubar {
+  padding: 0 18px;
+  min-height: 34px;
+  background-color: #1e18274d;
+  gap: 13px;
+  font-weight: 520;
+  font-size: .845rem;
+  letter-spacing: .005em;
+  white-space: nowrap;
+}
+.finder { gap: 18px; }
+.finder span:first-of-type { font-weight: 680; }
+.finder svg { width: 17px; height: auto; }
+.menu-apps { margin-left: auto; gap: 14px; min-width: 0; }
+.menu-apps .app { display: flex; align-items: center; min-width: 0; animation: arrive .2s ease-out; }
+.menu-apps svg { width: 17px; max-width: 100%; height: 18px; stroke-width: 2; }
+.pinned { gap: 15px; }
+.pinned img, .tray-title img { filter: brightness(0) invert(1); }
+.tray-icon { min-width: 35px; min-height: 30px; border-radius: 7px; display: grid; place-items: center; background: #ffffff3b; }
+.pinned time { font-variant-numeric: tabular-nums; }
+.tray {
+  position: absolute;
+  top: 43px;
+  right: 6%;
+  width: min(360px, 100% - 32px);
+  padding: 0 10px;
+  border: 1px solid #ffffff4d;
+  border-radius: 24px;
+  color: #fff;
+  background: #232327ee;
+  box-shadow: 0 15px 46px #0005, 0 4px 10px #0002, inset 0 1px #ffffff1c;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tray {
+    background: linear-gradient(#19191dbd, #202227ca);
+    -webkit-backdrop-filter: blur(34px) saturate(135%);
+    backdrop-filter: blur(34px) saturate(135%);
+  }
+}
+.tray-title { min-height: 49px; padding: 0 2px 0 9px; gap: 8px; font-size: .96rem; font-weight: 640; }
+.tray-title button { justify-content: center; width: 33px; height: 33px; color: #ffffff75; }
+.tray-title .close-tray { margin-left: auto; margin-right: -6px; }
+.scene-choices {
+  display: grid;
+  gap: 3px;
+  max-height: 342px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  counter-reset: row;
+}
+.tray .row {
+  counter-increment: row;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  align-content: center;
+  gap: 6px 13px;
+  min-height: 66px;
+  width: 100%;
+  padding: 6px 12px 6px 0;
+  border-radius: 14px;
+  color: #eceaed;
+  text-align: left;
+  position: relative;
+  font-size: .84rem;
+  font-weight: 520;
+  line-height: 1.25;
+}
+.row::before {
+  content: counter(row);
+  grid-row: 1 / 3;
+  padding-block: 6px;
+  color: #dedce0;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  border-right: 1px solid #ffffff2e;
+}
+.tray .row:hover { background: #ffffff10; }
+.tray .row[aria-pressed="true"] {
+  color: white;
+  background: linear-gradient(145deg,#eff2ff34,#becbe61c);
+  box-shadow: inset 0 0 0 1px #e5eff879;
+}
+.row[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  background: #e9efff;
+  height: 27px;
+  width: 3px;
+  border-radius: 2px;
+  left: 0;
+}
+.row:focus-visible { outline-offset: -3px; }
+.apps { display: flex; gap: clamp(8px, 1vw, 13px); }
+.apps .app {
+  width: 22px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 24%;
+  background: linear-gradient(#ffffff29, #0001), var(--color);
+  box-shadow: inset 0 .65px 1px #fff8, 0 1px 2px #0003;
+  color: #fff;
+}
+.apps .app svg { width: 74%; height: 74%; stroke-width: 2; }
+.apps .terminal { --color: #101218; }
+.apps .terminal svg { width: 100%; stroke-width: 2.1; }
+.apps .calendar { --color: #fff; background: linear-gradient(#f55150 30%,#fff 30%); }
+.apps .calendar svg, .apps .notes svg { display: none; }
+.apps .calendar::after { content: "8"; color: #111; padding-top: 24%; font-size: 12px; }
+.apps .cloud, .apps .search { --color: #1b8afb; }
+.apps .cloud svg, .apps .chat svg, .apps .music svg, .apps .video svg { fill: currentColor; }
+.apps .clipboard { --color: #a25be4; }
+.apps .git { --color: #f66242; }
+.apps .notes { background: linear-gradient(#ffd44c 29%,#fff 29%, #ececec); }
+.apps .notes::after { content: ""; width: 76%; height: 1px; color: #0003; background-color: currentColor; box-shadow: 0 4px, 0 8px; }
+.apps .chat { --color: #10cf58; }
+.apps .mail { --color: #0580ed; }
+.apps .music, .apps .timer { --color: #fa2146; }
+.apps .camera { --color: #797381; }
+.apps .headphones { --color: #1eb46c; }
+.apps .images { --color: #4367ef; }
+.apps .pen, .apps .layers { --color: #6b45cc; }
+.apps .palette { background: conic-gradient(#f91,#ee3b54,#956cef,#4992ff,#0bbc82,#f91); }
+.apps .video { --color: #24cb56; }
+.apps .microphone { --color: #ee544e; }
+.apps .reading { --color: #ff8c00; }
+.tray-footer { justify-content: space-between; min-height: 44px; padding-inline: 8px; font-size: .78rem; color: #dad9df; }
+.tray-exit, [data-mode="cycling"] + .tray-footer .tray-hint { display: none; }
+[data-mode="cycling"] + .tray-footer .tray-exit { display: inline; }
+@keyframes arrive { from { opacity: .35; transform: translateY(-4px); } }
+@media (max-width: 1120px) {
+  .preview { width: var(--content); }
+  .finder { gap: 12px; }
+  .finder span:nth-last-child(-n+2) { display: none; }
+  .pinned, .menu-apps { gap: 10px; }
+  .tray { right: 4%; }
+}
+@media (max-width: 890px) {
+  .finder span:nth-last-child(-n+4) { display: none; }
+}
+@media (max-width: 760px) {
+  .preview { width: min(100% - 24px, 600px); margin-top: 36px; }
+  .display { border-radius: 24px; padding: 7px; box-shadow: inset 0 0 0 1px #bdb5b2a8, inset 0 0 0 2px #424244, 0 22px 70px #0007; }
+  .desktop { border-radius: 18px; height: 495px; background-position: 20% 0; }
+  .tray { right: 16px; }
+  .finder span:not(:first-of-type), .pinned time span { display: none; }
+  .menubar { gap: 8px; padding-inline: 12px; font-size: .8rem; }
+  .apps { gap: 9px; }
+}
+@media (max-width: 560px) {
+  .menubar { justify-content: end; }
+  .finder { display: none; }
+  .desktop {
+    height: 510px;
+    background-image: linear-gradient(transparent 28%, #231e2a 64%), url("assets/images/alpenglow.jpg");
+    background-size: 100% 100%, auto 66%;
+    background-position: center, 15% top; }
+  .tray { top: 127px; left: 0; right: 0; margin: auto; width: min(350px, 100% - 20px); padding: 0 7px; }
+  .tray-title { min-height: 43px; }
+  .tray-title button { min-width: 36px; min-height: 36px; }
+  .scene-choices { max-height: 282px; }
+  .tray .row { min-height: 54px; gap: 3px 10px; grid-template-columns: 32px 1fr; padding-block: 4px; }
+  .apps .app { width: 20px; }
+  .apps { gap: 8px; }
+  .menu-apps { gap: 8px; }
+  .menu-apps svg { width: 15px; }
+  .pinned { gap: 10px; }
+}
+@media (max-width: 405px) {
+  .menubar { padding-inline: 8px; }
+  .pinned, .menu-apps { gap: 6px; }
+  .apps { gap: clamp(3px, 2vw, 7px); }
+  .apps .app { width: 5.1vw; }
+}
+@media (max-width: 360px) {
+  .pinned svg:first-of-type { display: none; }
+  .tray { width: calc(100% - 10px); }
+  .tray .row { grid-template-columns: 26px 1fr; gap: 3px 6px; }
+}
+@media (max-height: 680px) {
+  .preview { margin-top: 24px; }
+}

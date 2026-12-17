@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Cabinet is an open-source menu bar manager for macOS. Keep everyday icons in sight, group the rest in drawers and switch with a click or a shortcut." />
-    <meta name="theme-color" content="#f7f8fb" />
+    <meta name="description" content="Cabinet is an open-source menu bar manager for macOS. Group icons by activity and switch between sets with a click or a keyboard shortcut." />
+    <meta name="theme-color" content="#0b0b0d" />
     <title>Cabinet · An open-source menu bar manager for macOS 27</title>
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="preview.css" />
     <link rel="stylesheet" href="comparison.css" />
     <link rel="canonical" href="https://q1ngsong.github.io/Cabinet/" />
     <link rel="alternate" hreflang="en" href="https://q1ngsong.github.io/Cabinet/" />
@@ -16,7 +17,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://q1ngsong.github.io/Cabinet/" />
     <meta property="og:title" content="Cabinet · An open-source menu bar manager for macOS 27" />
-    <meta property="og:description" content="A nightstand for your Mac’s menu bar. Keep your favorites on top, mix and match icons in drawers for work, music or games, and switch with a click." />
+    <meta property="og:description" content="Keep your mic within reach during a call. When you hang up, switch to your music controls with a click." />
     <meta property="og:image" content="https://q1ngsong.github.io/Cabinet/assets/images/cabinet-demo-en.png" />
     <meta property="og:image:alt" content="Cabinet showing the Work row alongside the icons that stay in the menu bar" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -40,107 +41,189 @@
       }
     </script>
     <script src="star.js" defer></script>
-    <script src="language.js" defer></script>
+    <script src="site.js" defer></script>
     <script src="comparison.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="#top" aria-label="Cabinet home"><img src="icon.svg" width="28" height="28" alt="" />Cabinet</a>
-      <nav aria-label="Main navigation">
-        <a class="github-link" href="https://github.com/Q1ngSong/Cabinet" aria-label="Cabinet on GitHub" title="Cabinet on GitHub"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.16a10.75 10.75 0 0 1 5.62 0c2.15-1.46 3.09-1.16 3.09-1.16.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z" /></svg><span>GitHub</span></a>
-        <a class="language-switch" href="zh.html" lang="zh-Hans" hreflang="zh-Hans" aria-label="切换到中文" title="切换到中文"><img src="assets/images/translation.png" width="28" height="28" alt="" /></a>
-      </nav>
-    </header>
-    <main id="main">
-      <section class="hero" id="top" aria-labelledby="hero-title">
-        <div class="hero-copy" id="cabinet">
-          <h1 id="hero-title"><img class="hero-banner" src="assets/images/banner.png" width="2048" height="768" alt="Cabinet" /></h1>
-          <p class="hero-promise">A nightstand for your menu bar.</p>
-          <p class="hero-description">Your favorites on top. The rest in drawers.<br>One for work, one for music, one for games.</p>
-          <p class="hero-description">When the day winds down, one click<br>puts your work icons out of sight<br>and your music controls within reach.</p>
-        </div>
-      </section>
-      <div class="product-section section-width">
-        <section class="demo-wrap" id="demo" aria-labelledby="demo-title">
-          <h2 id="demo-title">See it in action</h2>
-          <div class="media-stage">
-            <video id="demo-video" src="assets/videos/menu-bar-demo.mp4" poster="assets/images/cabinet-demo-en.png" controls playsinline preload="metadata" aria-labelledby="demo-title">Your browser cannot play this video. <a href="assets/videos/menu-bar-demo.mp4">Download the demo</a>.</video>
-          </div>
-        </section>
-        <div class="download-column">
-          <section class="download-section" id="download" aria-labelledby="download-title">
-            <div class="download-heading">
-              <h2 id="download-title">Take Cabinet home</h2>
-              <p class="download-meta">macOS 27 · Apple Silicon</p>
-            </div>
-            <div class="download-actions">
-              <a class="button primary" id="download-link" href="https://github.com/Q1ngSong/Cabinet/releases/download/v1.2.0/Cabinet_1.2.0_arm64.dmg"><span class="download-icon-tile"><img class="download-icon" src="icon.svg" width="20" height="20" alt="" /></span><span>Download 1.2.0</span></a>
-              <a class="other-releases" href="https://github.com/Q1ngSong/Cabinet/releases">Other releases</a>
-            </div>
-          </section>
-          <section class="star-section" aria-labelledby="star-title">
-            <h2 id="star-title">Enjoying Cabinet?</h2>
-            <p>If it earns a place in your day, a star on GitHub is always welcome.</p>
-            <div class="star-action">
-              <a class="star-link" href="https://github.com/Q1ngSong/Cabinet" target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.07 6.3L12 17.4l-5.62 2.95 1.07-6.3L2.9 9.6l6.3-.9Z" /></svg>
-                <span>Star on GitHub</span>
-              </a>
-              <span class="star-burst" aria-hidden="true"></span>
-            </div>
-          </section>
+      <div class="section-width header-inner">
+        <a class="brand" href="#top" aria-label="Cabinet home"><img src="icon.svg" width="34" height="34" alt="" />Cabinet</a>
+        <nav id="navigation" aria-label="Main navigation">
+          <a href="#top">Overview</a>
+          <a href="#demo">Demo</a>
+          <a href="#comparison">Compare</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="header-actions">
+          <a class="github-link" href="https://github.com/Q1ngSong/Cabinet" aria-label="Cabinet on GitHub" title="Cabinet on GitHub"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.16a10.75 10.75 0 0 1 5.62 0c2.15-1.46 3.09-1.16 3.09-1.16.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z" /></svg><span>GitHub</span></a>
+          <a class="language-switch" href="zh.html" lang="zh-Hans" hreflang="zh-Hans" aria-label="切换到中文" title="切换到中文"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>中文</a>
+          <button type="button" class="menu-toggle" aria-label="Menu" aria-controls="navigation" aria-expanded="false" hidden><span></span><span></span></button>
         </div>
       </div>
-      <section class="comparison-section section-width" id="compare" aria-labelledby="comparison-title">
-        <div class="comparison-intro">
-          <h2 id="comparison-title">From coding to a call</h2>
-          <p>Try switching from Work to Meetings. Terminal gives way to the microphone, and Calendar stays in view because it’s in both drawers.</p>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy" id="cabinet">
+          <img class="app-mark" src="assets/images/cabinet-mark.svg" width="100" height="100" alt="" />
+          <h1 id="hero-title">Cabinet</h1>
+          <p class="hero-promise">Match your menu bar to the moment.</p>
+          <div class="hero-actions" id="download">
+            <a id="download-link" href="https://github.com/Q1ngSong/Cabinet/releases/download/v1.2.0/Cabinet_1.2.0_arm64.dmg">
+              <span class="button primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.1 12.6c0 3.1 2.7 4.1 2.8 4.2 0 .1-.4 1.5-1.4 3-1 1.3-1.9 2.7-3.4 2.7-1.5 0-1.9-.9-3.6-.9-1.6 0-2.1.9-3.5.9-1.5.1-2.6-1.5-3.5-2.8-1.9-2.8-3.4-7.9-1.4-11.3A5.5 5.5 0 0 1 7.8 5.6c1.5 0 2.9 1 3.7 1 .9 0 2.6-1.3 4.4-1.1 1 .1 3 .4 4.3 2.4-.1 0-3.1 1.7-3.1 4.7ZM14.6 3.9a4.9 4.9 0 0 0 1.2-3.8 5.4 5.4 0 0 0-3.5 1.8A4.6 4.6 0 0 0 11 5.5c1.3.1 2.6-.6 3.6-1.6Z"/></svg><span>Download 1.2.0</span></span>
+            </a>
+            <a class="button watch" href="#demo"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 4.8a1.5 1.5 0 0 1 2.3-1.3l12 7.2a1.5 1.5 0 0 1 0 2.6l-12 7.2A1.5 1.5 0 0 1 6 19.2Z"/></svg>Watch demo</a>
+          </div>
+          <p class="requirements">macOS 27 <span>·</span> Apple Silicon <span>·</span> <a href="#install">Installation guide</a></p>
         </div>
-        <div class="row-preview">
-          <div class="scene-picker">
-            <p id="scene-picker-label">Pick a scene to see which icons change.</p>
-            <div class="scene-controls">
-              <div class="scene-choices">
-                <div class="scene-tabs" role="tablist" aria-labelledby="scene-picker-label"><div class="scene-choice" role="presentation" data-scene="work" data-name="Work"><button id="scene-work" type="button" role="tab" aria-controls="scene-panel" aria-selected="true" tabindex="0" data-scene="work" data-status="Work selected. Pinned icons stay visible." disabled>Work</button><button class="scene-remove" type="button" aria-label="Remove “Work”" title="Remove “Work”" tabindex="0" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="social" data-name="Social"><button id="scene-social" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="social" data-status="Social selected. Pinned icons stay visible." disabled>Social</button><button class="scene-remove" type="button" aria-label="Remove “Social”" title="Remove “Social”" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="create" data-name="Creative"><button id="scene-create" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="create" data-status="Creative selected. Pinned icons stay visible." disabled>Creative</button><button class="scene-remove" type="button" aria-label="Remove “Creative”" title="Remove “Creative”" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="meeting" data-name="Meetings"><button id="scene-meeting" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="meeting" data-status="Meetings selected. Pinned icons stay visible." disabled>Meetings</button><button class="scene-remove" type="button" aria-label="Remove “Meetings”" title="Remove “Meetings”" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="focus" data-name="Focus"><button id="scene-focus" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="focus" data-status="Focus selected. Pinned icons stay visible." disabled>Focus</button><button class="scene-remove" type="button" aria-label="Remove “Focus”" title="Remove “Focus”" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
-                <template id="scene-template">
-                  <div class="scene-choice scene-draft">
-                    <a class="scene-draft-link" href="#download" title="This is a preview. Open Cabinet to add your own icons." aria-describedby="scene-draft-hint"></a>
-                    <button class="scene-remove" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-                  </div>
-                </template>
+        <section class="preview" id="compare" aria-label="Interactive menu bar preview">
+          <div class="display">
+            <div class="desktop">
+              <div class="menubar" id="scene-panel">
+                <div class="finder" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.1 12.6c0 3.1 2.7 4.1 2.8 4.2 0 .1-.4 1.5-1.4 3-1 1.3-1.9 2.7-3.4 2.7-1.5 0-1.9-.9-3.6-.9-1.6 0-2.1.9-3.5.9-1.5.1-2.6-1.5-3.5-2.8-1.9-2.8-3.4-7.9-1.4-11.3A5.5 5.5 0 0 1 7.8 5.6c1.5 0 2.9 1 3.7 1 .9 0 2.6-1.3 4.4-1.1 1 .1 3 .4 4.3 2.4-.1 0-3.1 1.7-3.1 4.7ZM14.6 3.9a4.9 4.9 0 0 0 1.2-3.8 5.4 5.4 0 0 0-3.5 1.8A4.6 4.6 0 0 0 11 5.5c1.3.1 2.6-.6 3.6-1.6Z"/></svg><span>Finder</span><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></div>
+                <div class="menu-apps" aria-hidden="true"></div>
+                <div class="pinned">
+                  <span class="tray-icon"><img src="icon.svg" width="22" height="22" alt="" /></span>
+                  <svg viewBox="0 0 28 14" width="26" height="14" fill="currentColor" aria-hidden="true"><rect x=".65" y=".65" width="23" height="12.7" rx="3.7" fill="none" stroke="currentColor" stroke-opacity=".68" stroke-width="1.3"/><rect x="2.5" y="2.5" width="17" height="9" rx="2"/><path d="M25 4.5q4 2.5 0 5Z" opacity=".75"/></svg><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M1 8.6a16 16 0 0 1 22 0l-2.5 2.6a12.5 12.5 0 0 0-17 0zm4 4a10.2 10.2 0 0 1 14 0l-2.5 2.6a6.8 6.8 0 0 0-9 0zm4 4.1a4.6 4.6 0 0 1 6 0L12 20Z"/></svg><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6 2.8h12a4.2 4.2 0 1 1 0 8.4H6a4.2 4.2 0 1 1 0-8.4m.4 1.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 1 0 0-5.4M6 13h12a4.2 4.2 0 1 1 0 8.4H6A4.2 4.2 0 1 1 6 13m11.6 1.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 1 0 0-5.4"/></svg>
+                  <time datetime="09:41"><span>Tue Dec 8</span> 9:41</time>
+                </div>
               </div>
-              <button class="scene-add" type="button" aria-controls="scene-form" aria-expanded="false" disabled>+ Add your scene</button>
+              <div class="tray" id="tray" role="group" aria-label="Cabinet preview" aria-describedby="scene-picker-label">
+                <div class="tray-title">
+                  <img src="icon.svg" width="20" height="20" alt="" /> Cabinet
+                  <button type="button" class="close-tray" aria-label="Close tray" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v9m5-6a9 9 0 1 1-10 0"/></svg></button>
+                  <button type="button" class="edit-tray" aria-label="Settings" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.4 4 .6-2h4l.6 2 2.3 1.4 2-.45 2 3.5-1.4 1.6V14l1.4 1.6-2 3.5-2-.5-2.3 1.4-.6 2h-4l-.6-2-2.3-1.4-2 .5-2-3.5L4.5 14v-4L3.1 8.45l2-3.5 2 .45z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+                </div>
+                <div class="scene-choices">
+                  <button id="scene-work" type="button" class="row" aria-controls="scene-panel" aria-pressed="true" data-status="Work selected. Pinned icons stay visible." disabled>
+                    <span class="row-name">Work</span>
+                    <span class="apps">
+                      <span class="app terminal" role="img" aria-label="Terminal" title="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m6 0h4"/></svg></span>
+                      <span class="app calendar" role="img" aria-label="Calendar" title="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span>
+                      <span class="app cloud" role="img" aria-label="Cloud sync" title="Cloud sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a5 5 0 0 0 1-9.9A6 6 0 0 0 6.3 8 5.5 5.5 0 0 0 7 19Z"/></svg></span>
+                      <span class="app clipboard" role="img" aria-label="Clipboard" title="Clipboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="3"/><rect x="8" y="3" width="8" height="4" rx="2"/><path d="M9 12h6m-6 4h4"/></svg></span>
+                      <span class="app search" role="img" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
+                      <span class="app git" role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span>
+                      <span class="app notes" role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-social" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="Social selected. Pinned icons stay visible." disabled>
+                    <span class="row-name">Social</span>
+                    <span class="apps">
+                      <span class="app chat" role="img" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span>
+                      <span class="app mail" role="img" aria-label="Mail" title="Mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
+                      <span class="app music" role="img" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span>
+                      <span class="app camera" role="img" aria-label="Camera" title="Camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6 10 3h4l2 3h3a2 2 0 0 1 2 2v11H3V8a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="12" r="4"/></svg></span>
+                      <span class="app headphones" role="img" aria-label="Headphones" title="Headphones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-create" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="Creative selected. Pinned icons stay visible." disabled>
+                    <span class="row-name">Creative</span>
+                    <span class="apps">
+                      <span class="app images" role="img" aria-label="Images" title="Images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg></span>
+                      <span class="app pen" role="img" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12-5 1 1-5Zm9-9 4 4"/></svg></span>
+                      <span class="app palette" role="img" aria-label="Palette" title="Palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.3h2A3 3 0 0 0 21 11a9 9 0 0 0-9-8Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7.5" r=".7"/></svg></span>
+                      <span class="app video" role="img" aria-label="Video" title="Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span>
+                      <span class="app music" role="img" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span>
+                      <span class="app layers" role="img" aria-label="Layers" title="Layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></span>
+                      <span class="app git" role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span>
+                      <span class="app notes" role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-meeting" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="Meetings selected. Pinned icons stay visible." disabled>
+                    <span class="row-name">Meetings</span>
+                    <span class="apps">
+                      <span class="app calendar" role="img" aria-label="Calendar" title="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span>
+                      <span class="app microphone" role="img" aria-label="Microphone" title="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg></span>
+                      <span class="app video" role="img" aria-label="Video" title="Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span>
+                      <span class="app notes" role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                      <span class="app chat" role="img" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span>
+                      <span class="app mail" role="img" aria-label="Mail" title="Mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-focus" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="Focus selected. Pinned icons stay visible." disabled>
+                    <span class="row-name">Focus</span>
+                    <span class="apps">
+                      <span class="app reading" role="img" aria-label="Reading" title="Reading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5C9 3 6 3 3 4v16c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v16"/></svg></span>
+                      <span class="app timer" role="img" aria-label="Timer" title="Timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m6 2 2-2m-8 4v5"/></svg></span>
+                      <span class="app music" role="img" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span>
+                      <span class="app notes" role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                    </span>
+                  </button>
+                </div>
+                <div class="tray-footer" aria-hidden="true">
+                  <span class="tray-hint">Pick a row</span>
+                  <span class="tray-exit">Esc to exit</span>
+                  <span>1–5 · ↑ ↓ · Tab · ⇧ Tab</span>
+                </div>
+              </div>
             </div>
-            <span class="visually-hidden" id="scene-draft-hint">Preview only. Set up this scene in Cabinet.</span>
-            <form class="scene-form" id="scene-form" data-remove="Remove “{scene}”" hidden>
-              <label class="visually-hidden" for="scene-name">Scene name</label>
-              <input id="scene-name" name="scene" maxlength="32" placeholder="For example: Streaming" autocomplete="off" required />
-              <button type="submit">Add</button>
-              <button type="button">Cancel</button>
-            </form>
           </div>
-          <div class="scene-display" id="scene-panel" role="tabpanel" aria-labelledby="scene-work">
-            <div class="scene-menubar">
-              <div class="scene-items" data-scene="work"><span role="img" aria-label="Terminal" title="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m6 0h4"/></svg></span><span role="img" aria-label="Calendar" title="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span><span role="img" aria-label="Cloud sync" title="Cloud sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a5 5 0 0 0 1-9.9A6 6 0 0 0 6.3 8 5.5 5.5 0 0 0 7 19Z"/></svg></span><span role="img" aria-label="Clipboard" title="Clipboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="3"/><rect x="8" y="3" width="8" height="4" rx="2"/><path d="M9 12h6m-6 4h4"/></svg></span><span role="img" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><span role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span><span role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></div><div class="scene-items" data-scene="social" hidden><span role="img" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span><span role="img" aria-label="Mail" title="Mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span role="img" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><span role="img" aria-label="Camera" title="Camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6 10 3h4l2 3h3a2 2 0 0 1 2 2v11H3V8a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="12" r="4"/></svg></span><span role="img" aria-label="Headphones" title="Headphones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg></span></div><div class="scene-items" data-scene="create" hidden><span role="img" aria-label="Images" title="Images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg></span><span role="img" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12-5 1 1-5Zm9-9 4 4"/></svg></span><span role="img" aria-label="Palette" title="Palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.3h2A3 3 0 0 0 21 11a9 9 0 0 0-9-8Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7.5" r=".7"/></svg></span><span role="img" aria-label="Video" title="Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span><span role="img" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><span role="img" aria-label="Layers" title="Layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></span><span role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span><span role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></div><div class="scene-items" data-scene="meeting" hidden><span role="img" aria-label="Calendar" title="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span><span role="img" aria-label="Microphone" title="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg></span><span role="img" aria-label="Video" title="Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span><span role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span role="img" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span><span role="img" aria-label="Mail" title="Mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span></div><div class="scene-items" data-scene="focus" hidden><span role="img" aria-label="Reading" title="Reading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5C9 3 6 3 3 4v16c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v16"/></svg></span><span role="img" aria-label="Timer" title="Timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m6 2 2-2m-8 4v5"/></svg></span><span role="img" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><span role="img" aria-label="Notes" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></div>
-              <p class="scene-empty" hidden>An empty drawer for your new scene.</p>
-              <div class="scene-pinned" aria-label="In this demo, Cabinet, Wi-Fi, Control Center and the clock stay visible in every scene."><img class="scene-cabinet" src="icon.svg" width="22" height="22" alt="Cabinet" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="20" r=".7" fill="currentColor"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="3.5"/><rect x="3" y="14" width="18" height="7" rx="3.5"/><circle cx="7" cy="6.5" r="1" fill="currentColor"/><circle cx="17" cy="17.5" r="1" fill="currentColor"/></svg><time datetime="09:41">09:41</time></div>
+          <p class="visually-hidden" id="scene-picker-label">Click a row or press Enter to start cycling. Tab moves forward, Shift + Tab moves back. Press Esc to exit.</p>
+          <span class="scene-status visually-hidden" role="status" aria-live="polite"></span>
+        </section>
+      </section>
+      <section class="community" id="community" aria-label="Listings and community feedback">
+        <div class="community-window">
+          <div class="community-track">
+            <div class="community-list">
+              <a href="https://github.com/serhii-londar/open-source-mac-os-apps#menubar" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20C4 18.5 2 14 3.2 9.5M15 20c5-1.5 7-6 5.8-10.5"/><path d="m12 3 2 4 4.4.6-3.2 3.1.8 4.4-4-2.1-4 2.1.8-4.4-3.2-3.1L10 7Z"/></svg>
+                <span>Listed in</span><strong>Awesome macOS Open Source Applications</strong>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/issues/1#issuecomment-7685596195" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11c0 4.6-4 8-9 8-1.4 0-2.6-.2-3.7-.6L3 20l1.6-4.4A7.2 7.2 0 0 1 3 11c0-4.4 4-8 9-8s9 3.6 9 8Z"/><path d="M8.5 11.5q3.5 4 7 0"/></svg>
+                <strong>“Thanks, that helped.”</strong><span>@EunhaTaker · translated</span>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/issues/1" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.8L16 9.5"/></svg>
+                <span>Issue #1 closed</span><strong>Notification Center beta patch</strong>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.6" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18c0-4.2-3.5-4.2-3.5-9a6.5 6.5 0 0 1 13 0c0 4.8-3.5 4.8-3.5 9ZM10 21h4"/></svg>
+                <span>By request</span><strong>A shortcut for each row</strong>
+              </a>
+              <a href="https://gh-trending.bintini.com/repo/Q1ngSong/Cabinet" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 17 6-6 4 3.5L21 5.4m-7 0h7v7"/></svg>
+                <span>Star history</span><strong>GH Trending Explorer</strong>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/releases/tag/v1.1.1" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l.8 3.6L19 8.5l3 3.5-3 3.5-3.2 1.9L15 21H9l-.8-3.6L5 15.5 2 12l3-3.5 3.2-1.9Z"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>Fixed</span><strong>Previous Row shortcut lost on restart</strong>
+              </a>
             </div>
-            <p class="scene-caption">In this demo, Cabinet, Wi-Fi, Control Center and the clock stay visible in every scene.</p>
           </div>
-          <span class="scene-status visually-hidden" role="status" aria-live="polite" data-draft="“{scene}” is a demo scene. Create it in Cabinet to add your icons." data-deleted="“{scene}” removed from the demo."></span>
         </div>
-        <dialog class="scene-dialog" aria-labelledby="scene-delete-title" aria-describedby="scene-delete-description" data-title="Remove “{scene}”?" data-keep-one="The demo keeps at least one example scene.">
-          <div class="scene-dialog-icon"><img src="icon.svg" width="42" height="42" alt="Cabinet" /></div>
-          <h3 id="scene-delete-title"></h3>
-          <p id="scene-delete-description">This changes the demo only. Reloading restores the preset scenes and clears any scenes you added.</p>
-          <form method="dialog" class="scene-dialog-actions">
-            <button value="cancel" autofocus>Cancel</button>
-            <button class="scene-delete-confirm" value="delete">Remove scene</button>
-          </form>
-        </dialog>
-        <div class="comparison-toolbar" id="comparison">
-          <p>Different tools, different habits. You'll find the versions and sources below the table.</p>
+        <button type="button" class="community-toggle" aria-label="Pause scrolling" data-pause="Pause scrolling" data-play="Resume scrolling" hidden>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path class="pause" d="M6.5 5h4v14h-4zM14 5h4v14h-4z"/>
+            <path class="play" d="M7 4.6a.7.7 0 0 1 1.1-.6l12 7.4a.7.7 0 0 1 0 1.2L8.1 20a.7.7 0 0 1-1.1-.6z"/>
+          </svg>
+        </button>
+      </section>
+      <section class="section-width demo-section" id="demo" aria-labelledby="demo-title">
+        <div class="demo-copy">
+          <h2 id="demo-title">A nightstand<br>for your menu bar.</h2>
+          <div id="demo-description">
+            <p>Your favorites on top. The rest in drawers.<br>One for work, one for music, one for games.</p>
+            <p>When the day winds down, one click<br>puts your work icons out of sight<br>and your music controls within reach.</p>
+          </div>
+          <dl class="shortcuts">
+            <div><dt>Open the tray</dt><dd><kbd>⌥</kbd> <kbd>M</kbd></dd></div>
+            <div><dt>Previous or next row</dt><dd><kbd>⌥</kbd> <kbd>←</kbd> <span>/</span> <kbd>⌥</kbd> <kbd>→</kbd></dd></div>
+            <div><dt>Jump to a row</dt><dd><kbd>⌥</kbd> <kbd>1</kbd> – <kbd>9</kbd></dd></div>
+          </dl>
+        </div>
+        <div class="media-stage">
+          <video id="demo-video" src="assets/videos/menu-bar-demo.mp4" poster="assets/images/cabinet-demo-en.png" width="930" height="720" controls playsinline preload="metadata" aria-labelledby="demo-title" aria-describedby="demo-description">
+            <track kind="captions" src="assets/captions/demo-en.vtt" srclang="en" label="English" />
+            Your browser cannot play this video. <a href="assets/videos/menu-bar-demo.mp4">Download the demo</a>.
+          </video>
+        </div>
+      </section>
+      <section class="comparison-section section-width" id="comparison" aria-labelledby="comparison-title">
+        <div class="comparison-toolbar">
+          <h2 id="comparison-title">Compare menu bar apps</h2>
           <label class="comparison-filter">Compare Cabinet with<select aria-controls="comparison-table"><option value="ice">Ice</option><option value="hiddenbar">Hidden Bar</option><option value="thaw">Thaw</option></select></label>
         </div>
         <div class="comparison-scroll" role="region" aria-label="Menu bar manager comparison table" tabindex="0">
@@ -149,11 +232,11 @@
             <thead><tr><th scope="col">What matters to you</th><th scope="col" data-product="cabinet"><a class="comparison-product" href="https://github.com/Q1ngSong/Cabinet"><img src="icon.svg" width="23" height="23" alt="" />Cabinet</a><span class="comparison-version">1.2.0</span></th><th scope="col" data-product="ice"><span class="comparison-product">Ice</span><span class="comparison-version">0.11.12</span></th><th scope="col" data-product="hiddenbar"><span class="comparison-product">Hidden Bar</span><span class="comparison-version">1.13.4</span></th><th scope="col" data-product="thaw"><span class="comparison-product">Thaw</span><span class="comparison-version">2.1.0</span></th></tr></thead>
             <tbody>
               <tr><th scope="row">Organization</th><td data-product="cabinet"><span class="comparison-value">A row for each scene</span><span class="comparison-detail">Name your rows and put the same icon in several of them.</span></td><td data-product="ice"><span class="comparison-value">Three visibility sections</span><span class="comparison-detail">Visible / hidden / always hidden</span></td><td data-product="hiddenbar"><span class="comparison-value">Three visibility sections</span><span class="comparison-detail">Pin apps to a section</span></td><td data-product="thaw"><span class="comparison-value">Three visibility sections</span><span class="comparison-detail">Visible / hidden / always hidden; Groups and multiple Profiles</span></td></tr>
-<tr><th scope="row">Scene switching</th><td data-product="cabinet"><span class="comparison-value">Switch by row number</span><span class="comparison-detail">Use ⌥1–9 to pick a row or ⌥← / ⌥→ to cycle. Click the menu bar icon for the next row. You can change the shortcuts.</span></td><td data-product="ice"><span class="comparison-value">Reveal or hide a section</span><span class="comparison-detail">Click, hover or use a shortcut</span></td><td data-product="hiddenbar"><span class="comparison-value">Reveal or hide a section</span><span class="comparison-detail">Click, hover or use a shortcut</span></td><td data-product="thaw"><span class="comparison-value">Switch a layout profile</span><span class="comparison-detail">Can switch with your display, Space, or Focus</span></td></tr>
-<tr><th scope="row">Access &amp; search</th><td data-product="cabinet"><span class="comparison-value">Menu bar tray</span><span class="comparison-detail">The default shortcut, ⌥M, opens the tray so you can see all your rows.</span></td><td data-product="ice"><span class="comparison-value">Ice Bar + search</span><span class="comparison-detail">Separate bar and search panel</span></td><td data-product="hiddenbar"><span class="comparison-value">Hidden-icon search</span><span class="comparison-detail">GitHub / Homebrew build on macOS 27</span></td><td data-product="thaw"><span class="comparison-value">Thaw Bar + name search</span><span class="comparison-detail">Browse icons in the bar, or search by name</span></td></tr>
-<tr><th scope="row">Screen Recording access</th><td data-product="cabinet"><span class="comparison-value">Not required</span><span class="comparison-detail">Requires Accessibility access</span></td><td data-product="ice"><span class="comparison-value">Optional</span><span class="comparison-detail">Limited mode without this access</span></td><td data-product="hiddenbar"><span class="comparison-value">Not required</span><span class="comparison-detail">Search does not read the screen</span></td><td data-product="thaw"><span class="comparison-value">Optional</span><span class="comparison-detail">App icons can replace live previews</span></td></tr>
-<tr><th scope="row">Effect on menu bar appearance</th><td data-product="cabinet"><span class="comparison-value">Native macOS menu bar</span><span class="comparison-detail">The menu bar keeps its usual look. Cabinet has light and dark themes.</span></td><td data-product="ice"><span class="comparison-value">Optional menu bar styling</span><span class="comparison-detail">Colors, shapes, and borders; a separate Ice Bar is optional</span></td><td data-product="hiddenbar"><span class="comparison-value">Reveal in the system menu bar</span><span class="comparison-detail">An arrow shows or hides icons; choose its button style</span></td><td data-product="thaw"><span class="comparison-value">Optional menu bar styling</span><span class="comparison-detail">Colors, shapes, and borders; a separate Thaw Bar is optional</span></td></tr>
-<tr><th scope="row">macOS support</th><td data-product="cabinet"><span class="comparison-value">macOS 27</span><span class="comparison-detail">Apple Silicon only</span></td><td data-product="ice"><span class="comparison-value">macOS 14 or later</span><span class="comparison-detail">Compatibility with macOS 27 not verified</span></td><td data-product="hiddenbar"><span class="comparison-value">macOS 13 or later</span><span class="comparison-detail">GitHub / Homebrew build for macOS 27</span></td><td data-product="thaw"><span class="comparison-value">macOS 26</span><span class="comparison-detail">3.0 preview available for 27</span></td></tr>
+              <tr><th scope="row">Scene switching</th><td data-product="cabinet"><span class="comparison-value">Switch by row number</span><span class="comparison-detail">Use ⌥1–9 to pick a row or ⌥← / ⌥→ to cycle. Click the menu bar icon for the next row. You can change the shortcuts.</span></td><td data-product="ice"><span class="comparison-value">Reveal or hide a section</span><span class="comparison-detail">Click, hover or use a shortcut</span></td><td data-product="hiddenbar"><span class="comparison-value">Reveal or hide a section</span><span class="comparison-detail">Click, hover or use a shortcut</span></td><td data-product="thaw"><span class="comparison-value">Switch a layout profile</span><span class="comparison-detail">Can switch with your display, Space, or Focus</span></td></tr>
+              <tr><th scope="row">Access &amp; search</th><td data-product="cabinet"><span class="comparison-value">Menu bar tray</span><span class="comparison-detail">The default shortcut, ⌥M, opens the tray so you can see all your rows.</span></td><td data-product="ice"><span class="comparison-value">Ice Bar + search</span><span class="comparison-detail">Separate bar and search panel</span></td><td data-product="hiddenbar"><span class="comparison-value">Hidden-icon search</span><span class="comparison-detail">GitHub / Homebrew build on macOS 27</span></td><td data-product="thaw"><span class="comparison-value">Thaw Bar + name search</span><span class="comparison-detail">Browse icons in the bar, or search by name</span></td></tr>
+              <tr><th scope="row">Screen Recording access</th><td data-product="cabinet"><span class="comparison-value">Not required</span><span class="comparison-detail">Requires Accessibility access</span></td><td data-product="ice"><span class="comparison-value">Optional</span><span class="comparison-detail">Limited mode without this access</span></td><td data-product="hiddenbar"><span class="comparison-value">Not required</span><span class="comparison-detail">Search does not read the screen</span></td><td data-product="thaw"><span class="comparison-value">Optional</span><span class="comparison-detail">App icons can replace live previews</span></td></tr>
+              <tr><th scope="row">Effect on menu bar appearance</th><td data-product="cabinet"><span class="comparison-value">Native macOS menu bar</span><span class="comparison-detail">The menu bar keeps its usual look. Cabinet has light and dark themes.</span></td><td data-product="ice"><span class="comparison-value">Optional menu bar styling</span><span class="comparison-detail">Colors, shapes, and borders; a separate Ice Bar is optional</span></td><td data-product="hiddenbar"><span class="comparison-value">Reveal in the system menu bar</span><span class="comparison-detail">An arrow shows or hides icons; choose its button style</span></td><td data-product="thaw"><span class="comparison-value">Optional menu bar styling</span><span class="comparison-detail">Colors, shapes, and borders; a separate Thaw Bar is optional</span></td></tr>
+              <tr><th scope="row">macOS support</th><td data-product="cabinet"><span class="comparison-value">macOS 27</span><span class="comparison-detail">Apple Silicon only</span></td><td data-product="ice"><span class="comparison-value">macOS 14 or later</span><span class="comparison-detail">Compatibility with macOS 27 not verified</span></td><td data-product="hiddenbar"><span class="comparison-value">macOS 13 or later</span><span class="comparison-detail">GitHub / Homebrew build for macOS 27</span></td><td data-product="thaw"><span class="comparison-value">macOS 26</span><span class="comparison-detail">3.0 preview available for 27</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -164,36 +247,35 @@
           <ul><li><a href="https://github.com/Q1ngSong/Cabinet/releases/tag/v1.2.0">Cabinet 1.2.0</a> · <a href="https://github.com/Q1ngSong/Cabinet/blob/v1.2.0/Sources/Core/MenuBarRows.swift">Named rows and shared icons</a> · <a href="https://github.com/Q1ngSong/Cabinet/blob/v1.2.0/docs/MENUBAR_APIS.md">Menu bar APIs and permissions</a>. Unassigned items keep their normal visibility. Ordinary icons from the same app are managed together.</li><li><a href="https://github.com/jordanbaird/Ice/releases/tag/0.11.12">Ice 0.11.12</a> · <a href="https://github.com/jordanbaird/Ice/blob/0.11.12/README.md">Features and requirements</a>. Screen Recording is optional; without it, Ice operates in limited mode.</li><li><a href="https://github.com/consolelabs/hidden/releases/tag/v1.13.4">Hidden Bar 1.13.4</a> · <a href="https://github.com/consolelabs/hidden/blob/v1.13.4/docs/MANUAL.md">Manual</a>. Native hiding and search on macOS 27 refer to the GitHub / Homebrew build; the App Store build is sandbox-limited.</li><li><a href="https://github.com/thaw-app/Thaw/releases/tag/2.1.0">Thaw 2.1.0</a> · <a href="https://github.com/thaw-app/Thaw/releases/tag/3.0.0-rc.2">macOS 27 preview</a>. Thaw 2.1.0 supports Groups and Profiles; Screen Recording is optional.</li></ul>
         </details>
       </section>
-    </main>
-    <section class="faq-section section-width" id="faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">Questions about Cabinet</h2>
-      <div class="faq-grid">
-        <div class="faq-column">
-          <article class="faq-card">
-            <h3>How do I install Cabinet?</h3>
+      <section class="faq-section section-width" id="faq" aria-labelledby="faq-title">
+        <div>
+          <h2 id="faq-title">Common questions</h2>
+          <a href="https://github.com/Q1ngSong/Cabinet/issues" class="text-link">GitHub Issues<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        </div>
+        <div class="questions">
+          <details id="install" open>
+            <summary>How do I install Cabinet?</summary>
             <ol>
               <li>Download the DMG from <a href="https://github.com/Q1ngSong/Cabinet/releases">Cabinet’s GitHub Releases</a>, drag Cabinet into Applications, then open it.</li>
               <li>If macOS cannot verify the developer, continue only if you trust the download. Go to <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>. <a href="https://support.apple.com/en-us/102445">Read Apple’s instructions</a>.</li>
-              <li>In Cabinet’s Diagnostics, grant <strong>Accessibility</strong> access to manage menu bar icons. Screen Recording access is not required.</li>
+              <li>In Cabinet, go to Settings → Diagnostics and grant <strong>Accessibility</strong> access to manage menu bar icons. Screen Recording access is not required.</li>
             </ol>
-          </article>
-          <article class="faq-card">
-            <h3>About signing and notarization</h3>
-            <p>Cabinet is an independent project. The annual Apple Developer Program fee is outside our budget for now. This release has no Developer ID signature and Apple hasn't notarized it.</p>
+          </details>
+          <details>
+            <summary>About signing and notarization</summary>
+            <p>This release has no Developer ID signature and hasn’t been notarized by Apple.</p>
             <p>The <a href="https://github.com/Q1ngSong/Cabinet">source is available to review</a> under the <a href="https://github.com/Q1ngSong/Cabinet/blob/main/LICENSE">GPL-3.0-only</a> license.</p>
-          </article>
-          <article class="faq-card">
-            <h3>What happens to my icons when I quit?</h3>
+          </details>
+          <details>
+            <summary>What happens to my icons when I quit?</summary>
             <p>When you quit normally, Cabinet brings back the icons it hid and restores the previous input menu setting. Icons you turned off in macOS stay off.</p>
             <details>
               <summary>After a crash or force quit</summary>
               <p>Some icons may not return immediately. Reopen Cabinet, choose <strong>Show all icons</strong>, then quit normally. On startup, Cabinet also attempts to restore the input menu using its saved recovery record. Keep that record until your icons are back.</p>
             </details>
-          </article>
-        </div>
-        <div class="faq-column">
-          <article class="faq-card">
-            <h3>How do I uninstall Cabinet?</h3>
+          </details>
+          <details>
+            <summary>How do I uninstall Cabinet?</summary>
             <p>Choose <strong>Show all icons</strong>, turn off <strong>Launch Cabinet at login</strong> in Settings, then quit normally. Move Cabinet from Applications to the Trash. You can also remove its Accessibility permission in System Settings.</p>
             <details>
               <summary>Optional: remove saved settings and caches</summary>
@@ -205,14 +287,15 @@
                 <li><code>~/Library/HTTPStorages/app.local.cabinet</code></li>
               </ul>
             </details>
-          </article>
-          <article class="faq-card faq-card--limit">
-            <h3><a href="https://github.com/Q1ngSong/Cabinet/issues/1">ISSUE·1</a>: Can clicking the menu bar date and time open Notification Center?</h3>
+          </details>
+          <details>
+            <summary>Can clicking the menu bar date and time open Notification Center?</summary>
             <p>Partially, since 1.1.0. You can turn on <strong>Notification Center link (Beta)</strong> on the <strong>Beta Testing</strong> page in Cabinet’s settings. It briefly reveals menu bar icons while handling the date click, then restores the selected row.</p>
-            <p>We recommend macOS’s own Hot Corner instead: in <strong>System Settings → Desktop &amp; Dock → Hot Corners</strong>, set the top-right corner to <strong>Notification Center</strong>. <a href="https://support.apple.com/guide/mac-help/mchlp3000/mac">Read Apple’s guide</a>.</p>
-          </article>
-          <article class="faq-card">
-            <h3>When does Cabinet connect to the internet?</h3>
+            <p>You can also use a Hot Corner. In <strong>System Settings → Desktop &amp; Dock → Hot Corners</strong>, set the top-right corner to <strong>Notification Center</strong>. <a href="https://support.apple.com/guide/mac-help/mchlp3000/mac">Read Apple’s guide</a>.</p>
+            <p><a href="https://github.com/Q1ngSong/Cabinet/issues/1">GitHub #1</a></p>
+          </details>
+          <details>
+            <summary>When does Cabinet connect to the internet?</summary>
             <p>Menu bar organization happens on your Mac. Update checks connect to GitHub and run automatically by default. You can switch to manual checks in Diagnostics.</p>
             <details>
               <summary>Network details for the current download (1.2.0)</summary>
@@ -220,17 +303,38 @@
               <p>Sparkle checks GitHub for updates and downloads files when you request them or enable automatic downloads. These connections include standard information such as your IP address; update requests also include the app and Sparkle versions. System profiling is off by default. These requests do not upload your row configuration.</p>
               <p>Project, contributor, and support links open in your browser when you click them.</p>
             </details>
-          </article>
-          <article class="faq-card">
-            <h3>Does this website track me?</h3>
-            <p>This site has no analytics scripts, tracking pixels, or remote fonts. Its hosting provider receives the usual connection information when serving pages, images, and video to your browser.</p>
-            <p>The star animation and language switch run in your browser. External links take you to their respective sites when you click them.</p>
-          </article>
+          </details>
+          <details>
+            <summary>Does this website track me?</summary>
+            <p>This site has no analytics scripts, tracking pixels or remote fonts. Its hosting provider receives the usual connection information when serving pages, images, and video to your browser.</p>
+            <p>The menu bar preview, star animation and language switch run in your browser. External links take you to their respective sites when you click them.</p>
+          </details>
         </div>
-      </div>
-    </section>
+      </section>
+      <section class="get" aria-labelledby="download-title">
+        <div class="download-icon">
+          <img src="assets/images/cabinet-mark.svg" loading="lazy" alt="" width="74" height="74" />
+        </div>
+        <h2 id="download-title">Get Cabinet for Mac</h2>
+        <p>Open source under the <a href="https://github.com/Q1ngSong/Cabinet/blob/main/LICENSE">GPL-3.0-only</a> license.</p>
+        <div class="hero-actions">
+          <a href="#download" class="button primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.1 12.6c0 3.1 2.7 4.1 2.8 4.2 0 .1-.4 1.5-1.4 3-1 1.3-1.9 2.7-3.4 2.7-1.5 0-1.9-.9-3.6-.9-1.6 0-2.1.9-3.5.9-1.5.1-2.6-1.5-3.5-2.8-1.9-2.8-3.4-7.9-1.4-11.3A5.5 5.5 0 0 1 7.8 5.6c1.5 0 2.9 1 3.7 1 .9 0 2.6-1.3 4.4-1.1 1 .1 3 .4 4.3 2.4-.1 0-3.1 1.7-3.1 4.7ZM14.6 3.9a4.9 4.9 0 0 0 1.2-3.8 5.4 5.4 0 0 0-3.5 1.8A4.6 4.6 0 0 0 11 5.5c1.3.1 2.6-.6 3.6-1.6Z"/></svg>Download for Mac</a>
+          <div class="star-action" id="star-title">
+            <a class="star-link" href="https://github.com/Q1ngSong/Cabinet" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.07 6.3L12 17.4l-5.62 2.95 1.07-6.3L2.9 9.6l6.3-.9Z" /></svg>
+              <span>Star on GitHub</span>
+            </a>
+            <span class="star-burst" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="extra-links">
+          <a class="other-releases" href="https://github.com/Q1ngSong/Cabinet/releases">Other releases</a>
+          <a href="#install">Installation guide</a>
+        </div>
+      </section>
+    </main>
     <footer class="section-width">
-      <a class="brand" href="#top"><img src="icon.svg" width="24" height="24" alt="" />Cabinet</a>
+      <a class="brand" href="#top" aria-label="Cabinet home"><img src="icon.svg" width="34" height="34" alt="" />Cabinet</a>
       <a href="http://yuwanz.top/">More from the maker · yuwanz.top</a>
     </footer>
   </body>
