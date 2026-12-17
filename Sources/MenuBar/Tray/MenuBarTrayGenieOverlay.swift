@@ -20,7 +20,6 @@ import QuartzCore
         identifier = NSUserInterfaceItemIdentifier("Cabinet.TrayAnimation")
         let canvas = NSView()
         canvas.wantsLayer = true
-        canvas.layer?.allowsGroupOpacity = false
         contentView = canvas
     }
     override var canBecomeKey: Bool { false }

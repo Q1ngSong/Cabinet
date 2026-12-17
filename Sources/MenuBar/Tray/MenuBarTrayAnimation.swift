@@ -27,14 +27,14 @@ import QuartzCore
     }
 
     /// Call before ordering the live panel in or out. `source` is where the shape starts, in screen coordinates.
-    func run(_ transition: Transition, view: NSView, source: CGPoint, effect: Effect, duration: TimeInterval) {
+    func run(_ transition: Transition, view: MenuBarRowsView, source: CGPoint, effect: Effect, duration: TimeInterval) {
         let current = motion?.progress
         guard effect == .genie, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
               let window = view.window, view.bounds.width > 0, view.bounds.height > 0 else { return finish() }
         let tray = window.convertToScreen(view.convert(view.bounds, to: nil))
         // Closing straight after opening reuses the same strips; anything else gets a fresh snapshot.
         if !(transition == .closing && motion?.transition == .opening && overlay.hasSnapshot) {
-            guard let image = MenuBarTrayGenieOverlay.snapshot(of: view) else { return finish() }
+            guard let image = view.animationSnapshot() else { return finish() }
             overlay.load(image, tray: tray, source: source, over: window)
         }
         livePanel = window

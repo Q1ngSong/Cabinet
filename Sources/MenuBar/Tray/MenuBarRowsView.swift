@@ -218,6 +218,14 @@ import QuartzCore
         needsLayout = true
         if wasHidden != footer.isHidden { onResize?() }
     }
+    /// The snapshot fills its own surface. Capturing the solid layer too shifts its color in AppKit.
+    func animationSnapshot() -> CGImage? {
+        let wasHidden = background.isHidden
+        if background.isPlainSurface { background.isHidden = true }
+        defer { background.isHidden = wasHidden }
+        return MenuBarTrayGenieOverlay.snapshot(of: self)
+    }
+
     private func updateMaterial() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let paint = MenuBarTrayPaint(dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
