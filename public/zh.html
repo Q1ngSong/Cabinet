@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="屉（Cabinet）是一款开源的 Mac 菜单栏管理工具。常用图标留在眼前，其他图标按习惯收进抽屉，点一下鼠标或按快捷键就能切换。" />
-    <meta name="theme-color" content="#f7f8fb" />
+    <meta name="description" content="屉（Cabinet）是一款开源的 Mac 菜单栏管理工具。把工作、开会、听歌时用到的图标分成几组，点一下鼠标或按快捷键就能切换。" />
+    <meta name="theme-color" content="#0b0b0d" />
     <title>屉（Cabinet）· macOS 27 开源菜单栏工具</title>
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="preview.css" />
     <link rel="stylesheet" href="comparison.css" />
     <link rel="stylesheet" href="discussion.css" />
     <link rel="canonical" href="https://q1ngsong.github.io/Cabinet/zh.html" />
@@ -17,7 +18,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://q1ngsong.github.io/Cabinet/zh.html" />
     <meta property="og:title" content="屉（Cabinet）· macOS 27 开源菜单栏工具" />
-    <meta property="og:description" content="用屉（Cabinet）整理 Mac 菜单栏。在意的，留在柜面。其余的，收进抽屉。工作一屉，听歌一屉，游戏一屉。下一个场景，下一个抽屉，下一组图标。让图标随你的生活自由组合。让菜单栏回归简单与宁静。" />
+    <meta property="og:description" content="开会时，麦克风就在手边。散会后，轻点一下，换成音乐控件。" />
     <meta property="og:image" content="https://q1ngsong.github.io/Cabinet/assets/images/cabinet-demo-zh-CN.png" />
     <meta property="og:image:alt" content="选中「工作」行后，工作用的图标和常驻图标一起显示在菜单栏上" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -41,133 +42,190 @@
       }
     </script>
     <script src="star.js" defer></script>
-    <script src="language.js" defer></script>
+    <script src="site.js" defer></script>
     <script src="comparison.js" defer></script>
     <script src="discussion.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
     <header class="site-header">
-      <a class="brand" href="#top" aria-label="Cabinet 首页"><img src="icon.svg" width="28" height="28" alt="" />Cabinet</a>
-      <nav aria-label="主导航">
-        <a class="github-link" href="https://github.com/Q1ngSong/Cabinet" aria-label="在 GitHub 查看 Cabinet" title="在 GitHub 查看 Cabinet"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.16a10.75 10.75 0 0 1 5.62 0c2.15-1.46 3.09-1.16 3.09-1.16.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z" /></svg><span>GitHub</span></a>
-        <a class="language-switch" href="index.html" lang="en" hreflang="en" aria-label="Switch to English" title="Switch to English"><img src="assets/images/translation.png" width="28" height="28" alt="" /></a>
-      </nav>
-    </header>
-    <main id="main">
-      <section class="hero" id="top" aria-labelledby="hero-title">
-        <div class="hero-copy" id="cabinet">
-          <h1 id="hero-title"><img class="hero-banner" src="assets/images/banner.png" width="2048" height="768" alt="屉 · Cabinet" /></h1>
-          <p class="hero-promise">给菜单栏添个小柜子。</p>
-          <p class="hero-description">在意的，留在柜面。其余的，收进抽屉。<br>工作一屉，听歌一屉，游戏一屉。<br>下一个场景，下一个抽屉，下一组图标。<br>让图标随你的生活自由组合。<br>让菜单栏回归简单与宁静。</p>
-        </div>
-      </section>
-      <div class="product-section section-width">
-        <section class="demo-wrap" id="demo" aria-labelledby="demo-title">
-          <h2 id="demo-title">看看屉怎么用</h2>
-          <div class="media-stage">
-            <video id="demo-video" src="assets/videos/menu-bar-demo.mp4" poster="assets/images/cabinet-demo-zh-CN.png" controls playsinline preload="metadata" aria-labelledby="demo-title">你的浏览器不支持播放此视频。<a href="assets/videos/menu-bar-demo.mp4">下载演示视频</a>。</video>
-          </div>
-        </section>
-        <div class="download-column">
-          <section class="download-section" id="download" aria-labelledby="download-title">
-            <div class="download-heading">
-              <h2 id="download-title">带屉回家</h2>
-              <p class="download-meta">macOS 27 · Apple Silicon</p>
-            </div>
-            <div class="download-actions">
-              <a class="button primary" id="download-link" href="https://github.com/Q1ngSong/Cabinet/releases/download/v1.2.0/Cabinet_1.2.0_arm64.dmg"><span class="download-icon-tile"><img class="download-icon" src="icon.svg" width="20" height="20" alt="" /></span><span>下载 1.2.0</span></a>
-              <a class="discuss" href="assets/images/cabinet-qq.png" aria-haspopup="dialog" aria-controls="qq-dialog">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M8 18.5 3.4 21l.9-4.8A8.2 8.2 0 0 1 2.5 11c0-4.6 4.2-8.1 9.5-8.1s9.5 3.5 9.5 8.1-4.2 8.1-9.5 8.1c-1.5 0-2.8-.2-4-.6Z"/><path stroke-width="2.5" d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
-                QQ 群
-              </a>
-              <a class="other-releases" href="https://github.com/Q1ngSong/Cabinet/releases">其他发行版本</a>
-            </div>
-            <dialog id="qq-dialog" aria-labelledby="qq-title">
-              <form method="dialog">
-                <button class="qq-close" aria-label="关闭">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg>
-                </button>
-                <h2 id="qq-title"><img src="icon.svg" width="22" height="22" alt="" />Cabinet QQ 群</h2>
-                <p>用 QQ 扫码加入群聊</p>
-                <img class="qq-code" src="assets/images/cabinet-qq.png" width="232" height="232" loading="lazy" alt="Cabinet QQ 群二维码" />
-                <div class="qq-group">
-                  <strong id="qq-number">1140285140</strong>
-                  <button type="button" id="qq-copy">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h.4"/></svg>
-                    <span aria-live="polite">复制群号</span>
-                  </button>
-                </div>
-                <a class="qq-join" href="https://qm.qq.com/q/2685aEFmmM" target="_blank" rel="noopener noreferrer">
-                  打开 QQ 加群
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg>
-                </a>
-                <a class="qq-save" href="assets/images/cabinet-qq.png" download="Cabinet-QQ.png">保存群二维码</a>
-              </form>
-            </dialog>
-          </section>
-          <section class="star-section" aria-labelledby="star-title">
-            <h2 id="star-title">用着顺手吗？</h2>
-            <p>喜欢的话，欢迎在 GitHub 留一颗 Star。</p>
-            <div class="star-action">
-              <a class="star-link" href="https://github.com/Q1ngSong/Cabinet" target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.07 6.3L12 17.4l-5.62 2.95 1.07-6.3L2.9 9.6l6.3-.9Z" /></svg>
-                <span>在 GitHub 点颗 Star</span>
-              </a>
-              <span class="star-burst" aria-hidden="true"></span>
-            </div>
-          </section>
+      <div class="section-width header-inner">
+        <a class="brand" href="#top" aria-label="屉 · Cabinet 首页"><img src="icon.svg" width="34" height="34" alt="" />Cabinet</a>
+        <nav id="navigation" aria-label="主导航">
+          <a href="#top">概览</a>
+          <a href="#demo">使用演示</a>
+          <a href="#comparison">功能对比</a>
+          <a href="#faq">常见问题</a>
+        </nav>
+        <div class="header-actions">
+          <a class="github-link" href="https://github.com/Q1ngSong/Cabinet" aria-label="在 GitHub 查看 Cabinet" title="在 GitHub 查看 Cabinet"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.16a10.75 10.75 0 0 1 5.62 0c2.15-1.46 3.09-1.16 3.09-1.16.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z" /></svg><span>GitHub</span></a>
+          <a class="language-switch" href="index.html" lang="en" hreflang="en" aria-label="Switch to English" title="Switch to English"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>EN</a>
+          <button type="button" class="menu-toggle" aria-label="导航菜单" aria-controls="navigation" aria-expanded="false" hidden><span></span><span></span></button>
         </div>
       </div>
-      <section class="comparison-section section-width" id="compare" aria-labelledby="comparison-title">
-        <div class="comparison-intro">
-          <h2 id="comparison-title">从写代码到开会</h2>
-          <p>试着从「工作」切到「会议」。终端收起来了，麦克风出现了。日历还在，因为两个抽屉里都放了它。</p>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy" id="cabinet">
+          <img class="app-mark" src="assets/images/cabinet-mark.svg" width="100" height="100" alt="" />
+          <h1 id="hero-title">屉<span>·</span>Cabinet</h1>
+          <p class="hero-promise">从工作到听歌，一键切换菜单栏。</p>
+          <div class="hero-actions" id="download">
+            <a id="download-link" href="https://github.com/Q1ngSong/Cabinet/releases/download/v1.2.0/Cabinet_1.2.0_arm64.dmg">
+              <span class="button primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.1 12.6c0 3.1 2.7 4.1 2.8 4.2 0 .1-.4 1.5-1.4 3-1 1.3-1.9 2.7-3.4 2.7-1.5 0-1.9-.9-3.6-.9-1.6 0-2.1.9-3.5.9-1.5.1-2.6-1.5-3.5-2.8-1.9-2.8-3.4-7.9-1.4-11.3A5.5 5.5 0 0 1 7.8 5.6c1.5 0 2.9 1 3.7 1 .9 0 2.6-1.3 4.4-1.1 1 .1 3 .4 4.3 2.4-.1 0-3.1 1.7-3.1 4.7ZM14.6 3.9a4.9 4.9 0 0 0 1.2-3.8 5.4 5.4 0 0 0-3.5 1.8A4.6 4.6 0 0 0 11 5.5c1.3.1 2.6-.6 3.6-1.6Z"/></svg><span>下载 1.2.0</span></span>
+            </a>
+            <a class="button watch" href="#demo"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 4.8a1.5 1.5 0 0 1 2.3-1.3l12 7.2a1.5 1.5 0 0 1 0 2.6l-12 7.2A1.5 1.5 0 0 1 6 19.2Z"/></svg>观看演示</a>
+          </div>
+          <p class="requirements">macOS 27 <span>·</span> Apple Silicon <span>·</span> <a href="#install">安装指南</a></p>
         </div>
-        <div class="row-preview">
-          <div class="scene-picker">
-            <p id="scene-picker-label">选个抽屉，看看菜单栏有什么变化。</p>
-            <div class="scene-controls">
-              <div class="scene-choices">
-                <div class="scene-tabs" role="tablist" aria-labelledby="scene-picker-label"><div class="scene-choice" role="presentation" data-scene="work" data-name="工作"><button id="scene-work" type="button" role="tab" aria-controls="scene-panel" aria-selected="true" tabindex="0" data-scene="work" data-status="已切换到「工作」，常驻图标仍然可见。" disabled>工作</button><button class="scene-remove" type="button" aria-label="移除「工作」" title="移除「工作」" tabindex="0" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="social" data-name="社交"><button id="scene-social" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="social" data-status="已切换到「社交」，常驻图标仍然可见。" disabled>社交</button><button class="scene-remove" type="button" aria-label="移除「社交」" title="移除「社交」" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="create" data-name="创作"><button id="scene-create" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="create" data-status="已切换到「创作」，常驻图标仍然可见。" disabled>创作</button><button class="scene-remove" type="button" aria-label="移除「创作」" title="移除「创作」" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="meeting" data-name="会议"><button id="scene-meeting" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="meeting" data-status="已切换到「会议」，常驻图标仍然可见。" disabled>会议</button><button class="scene-remove" type="button" aria-label="移除「会议」" title="移除「会议」" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="scene-choice" role="presentation" data-scene="focus" data-name="专注"><button id="scene-focus" type="button" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="focus" data-status="已切换到「专注」，常驻图标仍然可见。" disabled>专注</button><button class="scene-remove" type="button" aria-label="移除「专注」" title="移除「专注」" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
-                <template id="scene-template">
-                  <div class="scene-choice scene-draft">
-                    <a class="scene-draft-link" href="#download" title="这里只供预览。打开屉就可以创建场景、添加图标。" aria-describedby="scene-draft-hint"></a>
-                    <button class="scene-remove" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-                  </div>
-                </template>
+        <section class="preview" id="compare" aria-label="菜单栏交互预览">
+          <div class="display">
+            <div class="desktop">
+              <div class="menubar" id="scene-panel">
+                <div class="finder" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.1 12.6c0 3.1 2.7 4.1 2.8 4.2 0 .1-.4 1.5-1.4 3-1 1.3-1.9 2.7-3.4 2.7-1.5 0-1.9-.9-3.6-.9-1.6 0-2.1.9-3.5.9-1.5.1-2.6-1.5-3.5-2.8-1.9-2.8-3.4-7.9-1.4-11.3A5.5 5.5 0 0 1 7.8 5.6c1.5 0 2.9 1 3.7 1 .9 0 2.6-1.3 4.4-1.1 1 .1 3 .4 4.3 2.4-.1 0-3.1 1.7-3.1 4.7ZM14.6 3.9a4.9 4.9 0 0 0 1.2-3.8 5.4 5.4 0 0 0-3.5 1.8A4.6 4.6 0 0 0 11 5.5c1.3.1 2.6-.6 3.6-1.6Z"/></svg><span>访达</span><span>文件</span><span>编辑</span><span>显示</span><span>前往</span><span>窗口</span><span>帮助</span></div>
+                <div class="menu-apps" aria-hidden="true"></div>
+                <div class="pinned">
+                  <span class="tray-icon"><img src="icon.svg" width="22" height="22" alt="" /></span>
+                  <svg viewBox="0 0 28 14" width="26" height="14" fill="currentColor" aria-hidden="true"><rect x=".65" y=".65" width="23" height="12.7" rx="3.7" fill="none" stroke="currentColor" stroke-opacity=".68" stroke-width="1.3"/><rect x="2.5" y="2.5" width="17" height="9" rx="2"/><path d="M25 4.5q4 2.5 0 5Z" opacity=".75"/></svg><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M1 8.6a16 16 0 0 1 22 0l-2.5 2.6a12.5 12.5 0 0 0-17 0zm4 4a10.2 10.2 0 0 1 14 0l-2.5 2.6a6.8 6.8 0 0 0-9 0zm4 4.1a4.6 4.6 0 0 1 6 0L12 20Z"/></svg><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6 2.8h12a4.2 4.2 0 1 1 0 8.4H6a4.2 4.2 0 1 1 0-8.4m.4 1.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 1 0 0-5.4M6 13h12a4.2 4.2 0 1 1 0 8.4H6A4.2 4.2 0 1 1 6 13m11.6 1.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 1 0 0-5.4"/></svg>
+                  <time datetime="09:41"><span>12月8日 周二</span> 9:41</time>
+                </div>
               </div>
-              <button class="scene-add" type="button" aria-controls="scene-form" aria-expanded="false" disabled>+ 添加你的场景</button>
+              <div class="tray" id="tray" role="group" aria-label="屉的托盘预览" aria-describedby="scene-picker-label">
+                <div class="tray-title">
+                  <img src="icon.svg" width="20" height="20" alt="" /> Cabinet
+                  <button type="button" class="close-tray" aria-label="关闭托盘" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v9m5-6a9 9 0 1 1-10 0"/></svg></button>
+                  <button type="button" class="edit-tray" aria-label="设置" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.4 4 .6-2h4l.6 2 2.3 1.4 2-.45 2 3.5-1.4 1.6V14l1.4 1.6-2 3.5-2-.5-2.3 1.4-.6 2h-4l-.6-2-2.3-1.4-2 .5-2-3.5L4.5 14v-4L3.1 8.45l2-3.5 2 .45z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+                </div>
+                <div class="scene-choices">
+                  <button id="scene-work" type="button" class="row" aria-controls="scene-panel" aria-pressed="true" data-status="已切换到「工作」，常驻图标仍然可见。" disabled>
+                    <span class="row-name">工作</span>
+                    <span class="apps">
+                      <span class="app terminal" role="img" aria-label="终端" title="终端"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m6 0h4"/></svg></span>
+                      <span class="app calendar" role="img" aria-label="日历" title="日历"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span>
+                      <span class="app cloud" role="img" aria-label="云同步" title="云同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a5 5 0 0 0 1-9.9A6 6 0 0 0 6.3 8 5.5 5.5 0 0 0 7 19Z"/></svg></span>
+                      <span class="app clipboard" role="img" aria-label="剪贴板" title="剪贴板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="3"/><rect x="8" y="3" width="8" height="4" rx="2"/><path d="M9 12h6m-6 4h4"/></svg></span>
+                      <span class="app search" role="img" aria-label="搜索" title="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
+                      <span class="app git" role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span>
+                      <span class="app notes" role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-social" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="已切换到「社交」，常驻图标仍然可见。" disabled>
+                    <span class="row-name">社交</span>
+                    <span class="apps">
+                      <span class="app chat" role="img" aria-label="聊天" title="聊天"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span>
+                      <span class="app mail" role="img" aria-label="邮件" title="邮件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
+                      <span class="app music" role="img" aria-label="音乐" title="音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span>
+                      <span class="app camera" role="img" aria-label="相机" title="相机"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6 10 3h4l2 3h3a2 2 0 0 1 2 2v11H3V8a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="12" r="4"/></svg></span>
+                      <span class="app headphones" role="img" aria-label="耳机" title="耳机"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-create" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="已切换到「创作」，常驻图标仍然可见。" disabled>
+                    <span class="row-name">创作</span>
+                    <span class="apps">
+                      <span class="app images" role="img" aria-label="图片" title="图片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg></span>
+                      <span class="app pen" role="img" aria-label="画笔" title="画笔"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12-5 1 1-5Zm9-9 4 4"/></svg></span>
+                      <span class="app palette" role="img" aria-label="调色板" title="调色板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.3h2A3 3 0 0 0 21 11a9 9 0 0 0-9-8Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7.5" r=".7"/></svg></span>
+                      <span class="app video" role="img" aria-label="视频" title="视频"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span>
+                      <span class="app music" role="img" aria-label="音乐" title="音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span>
+                      <span class="app layers" role="img" aria-label="图层" title="图层"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></span>
+                      <span class="app git" role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span>
+                      <span class="app notes" role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-meeting" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="已切换到「会议」，常驻图标仍然可见。" disabled>
+                    <span class="row-name">会议</span>
+                    <span class="apps">
+                      <span class="app calendar" role="img" aria-label="日历" title="日历"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span>
+                      <span class="app microphone" role="img" aria-label="麦克风" title="麦克风"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg></span>
+                      <span class="app video" role="img" aria-label="视频" title="视频"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span>
+                      <span class="app notes" role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                      <span class="app chat" role="img" aria-label="聊天" title="聊天"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span>
+                      <span class="app mail" role="img" aria-label="邮件" title="邮件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
+                    </span>
+                  </button>
+                  <button id="scene-focus" type="button" class="row" aria-controls="scene-panel" aria-pressed="false" data-status="已切换到「专注」，常驻图标仍然可见。" disabled>
+                    <span class="row-name">专注</span>
+                    <span class="apps">
+                      <span class="app reading" role="img" aria-label="阅读" title="阅读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5C9 3 6 3 3 4v16c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v16"/></svg></span>
+                      <span class="app timer" role="img" aria-label="计时器" title="计时器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m6 2 2-2m-8 4v5"/></svg></span>
+                      <span class="app music" role="img" aria-label="音乐" title="音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span>
+                      <span class="app notes" role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                    </span>
+                  </button>
+                </div>
+                <div class="tray-footer" aria-hidden="true">
+                  <span class="tray-hint">点选一行试试</span>
+                  <span class="tray-exit">Esc 退出循环</span>
+                  <span>1–5 · ↑ ↓ · Tab · ⇧ Tab</span>
+                </div>
+              </div>
             </div>
-            <span class="visually-hidden" id="scene-draft-hint">这里只供预览。打开屉就可以创建场景、添加图标。</span>
-            <form class="scene-form" id="scene-form" data-remove="移除「{scene}」" hidden>
-              <label class="visually-hidden" for="scene-name">场景名称</label>
-              <input id="scene-name" name="scene" maxlength="32" placeholder="例如：直播" autocomplete="off" required />
-              <button type="submit">添加</button>
-              <button type="button">取消</button>
-            </form>
           </div>
-          <div class="scene-display" id="scene-panel" role="tabpanel" aria-labelledby="scene-work">
-            <div class="scene-menubar">
-              <div class="scene-items" data-scene="work"><span role="img" aria-label="终端" title="终端"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m6 0h4"/></svg></span><span role="img" aria-label="日历" title="日历"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span><span role="img" aria-label="云同步" title="云同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a5 5 0 0 0 1-9.9A6 6 0 0 0 6.3 8 5.5 5.5 0 0 0 7 19Z"/></svg></span><span role="img" aria-label="剪贴板" title="剪贴板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="3"/><rect x="8" y="3" width="8" height="4" rx="2"/><path d="M9 12h6m-6 4h4"/></svg></span><span role="img" aria-label="搜索" title="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><span role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span><span role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></div><div class="scene-items" data-scene="social" hidden><span role="img" aria-label="聊天" title="聊天"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span><span role="img" aria-label="邮件" title="邮件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span role="img" aria-label="音乐" title="音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><span role="img" aria-label="相机" title="相机"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6 10 3h4l2 3h3a2 2 0 0 1 2 2v11H3V8a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="12" r="4"/></svg></span><span role="img" aria-label="耳机" title="耳机"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg></span></div><div class="scene-items" data-scene="create" hidden><span role="img" aria-label="图片" title="图片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg></span><span role="img" aria-label="画笔" title="画笔"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12-5 1 1-5Zm9-9 4 4"/></svg></span><span role="img" aria-label="调色板" title="调色板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.3h2A3 3 0 0 0 21 11a9 9 0 0 0-9-8Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7.5" r=".7"/></svg></span><span role="img" aria-label="视频" title="视频"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span><span role="img" aria-label="音乐" title="音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><span role="img" aria-label="图层" title="图层"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></span><span role="img" aria-label="Git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v8m10-8v1a6 6 0 0 1-6 6H7"/></svg></span><span role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></div><div class="scene-items" data-scene="meeting" hidden><span role="img" aria-label="日历" title="日历"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h3"/></svg></span><span role="img" aria-label="麦克风" title="麦克风"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg></span><span role="img" aria-label="视频" title="视频"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3"/></svg></span><span role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span role="img" aria-label="聊天" title="聊天"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 2V11.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 11h8M8 15h5"/></svg></span><span role="img" aria-label="邮件" title="邮件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span></div><div class="scene-items" data-scene="focus" hidden><span role="img" aria-label="阅读" title="阅读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5C9 3 6 3 3 4v16c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v16"/></svg></span><span role="img" aria-label="计时器" title="计时器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m6 2 2-2m-8 4v5"/></svg></span><span role="img" aria-label="音乐" title="音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><span role="img" aria-label="备忘录" title="备忘录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></div>
-              <p class="scene-empty" hidden>这一屉，留给你的新场景。</p>
-              <div class="scene-pinned" aria-label="演示中，屉、Wi-Fi、控制中心和时钟一直都能看见。"><img class="scene-cabinet" src="icon.svg" width="22" height="22" alt="Cabinet" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="20" r=".7" fill="currentColor"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="3.5"/><rect x="3" y="14" width="18" height="7" rx="3.5"/><circle cx="7" cy="6.5" r="1" fill="currentColor"/><circle cx="17" cy="17.5" r="1" fill="currentColor"/></svg><time datetime="09:41">09:41</time></div>
+          <p class="visually-hidden" id="scene-picker-label">点击一行或按回车开始循环。用 Tab 切到下一行，用 Shift + Tab 切到上一行，按 Esc 退出循环。</p>
+          <span class="scene-status visually-hidden" role="status" aria-live="polite"></span>
+        </section>
+      </section>
+      <section class="community" id="community" aria-label="收录与社区反馈">
+        <div class="community-window">
+          <div class="community-track">
+            <div class="community-list">
+              <a href="https://github.com/serhii-londar/open-source-mac-os-apps#menubar" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20C4 18.5 2 14 3.2 9.5M15 20c5-1.5 7-6 5.8-10.5"/><path d="m12 3 2 4 4.4.6-3.2 3.1.8 4.4-4-2.1-4 2.1.8-4.4-3.2-3.1L10 7Z"/></svg>
+                <span>收录于</span><strong>Awesome macOS Open Source Applications</strong>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/issues/1#issuecomment-7685596195" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11c0 4.6-4 8-9 8-1.4 0-2.6-.2-3.7-.6L3 20l1.6-4.4A7.2 7.2 0 0 1 3 11c0-4.4 4-8 9-8s9 3.6 9 8Z"/><path d="M8.5 11.5q3.5 4 7 0"/></svg>
+                <strong>「感谢，有效果」</strong><span>@EunhaTaker</span>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/issues/1" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.8L16 9.5"/></svg>
+                <span>Issue #1 已关闭</span><strong>通知中心 Beta 补丁</strong>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/releases/tag/v1.0.6" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18c0-4.2-3.5-4.2-3.5-9a6.5 6.5 0 0 1 13 0c0 4.8-3.5 4.8-3.5 9ZM10 21h4"/></svg>
+                <span>采纳建议</span><strong>每一行都有自己的快捷键</strong>
+              </a>
+              <a href="https://gh-trending.bintini.com/repo/Q1ngSong/Cabinet" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 17 6-6 4 3.5L21 5.4m-7 0h7v7"/></svg>
+                <span>Star 趋势</span><strong>GH Trending Explorer</strong>
+              </a>
+              <a href="https://github.com/Q1ngSong/Cabinet/releases/tag/v1.1.1" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l.8 3.6L19 8.5l3 3.5-3 3.5-3.2 1.9L15 21H9l-.8-3.6L5 15.5 2 12l3-3.5 3.2-1.9Z"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>已修复</span><strong>重启后「上一行」快捷键丢失</strong>
+              </a>
             </div>
-            <p class="scene-caption">演示中，屉、Wi-Fi、控制中心和时钟作为常驻图标，一直都能看见。</p>
           </div>
-          <span class="scene-status visually-hidden" role="status" aria-live="polite" data-draft="「{scene}」仅供预览。打开屉就可以创建场景、添加图标。" data-deleted="已从演示中移除「{scene}」。"></span>
         </div>
-        <dialog class="scene-dialog" aria-labelledby="scene-delete-title" aria-describedby="scene-delete-description" data-title="移除「{scene}」？" data-keep-one="演示中至少保留一个示例场景。">
-          <div class="scene-dialog-icon"><img src="icon.svg" width="42" height="42" alt="Cabinet" /></div>
-          <h3 id="scene-delete-title"></h3>
-          <p id="scene-delete-description">只会移除演示里的场景。刷新页面后，原来的场景会回来，你新加的场景会清空。</p>
-          <form method="dialog" class="scene-dialog-actions">
-            <button value="cancel" autofocus>取消</button>
-            <button class="scene-delete-confirm" value="delete">移除场景</button>
-          </form>
-        </dialog>
-        <div class="comparison-toolbar" id="comparison">
-          <p>看看哪种整理方式更适合你。表格下方列出了对比的版本和资料来源。</p>
+        <button type="button" class="community-toggle" aria-label="暂停滚动" data-pause="暂停滚动" data-play="继续滚动" hidden>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path class="pause" d="M6.5 5h4v14h-4zM14 5h4v14h-4z"/>
+            <path class="play" d="M7 4.6a.7.7 0 0 1 1.1-.6l12 7.4a.7.7 0 0 1 0 1.2L8.1 20a.7.7 0 0 1-1.1-.6z"/>
+          </svg>
+        </button>
+      </section>
+      <section class="section-width demo-section" id="demo" aria-labelledby="demo-title">
+        <div class="demo-copy">
+          <h2 id="demo-title">给菜单栏添个小柜子。</h2>
+          <div id="demo-description">
+            <p>在意的，留在柜面。其余的，收进抽屉。<br>工作一屉，听歌一屉，游戏一屉。<br>下一个场景，下一个抽屉，下一组图标。</p>
+            <p>让图标随你的生活自由组合。<br>让菜单栏回归简单与宁静。</p>
+          </div>
+          <dl class="shortcuts">
+            <div><dt>打开托盘</dt><dd><kbd>⌥</kbd> <kbd>M</kbd></dd></div>
+            <div><dt>上一行或下一行</dt><dd><kbd>⌥</kbd> <kbd>←</kbd> <span>/</span> <kbd>⌥</kbd> <kbd>→</kbd></dd></div>
+            <div><dt>跳到指定行</dt><dd><kbd>⌥</kbd> <kbd>1</kbd> – <kbd>9</kbd></dd></div>
+          </dl>
+        </div>
+        <div class="media-stage">
+          <video id="demo-video" src="assets/videos/menu-bar-demo.mp4" poster="assets/images/cabinet-demo-zh-CN.png" width="930" height="720" controls playsinline preload="metadata" aria-labelledby="demo-title" aria-describedby="demo-description">
+            <track kind="captions" src="assets/captions/demo-zh.vtt" srclang="zh-Hans" label="简体中文" />
+            你的浏览器不支持播放此视频。<a href="assets/videos/menu-bar-demo.mp4">下载演示视频</a>。
+          </video>
+        </div>
+      </section>
+      <section class="comparison-section section-width" id="comparison" aria-labelledby="comparison-title">
+        <div class="comparison-toolbar">
+          <h2 id="comparison-title">菜单栏工具对比</h2>
           <label class="comparison-filter">与屉对比<select aria-controls="comparison-table"><option value="ice">Ice</option><option value="hiddenbar">Hidden Bar</option><option value="thaw">Thaw</option></select></label>
         </div>
         <div class="comparison-scroll" role="region" aria-label="菜单栏管理工具对比表" tabindex="0">
@@ -176,11 +234,11 @@
             <thead><tr><th scope="col">你在意的功能</th><th scope="col" data-product="cabinet"><a class="comparison-product" href="https://github.com/Q1ngSong/Cabinet"><img src="icon.svg" width="23" height="23" alt="" />Cabinet</a><span class="comparison-version">1.2.0</span></th><th scope="col" data-product="ice"><span class="comparison-product">Ice</span><span class="comparison-version">0.11.12</span></th><th scope="col" data-product="hiddenbar"><span class="comparison-product">Hidden Bar</span><span class="comparison-version">1.13.4</span></th><th scope="col" data-product="thaw"><span class="comparison-product">Thaw</span><span class="comparison-version">2.1.0</span></th></tr></thead>
             <tbody>
               <tr><th scope="row">整理方式</th><td data-product="cabinet"><span class="comparison-value">一个场景一行</span><span class="comparison-detail">可以自己给行起名，同一个图标也能放进多行。</span></td><td data-product="ice"><span class="comparison-value">三种可见性分区</span><span class="comparison-detail">显示 / 隐藏 / 始终隐藏</span></td><td data-product="hiddenbar"><span class="comparison-value">三种可见性分区</span><span class="comparison-detail">支持按 App 固定分区</span></td><td data-product="thaw"><span class="comparison-value">三种可见性分区</span><span class="comparison-detail">显示 / 隐藏 / 始终隐藏；支持图标组与多个 Profiles</span></td></tr>
-<tr><th scope="row">场景切换</th><td data-product="cabinet"><span class="comparison-value">按行号切换</span><span class="comparison-detail">默认按 ⌥1–9 选行，按 ⌥← / ⌥→ 前后切换。左键点菜单栏图标切到下一行。快捷键可以改。</span></td><td data-product="ice"><span class="comparison-value">展开、收起分区</span><span class="comparison-detail">点击、悬停与快捷键</span></td><td data-product="hiddenbar"><span class="comparison-value">展开、收起分区</span><span class="comparison-detail">点击、悬停与快捷键</span></td><td data-product="thaw"><span class="comparison-value">切换布局 Profile</span><span class="comparison-detail">可随显示器、Space、Focus 切换</span></td></tr>
-<tr><th scope="row">查看与查找</th><td data-product="cabinet"><span class="comparison-value">菜单栏托盘</span><span class="comparison-detail">默认按 ⌥M 打开托盘，就能看到各行的图标。</span></td><td data-product="ice"><span class="comparison-value">Ice Bar + 搜索</span><span class="comparison-detail">独立浮栏与搜索面板</span></td><td data-product="hiddenbar"><span class="comparison-value">隐藏图标搜索</span><span class="comparison-detail">macOS 27 的 GitHub / Homebrew 版</span></td><td data-product="thaw"><span class="comparison-value">Thaw Bar + 名称搜索</span><span class="comparison-detail">在浮栏中点选图标，或输入名称查找</span></td></tr>
-<tr><th scope="row">屏幕录制权限</th><td data-product="cabinet"><span class="comparison-value">不需要</span><span class="comparison-detail">管理菜单栏需辅助功能权限</span></td><td data-product="ice"><span class="comparison-value">可选</span><span class="comparison-detail">无权限时使用限制模式</span></td><td data-product="hiddenbar"><span class="comparison-value">不需要</span><span class="comparison-detail">搜索不读取屏幕内容</span></td><td data-product="thaw"><span class="comparison-value">可选</span><span class="comparison-detail">可用 App 图标代替实时预览</span></td></tr>
-<tr><th scope="row">菜单栏外观影响</th><td data-product="cabinet"><span class="comparison-value">macOS 原生菜单栏</span><span class="comparison-detail">菜单栏沿用系统外观，屉有浅色和深色两种外观。</span></td><td data-product="ice"><span class="comparison-value">可修改菜单栏外观</span><span class="comparison-detail">配色、形状与边框；另有可选的 Ice Bar 独立浮栏</span></td><td data-product="hiddenbar"><span class="comparison-value">在原菜单栏展开图标</span><span class="comparison-detail">通过箭头控制显示与隐藏，可选择按钮样式</span></td><td data-product="thaw"><span class="comparison-value">可修改菜单栏外观</span><span class="comparison-detail">配色、形状与边框；另有可选的 Thaw Bar 独立浮栏</span></td></tr>
-<tr><th scope="row">系统版本</th><td data-product="cabinet"><span class="comparison-value">macOS 27</span><span class="comparison-detail">仅 Apple Silicon</span></td><td data-product="ice"><span class="comparison-value">macOS 14 起</span><span class="comparison-detail">27 支持未确认</span></td><td data-product="hiddenbar"><span class="comparison-value">macOS 13 起</span><span class="comparison-detail">27 请用 GitHub / Homebrew 版</span></td><td data-product="thaw"><span class="comparison-value">macOS 26</span><span class="comparison-detail">27 另有 3.0 预览版</span></td></tr>
+              <tr><th scope="row">场景切换</th><td data-product="cabinet"><span class="comparison-value">按行号切换</span><span class="comparison-detail">默认按 ⌥1–9 选行，按 ⌥← / ⌥→ 前后切换。左键点菜单栏图标切到下一行。快捷键可以改。</span></td><td data-product="ice"><span class="comparison-value">展开、收起分区</span><span class="comparison-detail">点击、悬停与快捷键</span></td><td data-product="hiddenbar"><span class="comparison-value">展开、收起分区</span><span class="comparison-detail">点击、悬停与快捷键</span></td><td data-product="thaw"><span class="comparison-value">切换布局 Profile</span><span class="comparison-detail">可随显示器、Space、Focus 切换</span></td></tr>
+              <tr><th scope="row">查看与查找</th><td data-product="cabinet"><span class="comparison-value">菜单栏托盘</span><span class="comparison-detail">默认按 ⌥M 打开托盘，就能看到各行的图标。</span></td><td data-product="ice"><span class="comparison-value">Ice Bar + 搜索</span><span class="comparison-detail">独立浮栏与搜索面板</span></td><td data-product="hiddenbar"><span class="comparison-value">隐藏图标搜索</span><span class="comparison-detail">macOS 27 的 GitHub / Homebrew 版</span></td><td data-product="thaw"><span class="comparison-value">Thaw Bar + 名称搜索</span><span class="comparison-detail">在浮栏中点选图标，或输入名称查找</span></td></tr>
+              <tr><th scope="row">屏幕录制权限</th><td data-product="cabinet"><span class="comparison-value">不需要</span><span class="comparison-detail">管理菜单栏需辅助功能权限</span></td><td data-product="ice"><span class="comparison-value">可选</span><span class="comparison-detail">无权限时使用限制模式</span></td><td data-product="hiddenbar"><span class="comparison-value">不需要</span><span class="comparison-detail">搜索不读取屏幕内容</span></td><td data-product="thaw"><span class="comparison-value">可选</span><span class="comparison-detail">可用 App 图标代替实时预览</span></td></tr>
+              <tr><th scope="row">菜单栏外观影响</th><td data-product="cabinet"><span class="comparison-value">macOS 原生菜单栏</span><span class="comparison-detail">菜单栏沿用系统外观，屉有浅色和深色两种外观。</span></td><td data-product="ice"><span class="comparison-value">可修改菜单栏外观</span><span class="comparison-detail">配色、形状与边框；另有可选的 Ice Bar 独立浮栏</span></td><td data-product="hiddenbar"><span class="comparison-value">在原菜单栏展开图标</span><span class="comparison-detail">通过箭头控制显示与隐藏，可选择按钮样式</span></td><td data-product="thaw"><span class="comparison-value">可修改菜单栏外观</span><span class="comparison-detail">配色、形状与边框；另有可选的 Thaw Bar 独立浮栏</span></td></tr>
+              <tr><th scope="row">系统版本</th><td data-product="cabinet"><span class="comparison-value">macOS 27</span><span class="comparison-detail">仅 Apple Silicon</span></td><td data-product="ice"><span class="comparison-value">macOS 14 起</span><span class="comparison-detail">27 支持未确认</span></td><td data-product="hiddenbar"><span class="comparison-value">macOS 13 起</span><span class="comparison-detail">27 请用 GitHub / Homebrew 版</span></td><td data-product="thaw"><span class="comparison-value">macOS 26</span><span class="comparison-detail">27 另有 3.0 预览版</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -191,36 +249,35 @@
           <ul><li><a href="https://github.com/Q1ngSong/Cabinet/releases/tag/v1.2.0">Cabinet 1.2.0</a> · <a href="https://github.com/Q1ngSong/Cabinet/blob/v1.2.0/Sources/Core/MenuBarRows.swift">命名行与跨行复用</a> · <a href="https://github.com/Q1ngSong/Cabinet/blob/v1.2.0/docs/MENUBAR_APIS.zh-CN.md">菜单栏接口与权限</a>。未分配到任何行的项目保持原有可见性；同一 App 的多个普通图标按 App 一起管理。</li><li><a href="https://github.com/jordanbaird/Ice/releases/tag/0.11.12">Ice 0.11.12</a> · <a href="https://github.com/jordanbaird/Ice/blob/0.11.12/README.md">功能与系统要求</a>。录屏权限可选，无权限时为限制模式。</li><li><a href="https://github.com/consolelabs/hidden/releases/tag/v1.13.4">Hidden Bar 1.13.4</a> · <a href="https://github.com/consolelabs/hidden/blob/v1.13.4/docs/MANUAL.md">使用手册</a>。macOS 27 的原生隐藏和搜索以 GitHub / Homebrew 版为准；App Store 版受沙盒限制。</li><li><a href="https://github.com/thaw-app/Thaw/releases/tag/2.1.0">Thaw 2.1.0</a> · <a href="https://github.com/thaw-app/Thaw/releases/tag/3.0.0-rc.2">macOS 27 预览版</a>。2.1.0 支持 Groups、Profiles，录屏权限可选。</li></ul>
         </details>
       </section>
-    </main>
-    <section class="faq-section section-width" id="faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">你可能想问</h2>
-      <div class="faq-grid">
-        <div class="faq-column">
-          <article class="faq-card">
-            <h3>如何安装屉？</h3>
+      <section class="faq-section section-width" id="faq" aria-labelledby="faq-title">
+        <div>
+          <h2 id="faq-title">常见问题</h2>
+          <a href="https://github.com/Q1ngSong/Cabinet/issues" class="text-link">在 GitHub 反馈<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        </div>
+        <div class="questions">
+          <details id="install" open>
+            <summary>如何安装屉？</summary>
             <ol>
-              <li>从<a href="https://github.com/Q1ngSong/Cabinet/releases">官方 GitHub Releases</a> 下载 DMG，将屉拖入「应用程序」，再打开一次。</li>
+              <li>从<a href="https://github.com/Q1ngSong/Cabinet/releases">官方 GitHub Releases</a> 下载 DMG，将屉拖入「应用程序」，再双击打开。</li>
               <li>如果 macOS 提示无法验证开发者，在确认信任此下载后，前往<strong>系统设置 → 隐私与安全性 → 仍要打开</strong>。<a href="https://support.apple.com/zh-cn/102445">查看 Apple 官方说明</a>。</li>
-              <li>在屉的「诊断」中授予<strong>辅助功能</strong>权限，用于管理菜单栏图标。不需要屏幕录制权限。</li>
+              <li>在屉的「设置 → 诊断」中授予<strong>辅助功能</strong>权限，用于管理菜单栏图标。不需要屏幕录制权限。</li>
             </ol>
-          </article>
-          <article class="faq-card">
-            <h3>关于签名与公证</h3>
-            <p>屉由个人维护，暂时还负担不起 Apple 开发者计划的年费。这个版本没有 Developer ID 签名，也没有经过 Apple 公证。</p>
+          </details>
+          <details>
+            <summary>关于签名与公证</summary>
+            <p>当前版本没有 Developer ID 签名，也没有经过 Apple 公证。</p>
             <p>项目采用 <a href="https://github.com/Q1ngSong/Cabinet/blob/main/LICENSE">GPL-3.0-only</a> 许可证，<a href="https://github.com/Q1ngSong/Cabinet">源代码公开，欢迎审阅</a>。</p>
-          </article>
-          <article class="faq-card">
-            <h3>退出后，图标会恢复吗？</h3>
-            <p>正常退出时，屉藏起来的图标会重新出现，输入菜单也会恢复原来的开关状态。你在 macOS 设置中里关掉的图标不会被打开。</p>
+          </details>
+          <details>
+            <summary>退出后，图标会恢复吗？</summary>
+            <p>正常退出时，屉藏起来的图标会重新出现，输入菜单也会恢复原来的开关状态。你在 macOS 设置里关掉的图标不会被打开。</p>
             <details>
               <summary>如果崩溃或被强制退出</summary>
               <p>部分图标可能不会立即恢复。重新打开屉，选择<strong>「显示全部图标」</strong>，再正常退出。下次启动时，屉也会根据保存的记录尝试恢复输入菜单。确认图标恢复前，请保留这些恢复记录。</p>
             </details>
-          </article>
-        </div>
-        <div class="faq-column">
-          <article class="faq-card">
-            <h3>如何卸载屉？</h3>
+          </details>
+          <details>
+            <summary>如何卸载屉？</summary>
             <p>先选择<strong>「显示全部图标」</strong>，在设置中关闭<strong>「登录时启动」</strong>，然后正常退出。将「应用程序」中的屉移到废纸篓即可；也可以在系统设置中移除它的辅助功能权限。</p>
             <details>
               <summary>可选：清理配置与缓存</summary>
@@ -232,14 +289,15 @@
                 <li><code>~/Library/HTTPStorages/app.local.cabinet</code></li>
               </ul>
             </details>
-          </article>
-          <article class="faq-card faq-card--limit">
-            <h3><a href="https://github.com/Q1ngSong/Cabinet/issues/1">ISSUE·1</a>：点击菜单栏的日期与时间，能打开通知中心吗？</h3>
+          </details>
+          <details>
+            <summary>点击菜单栏的日期与时间，能打开通知中心吗？</summary>
             <p>自 1.1.0 起部分支持。你可以在屉设置窗口的<strong>「Beta 功能测试」</strong>页开启<strong>「通知中心联动（Beta）」</strong>。它会在处理日期点击时短暂释放菜单栏图标，随后恢复当前行。</p>
-            <p>我们更推荐使用 macOS 自带的触发角：在<strong>系统设置 → 桌面与程序坞 → 触发角</strong>中，把右上角设为<strong>「通知中心」</strong>。<a href="https://support.apple.com/zh-cn/guide/mac-help/mchlp3000/mac">查看 Apple 官方说明</a>。</p>
-          </article>
-          <article class="faq-card">
-            <h3>屉什么时候会联网？</h3>
+            <p>也可以用 macOS 自带的触发角。在<strong>系统设置 → 桌面与程序坞 → 触发角</strong>中，把右上角设为<strong>「通知中心」</strong>。<a href="https://support.apple.com/zh-cn/guide/mac-help/mchlp3000/mac">查看 Apple 官方说明</a>。</p>
+            <p><a href="https://github.com/Q1ngSong/Cabinet/issues/1">GitHub #1</a></p>
+          </details>
+          <details>
+            <summary>屉什么时候会联网？</summary>
             <p>菜单栏整理在你的 Mac 上完成。检查更新会连接 GitHub，默认自动进行；你可以在「诊断」中改为手动检查。</p>
             <details>
               <summary>当前下载版（1.2.0）的联网详情</summary>
@@ -247,17 +305,64 @@
               <p>Sparkle 会请求 GitHub 更新信息，并在你选择下载或开启自动下载时获取更新文件。请求包含 IP 等常规连接信息，更新请求还包含 App 和 Sparkle 版本；系统信息上报默认关闭。上述请求不会上传你的行配置。</p>
               <p>项目、贡献者与支持链接，仅在你点击后通过浏览器访问。</p>
             </details>
-          </article>
-          <article class="faq-card">
-            <h3>这个网页会追踪我吗？</h3>
+          </details>
+          <details>
+            <summary>这个网页会追踪我吗？</summary>
             <p>本站没有统计脚本、追踪像素或远程字体。托管方在向浏览器提供网页、图片和视频时，会收到常规连接信息。</p>
-            <p>Star 动效和语言切换在浏览器内运行。点击外部链接时，浏览器才会访问对应网站。</p>
-          </article>
+            <p>菜单栏预览、Star 动效和语言切换在浏览器内运行。点击外部链接时，浏览器才会访问对应网站。</p>
+          </details>
         </div>
-      </div>
-    </section>
+      </section>
+      <section class="get" aria-labelledby="download-title">
+        <div class="download-icon">
+          <img src="assets/images/cabinet-mark.svg" loading="lazy" alt="" width="74" height="74" />
+        </div>
+        <h2 id="download-title">下载屉 · Cabinet</h2>
+        <p>开源协议 <a href="https://github.com/Q1ngSong/Cabinet/blob/main/LICENSE">GPL-3.0-only</a></p>
+        <div class="hero-actions">
+          <a href="#download" class="button primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.1 12.6c0 3.1 2.7 4.1 2.8 4.2 0 .1-.4 1.5-1.4 3-1 1.3-1.9 2.7-3.4 2.7-1.5 0-1.9-.9-3.6-.9-1.6 0-2.1.9-3.5.9-1.5.1-2.6-1.5-3.5-2.8-1.9-2.8-3.4-7.9-1.4-11.3A5.5 5.5 0 0 1 7.8 5.6c1.5 0 2.9 1 3.7 1 .9 0 2.6-1.3 4.4-1.1 1 .1 3 .4 4.3 2.4-.1 0-3.1 1.7-3.1 4.7ZM14.6 3.9a4.9 4.9 0 0 0 1.2-3.8 5.4 5.4 0 0 0-3.5 1.8A4.6 4.6 0 0 0 11 5.5c1.3.1 2.6-.6 3.6-1.6Z"/></svg>下载 Mac 版</a>
+          <div class="star-action" id="star-title">
+            <a class="star-link" href="https://github.com/Q1ngSong/Cabinet" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.07 6.3L12 17.4l-5.62 2.95 1.07-6.3L2.9 9.6l6.3-.9Z" /></svg>
+              <span>在 GitHub 点颗 Star</span>
+            </a>
+            <span class="star-burst" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="extra-links">
+          <a class="other-releases" href="https://github.com/Q1ngSong/Cabinet/releases">其他发行版本</a>
+          <a href="#install">安装指南</a>
+            <a class="discuss" href="assets/images/cabinet-qq.png" aria-haspopup="dialog" aria-controls="qq-dialog">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M8 18.5 3.4 21l.9-4.8A8.2 8.2 0 0 1 2.5 11c0-4.6 4.2-8.1 9.5-8.1s9.5 3.5 9.5 8.1-4.2 8.1-9.5 8.1c-1.5 0-2.8-.2-4-.6Z"/><path stroke-width="2.5" d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
+                QQ 群
+              </a>
+        </div>
+        <dialog id="qq-dialog" aria-labelledby="qq-title">
+          <form method="dialog">
+            <button class="qq-close" aria-label="关闭">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg>
+            </button>
+            <h2 id="qq-title"><img src="icon.svg" width="22" height="22" alt="" />Cabinet QQ 群</h2>
+            <p>用 QQ 扫码加入群聊</p>
+            <img class="qq-code" src="assets/images/cabinet-qq.png" width="232" height="232" loading="lazy" alt="Cabinet QQ 群二维码" />
+            <div class="qq-group">
+              <strong id="qq-number">1140285140</strong>
+              <button type="button" id="qq-copy">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h.4"/></svg>
+                <span aria-live="polite">复制群号</span>
+              </button>
+            </div>
+            <a class="qq-join" href="https://qm.qq.com/q/2685aEFmmM" target="_blank" rel="noopener noreferrer">
+              打开 QQ 加群
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg>
+            </a>
+            <a class="qq-save" href="assets/images/cabinet-qq.png" download="Cabinet-QQ.png">保存群二维码</a>
+          </form>
+        </dialog>
+      </section>
+    </main>
     <footer class="section-width">
-      <a class="brand" href="#top"><img src="icon.svg" width="24" height="24" alt="" />Cabinet</a>
+      <a class="brand" href="#top" aria-label="屉 · Cabinet 首页"><img src="icon.svg" width="34" height="34" alt="" />Cabinet</a>
       <a href="http://yuwanz.top/">作者的小站 · yuwanz.top</a>
     </footer>
   </body>
