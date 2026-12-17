@@ -10,6 +10,13 @@ final class MenuBarTrayView: NSView {
     private var surfaces: [TraySurfaceView] = []
     var ink: NSColor = .labelColor { didSet { if ink != oldValue { surfaces.forEach { $0.ink = ink } } } }
     var onSelect: (() -> Void)?
+    /// A drag of one icon: the item, its slot on screen (AppKit), and the gesture in Quartz points.
+    var onDrag: ((MenuBarItem, CGRect, MenuBarDragGate.Signal) -> Void)?
+    /// A press held still on an icon, which puts the tray into editing.
+    var onLongPress: (() -> Void)?
+    /// The ⊖ on an icon while editing.
+    var onRemove: ((MenuBarItem) -> Void)?
+    var editing = false { didSet { if editing != oldValue { surfaces.forEach { $0.editing = editing } } } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -79,12 +86,18 @@ final class MenuBarTrayView: NSView {
             let surface = previous[item.id] ?? TraySurfaceView(item: item)
             surface.item = item
             surface.onClick = { [weak self] in self?.onSelect?() }
+            surface.onDrag = { [weak self] in self?.onDrag?($0, $1, $2) }
+            surface.onLongPress = { [weak self] in self?.onLongPress?() }
+            surface.onRemove = { [weak self] in self?.onRemove?($0) }
+            surface.editing = editing
             grid.addSubview(surface)
             return surface
         }
         needsLayout = true
     }
     func updateImage(_ image: CGImage?, for id: String) { surfaces.first { $0.item.id == id }?.pixels = image }
+    /// The icon being dragged out of this strip fades until the drag settles.
+    func fade(_ id: String?) { surfaces.forEach { $0.alphaValue = $0.item.id == id ? 0.3 : 1 } }
     override func layout() {
         super.layout()
         let verticalInset = min(Self.inset, max(0, (bounds.height - 32) / 2))
@@ -108,10 +121,23 @@ final class MenuBarTrayView: NSView {
     var ink: NSColor = .labelColor { didSet { if ink != oldValue { updateArtwork() } } }
     private var artwork: CGImage?
     var onClick: (() -> Void)?
+    var onDrag: ((MenuBarItem, CGRect, MenuBarDragGate.Signal) -> Void)?
+    var onLongPress: (() -> Void)?
+    var onRemove: ((MenuBarItem) -> Void)?
+    /// Editing jiggles the icon and shows a ⊖ in its top right corner.
+    var editing = false { didSet { if editing != oldValue { updateJiggle(); needsDisplay = true } } }
+    /// Where the press began, in window coordinates; a drag starts once the pointer leaves its slop.
+    private var press: NSPoint?
+    private var dragging = false
+    private var hold: Task<Void, Never>?
+    private var heldLong = false
+    private var pressedBadge = false
+    private static let jiggle = "jiggle"
     private var tracking: NSTrackingArea?
     private var hovered = false { didSet { needsDisplay = true } }
     init(item: MenuBarItem) {
         self.item = item; super.init(frame: .zero)
+        wantsLayer = true
         setAccessibilityRole(.button); updateDescription()
     }
     required init?(coder: NSCoder) { nil }
@@ -146,11 +172,79 @@ final class MenuBarTrayView: NSView {
         NSImage(cgImage: pixels, size: size).draw(in: CGRect(x: (bounds.width - size.width) / 2,
             y: (bounds.height - size.height) / 2, width: size.width, height: size.height),
             from: .zero, operation: .sourceOver, fraction: !item.canMove ? 0.55 : 1)
+        guard editing else { return }
+        let badge = badgeRect.insetBy(dx: 0.5, dy: 0.5)
+        NSColor.systemRed.setFill()
+        NSBezierPath(ovalIn: badge).fill()
+        NSColor.white.setFill()
+        NSBezierPath(roundedRect: CGRect(x: badge.minX + 3.5, y: badge.midY - 0.9, width: badge.width - 7, height: 1.8),
+                     xRadius: 0.9, yRadius: 0.9).fill()
+    }
+    /// Top right, inside the slot so the strip's clipping never cuts it.
+    private var badgeRect: CGRect { CGRect(x: bounds.maxX - 14, y: bounds.maxY - 14, width: 14, height: 14) }
+    override func layout() { super.layout(); if editing { updateJiggle() } }
+    /// Rocks about the centre; AppKit layers turn about their corner, so the transform carries the centre itself.
+    private func updateJiggle() {
+        layer?.removeAnimation(forKey: Self.jiggle)
+        guard editing, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer else { return }
+        let centre = CGPoint(x: bounds.midX, y: bounds.midY)
+        func turned(_ degrees: CGFloat) -> NSValue {
+            var transform = CATransform3DMakeTranslation(centre.x, centre.y, 0)
+            transform = CATransform3DRotate(transform, degrees * .pi / 180, 0, 0, 1)
+            return NSValue(caTransform3D: CATransform3DTranslate(transform, -centre.x, -centre.y, 0))
+        }
+        let animation = CAKeyframeAnimation(keyPath: "transform")
+        animation.values = [turned(-2.5), turned(2.5), turned(-2.5)]
+        animation.duration = 0.26
+        animation.repeatCount = .infinity
+        // Out of step with its neighbours, as a group of separate icons would be.
+        animation.timeOffset = Double.random(in: 0..<animation.duration)
+        layer.add(animation, forKey: Self.jiggle)
     }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) {}
+    override func mouseDown(with event: NSEvent) {
+        press = event.locationInWindow; dragging = false; heldLong = false
+        pressedBadge = editing && badgeRect.contains(convert(event.locationInWindow, from: nil))
+        hold?.cancel()
+        guard !pressedBadge else { return }
+        hold = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let self, press != nil, !dragging else { return }
+            heldLong = true
+            onLongPress?()
+        }
+    }
+    override func mouseDragged(with event: NSEvent) {
+        guard !pressedBadge, let press, let slot = screenSlot, let point = screenPoint(event) else { return }
+        let copy = event.modifierFlags.contains(.option)
+        if !dragging {
+            guard hypot(event.locationInWindow.x - press.x, event.locationInWindow.y - press.y) >= 4 else { return }
+            dragging = true
+            hold?.cancel()
+            onDrag?(item, slot, .began(point))
+        }
+        onDrag?(item, slot, .moved(point, copy: copy))
+    }
     override func mouseUp(with event: NSEvent) {
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
+        let dragged = dragging, badge = pressedBadge, long = heldLong
+        press = nil; dragging = false; pressedBadge = false; heldLong = false
+        hold?.cancel()
+        let location = convert(event.locationInWindow, from: nil)
+        if badge {
+            if badgeRect.contains(location) { onRemove?(item) }
+        } else if long && !dragged {
+            // The hold itself was the gesture.
+        } else if dragged, let slot = screenSlot, let point = screenPoint(event) {
+            onDrag?(item, slot, .ended(point, copy: event.modifierFlags.contains(.option)))
+        } else if dragged {
+            onDrag?(item, .zero, .cancelled)
+        } else if bounds.contains(location) {
+            onClick?()
+        }
+    }
+    private var screenSlot: CGRect? { window?.convertToScreen(convert(bounds, to: nil)) }
+    private func screenPoint(_ event: NSEvent) -> CGPoint? {
+        window.map { ScreenSpace.quartz($0.convertPoint(toScreen: event.locationInWindow)) }
     }
     override func rightMouseDown(with event: NSEvent) {}
     override func rightMouseUp(with event: NSEvent) {

@@ -87,10 +87,16 @@ enum NativeMenuBarInventory {
             || id.hasPrefix("com.apple.menuextra.")
     }
 
-    /// Preserve all running bundles, including apps whose status item was not returned by AX.
-    static func scan() async -> NativeMenuBarSnapshot {
+    private static func runningOwners(forDrag dragOwners: Set<MenuBarOwnerID>?) -> [Owner] {
         let workspace = NSWorkspace.shared
-        let owners = workspace.runningApplications.filter { processExists($0.processIdentifier) }.map { app in
+        return workspace.runningApplications.filter { app in
+            guard processExists(app.processIdentifier) else { return false }
+            guard let dragOwners else { return true }
+            // Keep renderer and system hosts for proxy resolution and uniqueness checks.
+            let bundle = app.bundleIdentifier
+            return bundle == MenuBarItem.managerBundleID || bundle.map(isSystemHost) == true
+                || dragOwners.contains(MenuBarOwnerID(pid: app.processIdentifier, bundleID: bundle))
+        }.map { app in
             let bundle = app.bundleIdentifier
             let registered = bundle.map { workspace.urlsForApplications(withBundleIdentifier: $0) } ?? []
             return Owner(pid: app.processIdentifier, bundleID: bundle,
@@ -98,6 +104,11 @@ enum NativeMenuBarInventory {
                          hasRegisteredIdentity: registeredIdentity(running: app.bundleURL, registered: registered),
                          isApplication: app.bundleURL?.pathExtension.lowercased() == "app")
         }
+    }
+
+    /// A drag only needs fresh geometry for known status items. Never use a scoped read for visibility.
+    static func scan(dragOwners: Set<MenuBarOwnerID>? = nil) async -> NativeMenuBarSnapshot {
+        let owners = runningOwners(forDrag: dragOwners)
         let candidates = owners.filter(isCandidate)
         let rendererPIDs = owners.filter { $0.bundleID?.lowercased() == "com.apple.menubaragent" }.map(\.pid)
         let readings = await withTaskGroup(of: Reading.self) { group in
@@ -120,8 +131,9 @@ enum NativeMenuBarInventory {
         }
         var result = snapshot(owners: owners, readings: readings, rendered: rendered,
                               cancelled: Task.isCancelled, isRunning: processExists)
+        // Menu-extra queries return no frames. Leave their IPC gate free for the visibility service.
         let systemHosts = owners.filter { $0.bundleID?.lowercased() == "com.apple.systemuiserver" && processExists($0.pid) }
-        if systemHosts.count == 1, !Task.isCancelled {
+        if dragOwners == nil, systemHosts.count == 1, !Task.isCancelled {
             // A hung SystemUIServer must not stall discovery; unread extras stay out of this scan.
             let extras = await NativeMenuExtraInventory.read(timeout: .seconds(1))
             if extras == nil, !Task.isCancelled {

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <title>Cabinet</title>
+  <defs>
+    <linearGradient id="rim" x2=".32" y2="1">
+      <stop stop-color="#e3ded9"/><stop offset=".2" stop-color="#615e61"/>
+      <stop offset=".52" stop-color="#282629"/><stop offset=".92" stop-color="#605b5d"/><stop offset="1" stop-color="#383539"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".3" y1="0" x2=".62" y2="1">
+      <stop stop-color="#484447"/><stop offset=".22" stop-color="#302f31"/>
+      <stop offset=".65" stop-color="#1b191b"/><stop offset="1" stop-color="#111113"/>
+    </linearGradient>
+    <linearGradient id="light" x1=".07" y1=".08" x2=".72" y2=".86">
+      <stop stop-color="#fff" stop-opacity=".32"/><stop offset=".28" stop-color="#fff" stop-opacity=".04"/>
+      <stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffc7ad" stop-opacity=".15"/>
+    </linearGradient>
+    <linearGradient id="top" x1=".13" y1=".03" x2=".75" y2="1">
+      <stop stop-color="#ffda8c"/><stop offset=".52" stop-color="#ffad45"/><stop offset="1" stop-color="#ff8023"/>
+    </linearGradient>
+    <linearGradient id="bottom" x1=".08" y1=".04" x2=".85" y2="1">
+      <stop stop-color="#ff9874"/><stop offset=".56" stop-color="#ff6641"/><stop offset="1" stop-color="#f13e24"/>
+    </linearGradient>
+    <linearGradient id="bevel" x2="0" y2="1">
+      <stop stop-color="#fff6cf"/><stop offset=".34" stop-color="#fff" stop-opacity=".24"/>
+      <stop offset=".78" stop-color="#f84002" stop-opacity=".25"/><stop offset="1" stop-color="#ff722d"/>
+    </linearGradient>
+    <filter id="shadow" x="-.3" y="-.4" width="1.6" height="2">
+      <feDropShadow dy="4" stdDeviation="3" flood-opacity=".7"/>
+      <feDropShadow dy="0" stdDeviation="6" flood-color="#ff5d1b" flood-opacity=".28"/>
+    </filter>
+    <path id="case" d="M64 2C86 2 101 2 111 9S126 27 126 64C126 101 122 111 111 119S86 126 64 126 27 126 17 119 2 101 2 64 6 17 17 9 42 2 64 2Z"/>
+  </defs>
+  <use href="#case" fill="#050405" stroke="url(#rim)" stroke-width="2.6"/>
+  <use href="#case" transform="translate(2.6 2.6) scale(.96)" fill="url(#glass)" stroke="url(#light)" stroke-width="2"/>
+  <g filter="url(#shadow)">
+    <g transform="rotate(-8 66 43)">
+      <rect x="27" y="29" width="78" height="33" rx="10" fill="#b64808"/>
+      <rect x="27" y="26" width="78" height="33" rx="10" fill="url(#top)" stroke="url(#bevel)" stroke-width="1.4"/>
+    </g>
+    <rect x="22" y="73" width="84" height="33" rx="10" fill="#942b1a"/>
+    <rect x="22" y="70" width="84" height="33" rx="10" fill="url(#bottom)" stroke="url(#bevel)" stroke-width="1.4"/>
+  </g>
+</svg>
