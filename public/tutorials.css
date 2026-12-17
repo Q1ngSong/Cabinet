@@ -1,0 +1,110 @@
+.tutorials {
+  max-width: clamp(710px, 102svh, 960px);
+  padding-block: clamp(56px, 6vw, 90px);
+  scroll-margin-top: clamp(-74px, -5vw, -40px);
+}
+.tutorial-heading, .lesson-bar, .lesson-controls, .lesson-controls label, #lesson-picker summary {
+  display: flex;
+  align-items: center;
+}
+.tutorial-heading { gap: 16px; margin-bottom: 20px; }
+.tutorial-heading span { color: var(--muted); border-left: 1px solid var(--line); padding-left: 16px; font-size: .925rem; }
+.lesson-bar { position: relative; justify-content: space-between; margin-bottom: 10px; }
+#lesson-picker { min-width: 0; }
+#lesson-picker summary { min-height: 44px; gap: 9px; list-style: none; }
+#lesson-picker summary::-webkit-details-marker { display: none; }
+#lesson-picker summary svg { flex: none; color: var(--accent); }
+#lesson-picker[open] summary svg { transform: rotate(180deg); }
+#lesson-title { font-size: 1.14rem; font-weight: 580; }
+#lesson-title .lesson-no { color: var(--accent); margin-right: 8px; }
+.lesson-controls button { display: grid; place-items: center; width: 44px; height: 44px; }
+.lesson-controls button:hover:enabled { color: var(--accent); }
+.lesson-controls button:disabled { opacity: .3; }
+.lesson-controls label { gap: 8px; padding-left: 18px; min-height: 44px; color: var(--muted); font-size: .92rem; cursor: pointer; }
+.lesson-controls input { appearance: none; width: 36px; height: 21px; padding: 3px; margin: 0; border-radius: 12px; background: #524e50; cursor: pointer; }
+.lesson-controls input::before { content: ""; display: block; width: 15px; height: 15px; background: white; border-radius: 50%; }
+.lesson-controls input:checked { background: var(--accent); }
+.lesson-controls input:checked::before { background: var(--paper); transform: translateX(15px); }
+#lesson-picker ol {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: min(330px, 48svh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 20px 56px #000a;
+}
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: #d8d7da;
+  font-size: .94rem;
+  line-height: 1.4;
+}
+.lesson img { border-radius: 5px; object-fit: cover; outline: 1px solid var(--line); }
+.lesson-no { font-variant-numeric: tabular-nums; }
+.lesson .lesson-no { color: var(--subtle); font-size: .8125rem; }
+.lesson:hover { background: #ffffff0c; color: var(--ink); }
+.lesson[aria-current], .lesson[aria-current] .lesson-no { color: var(--accent); }
+.lesson[aria-current] { background: #ffad791a; }
+.tutorials .shortcuts { display: grid; grid-template-columns: repeat(3, auto); gap: 6%; }
+.tutorial-player { position: relative; }
+.lesson-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 7vw, 72px);
+  height: clamp(50px, 7vw, 72px);
+  border-radius: 50%;
+  border: 1px solid #ffffff52;
+  color: white;
+  background: #0b0b0dc9;
+  box-shadow: 0 4px 24px #0006;
+}
+.lesson-play:hover, .lesson-play:focus-visible { background: var(--accent); color: var(--paper); }
+.tutorials video {
+  display: block;
+  aspect-ratio: 16/10;
+  object-position: center;
+  border-radius: 16px;
+  background: var(--paper);
+}
+.tutorials video:fullscreen { border-radius: 0; }
+.tutorials video::cue { background: #101012e6; color: white; }
+.tutorials #demo-description { color: var(--muted); margin-top: 16px; line-height: 1.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-controls input::before { transition: transform .17s; }
+}
+@media (max-width: 800px) {
+  .tutorials .shortcuts { grid-template-columns: auto; gap: 0; }
+}
+@media (max-width: 640px) {
+  .tutorial-heading { gap: 12px; margin-bottom: 12px; }
+  .tutorial-heading span { padding-left: 12px; font-size: .8125rem; }
+  .tutorials video { border-radius: 10px; }
+  #lesson-picker ol { grid-template-columns: 1fr; max-height: min(242px, 44svh); }
+  #lesson-picker summary { gap: 5px; }
+  #lesson-title { font-size: .92rem; }
+  #lesson-title .lesson-no { margin-right: 2px; }
+  .lesson-controls button { width: 34px; }
+  .lesson-controls label { gap: 5px; padding-left: 4px; font-size: .8rem; }
+}
+@media (max-width: 368px) {
+  .lesson-controls label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lesson { gap: 8px; padding-inline: 6px; font-size: .875rem; }
+}
