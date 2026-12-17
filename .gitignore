@@ -22,7 +22,6 @@ __pycache__/
 /public/*.md
 /public/assets/images/banner.svg
 /public/assets/videos/*
-!/public/assets/videos/menu-bar-demo.mp4
 !/public/assets/videos/zh/
 !/public/assets/videos/en/
 /public/assets/videos/*/*
