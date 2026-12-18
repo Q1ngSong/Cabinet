@@ -31,10 +31,10 @@
   and your music controls within reach.
 </p>
 
-[Download Cabinet](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Installation guide](#first-installation) · [简体中文](docs/README.zh-CN.md)
+[Download Cabinet](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [Installation guide](#first-installation) · [简体中文](docs/README.zh-CN.md)
 
-> 🎉 **[Cabinet 1.2.0](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.2.0)**
-> In **Beta Testing**, enable count alerts for WeChat, QQ, or NetEase Mail Master. When a number appears next to an app’s menu bar icon, you can see the icon on every row until the count clears or the timer expires.
+> 🎉 **[Cabinet 1.3.0](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.0) · Organize icons directly in the tray**
+> Press **⌥M** to open the tray, then hold **⌘** and drag a menu bar icon into any row. Drag between rows to move an icon, or hold **⌥** as you drag to keep it in both rows.
 
 ## Demo
 
@@ -48,13 +48,21 @@ Right-click the icon to open the tray, where each drawer appears as a row of ico
 
 ## Download
 
-[Download the latest DMG](https://github.com/Q1ngSong/Cabinet/releases/latest) for Macs with Apple Silicon running macOS 27.
+Cabinet runs on Apple Silicon Macs with macOS 27. [Download the latest DMG](https://github.com/Q1ngSong/Cabinet/releases/latest) or install with Homebrew.
+
+### Homebrew
+
+Run this command in Terminal. Homebrew adds [the project’s tap](https://github.com/Q1ngSong/homebrew-tap) automatically.
+
+```sh
+brew install --cask q1ngsong/tap/cabinet
+```
 
 ### First installation
 
 Cabinet is independently maintained. The annual Apple Developer Program fee is outside our budget for now. This release has no Developer ID signature and hasn't been notarized by Apple.
 
-1. Open the DMG and drag Cabinet into **Applications**. Then open the **Applications** folder and double-click Cabinet.
+1. If you downloaded the DMG, open it and drag Cabinet into **Applications**. Homebrew does this for you. Open Cabinet from **Applications**.
 2. If macOS can't verify the developer or check Cabinet for malicious software, continue only if you trust the download. Go to **System Settings → Privacy & Security** and click **Open Anyway**. See [Apple's instructions](https://support.apple.com/en-us/102445).
 3. Cabinet needs separate **Accessibility** permission to manage menu bar icons. Grant access during the first-run tutorial or later in Cabinet under **Settings → Diagnostics**.
 
@@ -93,11 +101,15 @@ Click the app icon in the upper left of Settings for Thanks, Getting started, Ch
 
 ### Can I show the same icon in more than one row?
 
-Yes. If Calendar is already in Work, drag it from **Discovered items** into Meetings and click **Apply**. You'll see Calendar in both rows.
+Yes. In the tray, hold **⌥ Option** and drag Calendar from Work to Meetings to keep it in both rows. Dragging without **⌥** moves Calendar to Meetings.
 
-Dragging Calendar directly from Work to Meetings moves it out of Work.
+In Settings, you can also drag Calendar from **Discovered items** into Meetings and click **Apply**.
 
 Icons from the same app appear and disappear together. You can place supported system icons in separate rows.
+
+### Can I see unread counts when WeChat is hidden?
+
+Yes. In **Beta Testing**, turn on **Menu bar count alerts** and select WeChat, QQ, or NetEase Mail Master. When a number appears next to the app’s menu bar icon, the icon appears on every row until the count clears or the timer expires. Cabinet can’t detect a dot or a color change alone.
 
 ### Does Cabinet need Screen Recording permission?
 
