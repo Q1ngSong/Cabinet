@@ -28,7 +28,9 @@ import Observation
     /// Tray changes the navigator has not finished applying.
     private var applying = 0
     private let dragLog = DiagnosticLog("trayDrag")
-    var isVisible: Bool { panel.isVisible }
+    /// Set while the panel only plays its closing animation; it can be reopened from there.
+    private var closing = false
+    var isVisible: Bool { panel.isVisible && !closing }
 
     init(model: CabinetModel, openSettings: @escaping () -> Void,
          navigate: @escaping (MenuBarRowNavigator.Action) -> Void) {
@@ -36,7 +38,10 @@ import Observation
         super.init()
         panel.contentView = MenuBarTrayContainerView(tray: view); panel.delegate = self
         panel.onInteraction = { [weak animation] in animation?.finish() }
-        panel.onKeyDown = { [weak view] in view?.handleKey($0) ?? false }
+        panel.onKeyDown = { [weak self] in
+            guard let self, !self.closing else { return false }
+            return self.view.handleKey($0)
+        }
         view.onSelectRow = { navigate(.select($0)) }
         view.onDragIcon = { [weak self] in self?.rowDragChanged(row: $0, item: $1, slot: $2, $3) }
         view.onRemoveIcon = { [weak self] in self?.remove($1, from: $0) }
@@ -67,6 +72,8 @@ import Observation
         isCornerAnchored = button?.window == nil
         model.trayVisible = true; model.refreshPermission()
         update()
+        closing = false; panel.ignoresMouseEvents = false
+        // Hide the live tray before the panel is ordered in, so its first frame is already the animation.
         animation.run(.opening, view: view, source: Self.animationSource(for: anchor), effect: model.trayAnimationEffect,
                       duration: model.trayAnimationDuration)
         panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(view)
@@ -94,16 +101,17 @@ import Observation
         capture.stop(); endDrag(settle: nil); view.setEditing(false)
         observationRevision += 1
         model.trayVisible = false
-        guard panel.isVisible else {
-            if !animated { animation.finish() }
-            return
-        }
+        // Another animated request while closing lets that closing play out.
+        guard panel.isVisible, !(closing && animated) else { return }
         view.finishSelectionAnimation()
-        if animated, let anchor {
-            animation.run(.closing, view: view, source: Self.animationSource(for: anchor), effect: model.trayAnimationEffect,
-                          duration: model.trayAnimationDuration)
-        } else { animation.finish() }
-        panel.orderOut(nil)
+        // The closing tray stays in its window until the animation ends; clicks pass through to what is below.
+        closing = true; panel.ignoresMouseEvents = true
+        animation.run(.closing, view: view, source: anchor.map(Self.animationSource) ?? .zero,
+                      effect: animated && anchor != nil ? model.trayAnimationEffect : .none,
+                      duration: model.trayAnimationDuration) { [weak self] in
+            guard let self else { return }
+            self.panel.orderOut(nil); self.closing = false; self.panel.ignoresMouseEvents = false
+        }
     }
 
     func stop() {

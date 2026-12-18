@@ -113,9 +113,10 @@ private struct GeneralPage: View {
     @Bindable var model: CabinetModel
     var body: some View {
         Form {
-            Section {
+            // One place for how Cabinet and its tray look and move.
+            Section(L10n.text("settings.appearance")) {
                 HStack {
-                    Text(L10n.text("settings.appearance"))
+                    Text(L10n.text("settings.appearance.theme"))
                     Spacer(minLength: 12)
                     HStack(spacing: 2) {
                         ForEach(["light", "dark", "system"], id: \.self) { appearance in
@@ -138,11 +139,12 @@ private struct GeneralPage: View {
                     .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 7))
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityElement(children: .contain)
-                    .accessibilityLabel(L10n.text("settings.appearance"))
+                    .accessibilityLabel(L10n.text("settings.appearance.theme"))
                 }
-            }
-            Section(L10n.text("settings.trayAnimation")) {
-                Picker(L10n.text("settings.trayAnimation.effect"), selection: $model.trayAnimationEffect) {
+                // The frost slider is hidden for now; the tray is always opaque (owner, 2026-12-19).
+                // Bring it back together with `MenuBarTrayStyle.offersFrost`.
+                // TrayAppearanceRows()
+                Picker(L10n.text("settings.trayAnimation"), selection: $model.trayAnimationEffect) {
                     ForEach(MenuBarTrayAnimation.Effect.allCases, id: \.self) { effect in
                         Text(L10n.text("settings.trayAnimation." + effect.rawValue)).tag(effect)
                     }

@@ -72,6 +72,9 @@ import QuartzCore
         updateMaterial()
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(accessibilityChanged),
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+        // Preferences can change on any thread; repaint on the main queue.
+        styleObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
+            object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.preferencesChanged() } }
         scroll.drawsBackground = false; scroll.hasVerticalScroller = false; scroll.borderType = .noBorder
         rows.autoresizingMask = [.width]
         selectionBackground.isHidden = true
@@ -218,17 +221,34 @@ import QuartzCore
         needsLayout = true
         if wasHidden != footer.isHidden { onResize?() }
     }
-    /// The snapshot fills its own surface. Capturing the solid layer too shifts its color in AppKit.
-    func animationSnapshot() -> CGImage? {
-        let wasHidden = background.isHidden
-        if background.isPlainSurface { background.isHidden = true }
-        defer { background.isHidden = wasHidden }
-        return MenuBarTrayGenieOverlay.snapshot(of: self)
+    /// The genie draws the backdrop with its own skin view and this paint, so only content is captured.
+    func animationSnapshot() -> MenuBarTrayGenieView.Snapshot? {
+        let paint = paintedPaint ?? MenuBarTrayPaint(dark: currentStyle().dark, frost: currentStyle().frost)
+        background.isHidden = true
+        defer { background.isHidden = hiddenForAnimation }
+        return MenuBarTrayGenieView.snapshot(of: self, paint: paint)
     }
 
+    /// While the genie draws the tray, the live tray, glass included, stays out of sight.
+    var hiddenForAnimation = false {
+        didSet { alphaValue = hiddenForAnimation ? 0 : 1; background.isHidden = hiddenForAnimation }
+    }
+    var backdropMaterial: MenuBarTraySkinView.Material? { background.material }
+
+    /// The chosen style and frost last painted, so unrelated preference writes repaint nothing.
+    private var paintedStyle: (MenuBarTrayStyle, Double)?
+    private var paintedPaint: MenuBarTrayPaint?
+    private var styleObserver: NSObjectProtocol?
+    /// The theme, through the panel's appearance, decides light or dark glass.
+    private func currentStyle() -> MenuBarTrayStyle {
+        MenuBarTrayStyle.current(dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+    }
     private func updateMaterial() {
+        let style = currentStyle()
+        paintedStyle = (style, style.frost)
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            let paint = MenuBarTrayPaint(dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+            let paint = MenuBarTrayPaint(dark: style.dark, frost: style.frost)
+            paintedPaint = paint
             background.update(paint)
             selectionBackground.update(paint, selected: true)
             title.textColor = paint.ink; mark.contentTintColor = paint.ink
@@ -239,6 +259,11 @@ import QuartzCore
                 attributes: [.foregroundColor: paint.secondary, .font: reset.font ?? NSFont.systemFont(ofSize: 10)])
             choices.forEach { $0.apply(paint) }
         }
+    }
+    private func preferencesChanged() {
+        let style = currentStyle()
+        guard paintedStyle?.0 != style || paintedStyle?.1 != style.frost else { return }
+        updateMaterial()
     }
     @objc private func accessibilityChanged() {
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { finishSelectionAnimation() }
@@ -371,6 +396,8 @@ import QuartzCore
 /// Transparent space belongs to the shadow, not the tray's layout or click target.
 @MainActor final class MenuBarTrayContainerView: NSView {
     let tray: MenuBarRowsView
+    /// The open and close animation, drawn in this window so the hand-over to the tray is one update.
+    let genie = MenuBarTrayGenieView()
     static let inset = MenuBarTraySkinView.shadowOutset
 
     static func size(for content: CGSize) -> CGSize {
@@ -382,7 +409,9 @@ import QuartzCore
         super.init(frame: CGRect(origin: .zero, size: Self.size(for: tray.preferredSize)))
         clipsToBounds = false
         tray.frame = bounds.insetBy(dx: Self.inset, dy: Self.inset)
-        addSubview(tray)
+        genie.frame = bounds
+        genie.autoresizingMask = [.width, .height]
+        addSubview(tray); addSubview(genie)
     }
     required init?(coder: NSCoder) { nil }
 
@@ -390,6 +419,7 @@ import QuartzCore
         tray.frame = CGRect(x: Self.inset, y: Self.inset,
                             width: max(0, bounds.width - 2 * Self.inset),
                             height: max(0, bounds.height - 2 * Self.inset))
+        genie.frame = bounds
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {

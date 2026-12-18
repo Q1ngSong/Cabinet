@@ -1,12 +1,8 @@
 import QuartzCore
 
 /// Pure geometry of the genie effect: where each horizontal edge of the tray is at a given progress,
-/// how strips are placed between those edges, and how the snapshot hands over to the live panel.
+/// how strips are placed between those edges, and how the drawing fades in from the source.
 nonisolated enum MenuBarTrayGenie {
-    /// Progress at which the outline is final; the remaining span fades the snapshot out over the live panel.
-    static let settle = 0.86
-    /// Each strip reaches this fraction into the next one, which is drawn on top, so no seam can open.
-    static let overlap = 0.1
     /// Progress over which the snapshot fades in from the collapsed source point.
     static let fadeIn = 0.08
 
@@ -17,9 +13,9 @@ nonisolated enum MenuBarTrayGenie {
     static func rows(forHeight height: CGFloat) -> Int { max(18, min(40, Int(height / 12))) }
 
     /// Edges from the top of the tray to its bottom. The lower part leaves the source first and widens
-    /// while the upper part still forms a narrow neck; every row reaches its final place at `settle`.
+    /// while the upper part still forms a narrow neck; every row reaches its final place at progress 1.
     static func outline(progress: Double, target: CGRect, source: CGPoint, rows: Int) -> [Edge] {
-        let shape = min(1, max(0, progress / settle))
+        let shape = min(1, max(0, progress))
         let lag = 0.45, neck = min(24, target.width), count = max(1, rows)
         return (0...count).map { row in
             let v = Double(row) / Double(count)
@@ -33,27 +29,38 @@ nonisolated enum MenuBarTrayGenie {
         }
     }
 
-    /// One quad per strip, bottom-left, bottom-right, top-right, top-left. Every strip but the last is
-    /// extended by `overlap` past its lower edge along its own slope.
+    /// One quad per strip between neighbouring edges, bottom-left, bottom-right, top-right, top-left.
+    /// Strips meet edge to edge, so translucent content is never drawn twice.
     static func quads(_ edges: [Edge]) -> [[CGPoint]] {
-        zip(edges, edges.dropFirst()).enumerated().map { index, pair in
-            let (top, edge) = pair
-            let reach = index == edges.count - 2 ? 0 : CGFloat(overlap)
-            let bottom = Edge(y: edge.y + (edge.y - top.y) * reach, minX: edge.minX + (edge.minX - top.minX) * reach,
-                              maxX: edge.maxX + (edge.maxX - top.maxX) * reach)
-            return [CGPoint(x: bottom.minX, y: bottom.y), CGPoint(x: bottom.maxX, y: bottom.y),
-                    CGPoint(x: top.maxX, y: top.y), CGPoint(x: top.minX, y: top.y)]
+        zip(edges, edges.dropFirst()).map { top, bottom in
+            [CGPoint(x: bottom.minX, y: bottom.y), CGPoint(x: bottom.maxX, y: bottom.y),
+             CGPoint(x: top.maxX, y: top.y), CGPoint(x: top.minX, y: top.y)]
         }
     }
 
-    /// The live panel is shown, under the snapshot, once the outline has settled.
-    static func showsPanel(at progress: Double) -> Bool { progress > settle }
-
-    /// Fades in from the collapsed point, then out over the settled span to reveal the live panel.
-    static func snapshotOpacity(at progress: Double) -> Double {
-        let reveal = max(0, (progress - settle) / (1 - settle))
-        return max(0, min(1, progress / fadeIn, 1 - reveal))
+    /// The tray's rounded outline bent like the strips, as one closed path. It is sampled more finely than
+    /// the strips so the corners stay round; at progress 1 it is the tray's rounded rectangle.
+    static func shape(progress: Double, target: CGRect, source: CGPoint) -> CGPath {
+        let path = CGMutablePath()
+        guard target.width > 0, target.height > 0 else { return path }
+        let rows = max(60, Int(target.height / 2))
+        let edges = outline(progress: progress, target: target, source: source, rows: rows)
+        let radius = min(MenuBarTrayPaint.cornerRadius, target.width / 2, target.height / 2)
+        // How far the rounded corner pulls each edge in, as a share of the tray's width.
+        let inset = (0...rows).map { row -> CGFloat in
+            let y = CGFloat(row) / CGFloat(rows) * target.height
+            let d = y < radius ? radius - y : max(0, y - (target.height - radius))
+            return (radius - (radius * radius - d * d).squareRoot()) / target.width
+        }
+        let left = zip(edges, inset).map { CGPoint(x: $0.minX + $1 * ($0.maxX - $0.minX), y: $0.y) }
+        let right = zip(edges, inset).map { CGPoint(x: $0.maxX - $1 * ($0.maxX - $0.minX), y: $0.y) }
+        path.addLines(between: left + right.reversed())
+        path.closeSubpath()
+        return path
     }
+
+    /// Fades in from the collapsed point; fully opaque once it has left the source.
+    static func opacity(at progress: Double) -> Double { max(0, min(1, progress / fadeIn)) }
 
     /// Projective transform taking a layer of `size`, anchored at its origin, onto a quad ordered
     /// bottom-left, bottom-right, top-right, top-left. Nil for a degenerate quad.
