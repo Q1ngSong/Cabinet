@@ -31,7 +31,7 @@
   and your music controls within reach.
 </p>
 
-[Download Cabinet](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [Installation guide](#first-installation) · [简体中文](docs/README.zh-CN.md)
+[Download Cabinet](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [Installation guide](#first-installation) · [Discussions](#discussions) · [简体中文](docs/README.zh-CN.md)
 
 > 🎉 **[Cabinet 1.3.0](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.0) · Organize icons directly in the tray**
 > Press **⌥M** to open the tray, then hold **⌘** and drag a menu bar icon into any row. Drag between rows to move an icon, or hold **⌥** as you drag to keep it in both rows.
@@ -117,6 +117,15 @@ No. Cabinet uses the app's own icon for [previews](docs/MENUBAR_APIS.md#using-ca
 
 If the icons don't change when you switch rows, open **Settings → Diagnostics** to check Accessibility access and menu bar status. You can also see what went wrong and copy a diagnostic report there.
 
+## Discussions
+
+Join us in [GitHub Discussions](https://github.com/Q1ngSong/Cabinet/discussions) to share your menu bar layout and swap tips.
+
+- **Found a bug or have an idea for improving Cabinet?** [Open an issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose) in English or Chinese. No fork is needed. For bugs, include your macOS and Cabinet versions and the steps to reproduce the problem.
+- **Have a fix, translation, or documentation improvement?** [Open a pull request](#contributing) against `develop`. Even a small clarification helps.
+
+If Cabinet makes your menu bar easier to use, [give it a Star ⭐](https://github.com/Q1ngSong/Cabinet) to help others find it.
+
 ## Build locally
 
 Requires macOS 27 and an Xcode or Command Line Tools installation containing the macOS 27 SDK. This snapshot is built with Swift 6.4. Swift Package Manager downloads Sparkle for in-app updates.
@@ -162,8 +171,6 @@ git checkout develop
 ```
 
 Run `git sparse-checkout disable` to download the videos and restore the full working tree.
-
-You can also [open an issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose) in English or Chinese to report a bug or suggest an improvement. No fork or pull request is required.
 
 ## Support
 

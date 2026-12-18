@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GitHub Discussions / 参与讨论
+    url: https://github.com/Q1ngSong/Cabinet/discussions
+    about: Ask questions, share your setup, or discuss Cabinet’s limitations. / 交流用法、分享分组，或讨论屉的局限性。

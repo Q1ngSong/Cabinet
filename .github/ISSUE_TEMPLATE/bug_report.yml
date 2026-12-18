@@ -1,0 +1,69 @@
+name: Bug report / 问题反馈
+description: Report a problem using, installing, or updating Cabinet. / 反馈使用、安装或更新屉时遇到的问题。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. Issues are public. Remove personal details from screenshots and logs. For suspected vulnerabilities, follow the [security policy](https://github.com/Q1ngSong/Cabinet/blob/main/SECURITY.md).
+
+        中英文都可以。Issue 会公开显示，请遮住截图和日志中的个人信息。疑似安全漏洞请按[安全政策](https://github.com/Q1ngSong/Cabinet/blob/main/docs/SECURITY.zh-CN.md)私下报告。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem occur? / 在哪里遇到问题？
+      options:
+        - Menu bar or row switching / 菜单栏或切换行
+        - Tray or dragging icons / 托盘或拖动图标
+        - Settings or shortcuts / 设置或快捷键
+        - Update issues / 更新问题
+        - Opening Cabinet / 启动屉
+        - Other or unsure / 其他或不确定
+    validations:
+      required: true
+
+  - type: input
+    id: cabinet-version
+    attributes:
+      label: Cabinet version / 屉版本
+      description: For updates, include the old and new versions. Enter “unknown” if unsure. / 更新时请写明原版本和目标版本。不清楚可填“不确定”。
+      placeholder: 1.2.0 → 1.3.0
+    validations:
+      required: true
+
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version / 系统版本
+      description: Apple menu → About This Mac / 苹果菜单 → 关于本机
+      placeholder: "27.3"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: What did you click or run? For installs or updates, mention how you started them. / 出问题前，你点了什么按钮或运行了什么命令？如果涉及安装或更新，请说明使用的方式。
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened? / 实际结果
+      description: Paste the exact error or attach a screenshot with the window title. For icon problems, name the affected apps. / 有报错请粘贴原文，或附上包含窗口标题的截图。图标异常请写明受影响的应用。
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / 预期结果
+      description: For row switching, which icons should have stayed visible? / 如果是切行问题，你希望哪些图标继续显示？
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Additional details / 补充信息
+      description: For menu bar issues, check Accessibility in Settings → Diagnostics. Did anything restore the icons? / 如果是菜单栏问题，可补充「设置 → 诊断」中的辅助功能权限状态，以及哪些操作能让图标恢复。

@@ -29,7 +29,7 @@
   让菜单栏回归简单与宁静。
 </p>
 
-[下载最新版](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [首次安装](#首次安装)
+[下载最新版](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [首次安装](#首次安装) · [参与讨论](#参与讨论)
 
 > 🎉 **[屉 1.3.0](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.0) · 直接在托盘里整理图标**
 > 按 **⌥M** 打开托盘，按住 **⌘** 把菜单栏图标拖进任意一行。在行之间拖动可以移动图标，按住 **⌥** 再拖就能让它同时出现在两行。
@@ -115,6 +115,15 @@ brew install --cask q1ngsong/tap/cabinet
 
 如果切换后图标没变，可以打开「诊断」，检查辅助功能权限和菜单栏状态。这里也能查看出错原因、复制诊断信息。
 
+## 参与讨论
+
+欢迎来 [GitHub Discussions](https://github.com/Q1ngSong/Cabinet/discussions) 分享你的菜单栏布局，交流使用技巧。
+
+- **遇到 Bug 或有改进建议？** 欢迎用中文或英文[提 Issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose)，无需 Fork。反馈 Bug 时，请附上 macOS 和屉的版本，以及复现步骤。
+- **想修复问题、改进翻译或补充文档？** 欢迎向 `develop` 分支[提交 PR](#参与贡献)。哪怕只是把一句说明写得更清楚，也很有帮助。
+
+如果屉让你的菜单栏更顺手了，欢迎[给屉点个 Star ⭐](https://github.com/Q1ngSong/Cabinet)，让更多人发现它。
+
 ## 本地构建
 
 需要包含 macOS 27 SDK 的 Xcode 或 Command Line Tools。本次使用 Swift 6.4 构建，Swift Package Manager 会下载用于应用内更新的 Sparkle。
@@ -160,8 +169,6 @@ git checkout develop
 ```
 
 以后需要预览官网视频时，运行 `git sparse-checkout disable` 即可下载视频并恢复完整工作区。
-
-不方便提交 PR？可以直接[提 Issue](https://github.com/Q1ngSong/Cabinet/issues/new/choose) 反馈问题或提出建议，无需 Fork。中英文都可以。
 
 ## 社区交流
 

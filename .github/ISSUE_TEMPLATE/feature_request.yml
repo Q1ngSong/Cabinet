@@ -1,0 +1,25 @@
+name: Feature request / 功能建议
+description: Suggest a change that would make Cabinet more useful. / 说说你希望屉帮你简化哪项操作。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. A real example is enough. Please remove personal details from screenshots.
+
+        中英文都可以。举一个日常使用的例子就好，截图请隐去个人信息。
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do? / 你想完成什么操作？
+      description: How do you do it today, and where do you get stuck? / 你现在怎么做？哪一步不方便？
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help? / 你希望有什么变化？
+      description: Describe the result you want. For example, what should stay visible when you switch rows? / 说说你希望看到的效果。比如，切换行时哪些信息应该始终可见？
+    validations:
+      required: true
