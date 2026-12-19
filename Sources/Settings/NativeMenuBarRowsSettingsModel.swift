@@ -105,7 +105,7 @@ final class NativeMenuBarRowsSettingsModel {
     func liveItems(for key: String) -> [MenuBarItem] { items.filter { $0.selectionKey == key } }
     func isOffline(_ item: MenuBarItem) -> Bool { !items.contains { $0.id == item.id } }
     func itemStatus(_ item: MenuBarItem) -> String {
-        guard !isOffline(item) else { return "" }
+        guard !isOffline(item) else { return L10n.text("rows.settings.nativeOffline") }
         let key = !item.canMove ? "rows.settings.nativeReadOnly"
             : MenuBarItemName.isInputMenu(item) ? "rows.settings.nativeInputMenu"
             : item.systemIdentifier != nil || SiriMenuBarItem.identifies(item)
@@ -295,11 +295,12 @@ final class NativeMenuBarRowsSettingsModel {
 
     func selectRow(_ row: Int) async {
         guard !stopped, !Task.isCancelled, rowSelection == nil, !hasChanges, !applying, !loading,
-              service.rowConfiguration.isVisible(row) else { return }
+              service.rowConfiguration.rows.indices.contains(row) else { return }
         guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
         guard row != service.currentRow || service.visibilityIsSuspended else { readStatus(); return }
         messageKey = nil
-        let selection = navigator.submit(.select(row))
+        // Cycling skips a hidden row, but clicking its icons here shows it, like its shortcut does.
+        let selection = navigator.submit(service.rowConfiguration.isVisible(row) ? .select(row) : .jump(row))
         rowSelection = selection
         defer { rowSelection = nil }
         let success = await selection.value

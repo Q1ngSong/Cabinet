@@ -306,6 +306,8 @@ struct NativeMenuBarRowsSettingsPage: View {
 
     private func itemChip(_ item: MenuBarItem, showsName: Bool = false) -> some View {
         let iconSize: CGFloat = showsName || !MenuBarSystemIcons.isSystemItem(item) ? 24 : 18
+        // A remembered icon whose app is not detected now is drawn faded, apart from live ones.
+        let offline = model.isOffline(item)
         return HStack(spacing: 6) {
             Group {
                 if let image = model.images[item.id] {
@@ -316,6 +318,8 @@ struct NativeMenuBarRowsSettingsPage: View {
                     Image(systemName: "app").font(.system(size: iconSize)).frame(width: 24, height: 24)
                 }
             }
+            .saturation(offline ? 0 : 1)
+            .opacity(offline ? 0.4 : 1)
             if showsName {
                 Text(model.shortName(for: item)).font(SettingsTypography.caption).lineLimit(1)
                     .frame(maxWidth: 120, alignment: .leading).fixedSize(horizontal: true, vertical: false)

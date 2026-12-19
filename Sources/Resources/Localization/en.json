@@ -76,6 +76,7 @@
     "rows.settings.weatherName": "Weather",
     "rows.settings.systemItemName": "System item",
     "rows.settings.liveActivityName": "Live Activities",
+    "rows.settings.nativeOffline": "This icon isn't detected right now; the app may not be running.",
     "rows.settings.nativeReadOnly": "This system item was detected, but native row control is not available for it.",
     "app.statusHint": "Cabinet · Click for next row, right-click for tray",
     "app.shortcuts": "Shortcuts",
@@ -398,7 +399,9 @@
       "version": null,
       "date": null,
       "changes": [
-        "The tray now has a solid background that follows the theme under Appearance in Settings, light or dark. When the tray opens or closes, the whole tray bends with the genie effect into the menu bar icon, with no rectangular frame around it, and it no longer flashes or changes color at the end. Theme and tray animation are grouped in one section."
+        "The tray now has a solid background that follows the theme under Appearance in Settings, light or dark. When the tray opens or closes, the whole tray bends with the genie effect into the menu bar icon, with no rectangular frame around it, and it no longer flashes or changes color at the end. Theme and tray animation are grouped in one section.",
+        "In Settings rows, icons that aren't detected right now (the app may not be running) are drawn faded and gray, apart from running, detected icons; hover to see why.",
+        "Clicking the icons of a hidden row in Settings now switches to and shows that row; hidden rows are still skipped when cycling."
       ]
     },
     {
