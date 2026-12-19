@@ -37,6 +37,10 @@ import AppKit
 /// are the same material in every frame. Unlike Liquid Glass, the blur can take any shape.
 @MainActor final class MenuBarTraySkinView: NSView {
     static let shadowOutset: CGFloat = 32
+    /// The shadow's blur fades out over about twice its radius, so drop + 2 × radius stays inside the
+    /// panel's margin; a longer shadow would be cut in a straight line at the window's edge.
+    static let shadowRadius: CGFloat = 11
+    static let shadowDrop: CGFloat = 5
     private let isRow: Bool
     private let blur = NSVisualEffectView()
     /// Below the blur: a shadow drawn only outside the outline, so it never darkens the tray itself.
@@ -60,11 +64,14 @@ import AppKit
     /// What a backdrop shows, for checking that the tray and its animation agree.
     struct Material: Equatable {
         let dark: Bool, blurred: Bool, blur: CGFloat, tint: CGColor?, edge: CGColor?, edgeWidth: CGFloat, shadow: Float
+        /// Whether the lit rim shows and the shadow is hollowed out under the tray.
+        let rim: Bool, cutsShadow: Bool
     }
     var material: Material? {
         guard !isRow, let paint else { return nil }
         return Material(dark: paint.dark, blurred: !blur.isHidden, blur: blur.alphaValue, tint: surface.fillColor, edge: surface.strokeColor,
-                        edgeWidth: surface.lineWidth, shadow: dropShadow.shadowOpacity)
+                        edgeWidth: surface.lineWidth, shadow: dropShadow.shadowOpacity,
+                        rim: !rim.isHidden, cutsShadow: dropShadow.mask != nil)
     }
     private var selected = false
     private var hovered = false
@@ -79,9 +86,9 @@ import AppKit
         if !row {
             blur.material = .menu; blur.blendingMode = .behindWindow; blur.state = .active
             for host in [shadowHost, surfaceHost] { host.wantsLayer = true }
-            dropShadow.shadowColor = NSColor.black.cgColor; dropShadow.shadowRadius = 18; dropShadow.shadowOffset = CGSize(width: 0, height: -8)
+            dropShadow.shadowColor = NSColor.black.cgColor; dropShadow.shadowRadius = Self.shadowRadius
+            dropShadow.shadowOffset = CGSize(width: 0, height: -Self.shadowDrop)
             shadowCut.fillRule = .evenOdd
-            dropShadow.mask = shadowCut
             shadowHost.layer?.addSublayer(dropShadow)
             surfaceHost.layer?.addSublayer(surface)
             // Host layers are y up: the sheen and the rim's brightest part sit at the top.
@@ -112,7 +119,10 @@ import AppKit
             sheen.colors = [white(paint.dark ? 0.10 : 0.30), white(0)]
             sheen.isHidden = paint.solid
             rim.colors = paint.dark ? [white(0.38), white(0.08), white(0.16)] : [white(0.9), white(0.3), white(0.5)]
-            rim.isHidden = paint.strong
+            // A solid tray covers its own shadow, so nothing is drawn along its edge: an antialiased cut
+            // or a rim there would show as a light line between the tray and its shadow.
+            rim.isHidden = paint.solid
+            dropShadow.mask = paint.solid ? nil : shadowCut
             dropShadow.shadowOpacity = paint.dark ? 0.45 : 0.22
             CATransaction.commit()
         }
