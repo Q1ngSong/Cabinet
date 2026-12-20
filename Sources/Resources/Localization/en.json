@@ -113,6 +113,7 @@
     "rows.settings.shortcuts": "Set Shortcut…",
     "help.unavailable": "The help files are missing. Please reinstall Cabinet.",
     "rows.settings.rowIconHelp": "{0}; {1}",
+    "rows.settings.locationWarning": "This app or its helper is running outside /Applications. macOS may hide its icon when Cabinet hides other icons. Try reopening the app from /Applications.",
     "rows.settings.nativeLinked": "All menu bar items from this app share row membership and visibility.",
     "rows.settings.nativeItems": "{0} items",
     "rows.settings.showRow": "Show this row",
@@ -355,6 +356,7 @@
     "shortcuts.directRows": "Jump to row n",
     "shortcuts.rowPattern": "Option + row number",
     "diagnostics.partial": "Available with discovery warnings",
+    "diagnostics.locationWarnings": "App location warnings ({0})",
     "diagnostics.details": "Discovery details",
     "diagnostics.partialHint": "Some processes could not be fully read or identified. Other items continue to follow their rows. Details update automatically as discovery recovers.",
     "settings.notificationCenterLinkBeta": "Notification Center link",
@@ -460,6 +462,7 @@
       "version": null,
       "date": null,
       "changes": [
+        "Menu bar settings now mark apps whose icons macOS may hide because of where they run. Diagnostics lists these apps.",
         "Command-drag custom menu bar icons to arrange them separately in each row. The same shortcut can have a different position in each row.",
         "In Settings → Menu bar, click the plus button under Custom Items or drag in apps and folders to add shortcuts. Drag shortcuts into rows to switch them with each row, or manage them in the tray. Apps use their original icons by default. You can also choose a symbol and color.",
         "The tray now has a solid background that follows the theme under Appearance in Settings, light or dark. When the tray opens or closes, the whole tray bends with the genie effect into the menu bar icon, with no rectangular frame around it, and it no longer flashes or changes color at the end. Theme and tray animation are grouped in one section.",

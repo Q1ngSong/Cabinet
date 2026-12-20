@@ -24,6 +24,15 @@ struct DiagnosticsPage: View {
                 LabeledContent(L10n.text("diagnostics.discoveredItems"), value: "\(model.editor.discoveredItemCount)")
                 LabeledContent(L10n.text("diagnostics.currentRow"), value: "\(model.service.currentRow + 1) / \(model.service.rowConfiguration.rows.count)")
                 LabeledContent(L10n.text("diagnostics.hiding"), value: visibilityStatus)
+                let apps = model.editor.locationWarningNames
+                if !apps.isEmpty {
+                    DisclosureGroup(L10n.text("diagnostics.locationWarnings", String(apps.count))) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(L10n.text("rows.settings.locationWarning")).foregroundStyle(.secondary)
+                            Text(apps.joined(separator: "\n")).textSelection(.enabled)
+                        }.font(SettingsTypography.caption).padding(.vertical, 4)
+                    }
+                }
                 if !model.diagnosticsDetails.isEmpty {
                     DisclosureGroup(L10n.text("diagnostics.details")) {
                         VStack(alignment: .leading, spacing: 8) {

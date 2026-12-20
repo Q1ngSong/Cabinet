@@ -185,7 +185,7 @@ final class CabinetModel {
     }
 
     func copyDiagnostics() -> Bool {
-        let report = """
+        var report = """
         \(AppIdentity.brandName) \(CabinetApp.version)
         macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
         App: \(Bundle.main.bundleURL.path)
@@ -198,6 +198,10 @@ final class CabinetModel {
         Issue: \(diagnosticsIssue ?? "none")
         Details: \(diagnosticsDetails.isEmpty ? "none" : diagnosticsDetails.joined(separator: "\n"))
         """
+        let apps = editor.locationWarningNames
+        if !apps.isEmpty {
+            report += "\nApps with menu bar location warnings: " + apps.joined(separator: ", ")
+        }
         NSPasteboard.general.clearContents()
         return NSPasteboard.general.setString(report, forType: .string)
     }

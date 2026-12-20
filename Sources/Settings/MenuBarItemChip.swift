@@ -33,8 +33,39 @@ struct MenuBarItemChip: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(MenuBarItemName.isLiveActivity(item) || NativeMenuExtra.identify(item) != nil
             ? model.shortName(for: item) : item.title)
-        .accessibilityValue(model.itemStatus(item))
-        .help(model.help(for: item, showsName: showsName))
+    }
+}
+
+/// Apply to the Menu itself because macOS can omit overlays inside a menu label.
+struct MenuBarItemHints: ViewModifier {
+    let model: NativeMenuBarRowsSettingsModel
+    let item: MenuBarItem
+    var grouped = false
+    var assigned = false
+
+    func body(content: Content) -> some View {
+        let status = model.itemStatus(item, grouped: grouped)
+        return content
+            .overlay(alignment: .topLeading) {
+                if assigned {
+                    Circle().fill(Color.green).frame(width: 6, height: 6)
+                        .overlay { Circle().strokeBorder(.black.opacity(0.25), lineWidth: 0.5) }
+                        .padding(.leading, 22).padding(.top, 2)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if model.locationWarnings.contains(item, grouped: grouped) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .symbolRenderingMode(.palette).foregroundStyle(.black, .yellow)
+                        .font(.system(size: 12, weight: .semibold))
+                        .shadow(color: .black.opacity(0.35), radius: 1)
+                        .padding(.leading, 2).padding(.bottom, 1)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .accessibilityValue(assigned ? status + ". " + L10n.text("rows.settings.assigned") : status)
+            .help(model.help(for: item, showsName: grouped))
     }
 }
 

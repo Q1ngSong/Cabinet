@@ -10,6 +10,8 @@ final class NativeMenuBarRowsSettingsModel {
     private(set) var knownItems: [String: MenuBarItem] = [:]
     private(set) var images: [String: CGImage] = [:]
     private(set) var applicationNames: [String: String] = [:]
+    private(set) var locationWarnings = MenuBarLocationWarnings()
+    var locationWarningNames: [String] { locationWarnings.appNames(using: applicationNames) }
     private(set) var currentRow: Int
     private(set) var available: Bool
     private(set) var visibilityIsSuspended: Bool
@@ -146,8 +148,9 @@ final class NativeMenuBarRowsSettingsModel {
         return items.filter { $0.selectionKey == key }
     }
     func isOffline(_ item: MenuBarItem) -> Bool { !item.isCustom && !items.contains { $0.id == item.id } }
-    func itemStatus(_ item: MenuBarItem) -> String {
-        specificHint(for: item) ?? L10n.text("rows.settings.nativeLinked")
+    func itemStatus(_ item: MenuBarItem, grouped: Bool = false) -> String {
+        let status = specificHint(for: item) ?? L10n.text("rows.settings.nativeLinked")
+        return locationWarnings.annotate(status, for: item, grouped: grouped)
     }
     private func specificHint(for item: MenuBarItem) -> String? {
         if item.isCustom { return L10n.text("rows.settings.customHint") }
@@ -160,6 +163,10 @@ final class NativeMenuBarRowsSettingsModel {
         return nil
     }
     func help(for item: MenuBarItem, showsName: Bool = false) -> String {
+        let hint = iconHint(for: item, showsName: showsName)
+        return locationWarnings.annotate(hint, for: item, grouped: showsName)
+    }
+    private func iconHint(for item: MenuBarItem, showsName: Bool) -> String {
         let name = shortName(for: item)
         if showsName {
             let namedSystemItem = MenuBarItemName.isLiveActivity(item) || MenuBarItemName.isInputMenu(item)
@@ -215,6 +222,7 @@ final class NativeMenuBarRowsSettingsModel {
         let found = await service.inventory()
         guard !stopped, !Task.isCancelled else { return }
         inventoryRevision = service.inventoryRevision
+        locationWarnings = MenuBarLocationWarnings(items: found)
         icons.rememberApplications(in: found)
         // Native discovery migrates old per-item keys; retain a draft only after a user edit.
         if !hasChanges { resetDraft() }

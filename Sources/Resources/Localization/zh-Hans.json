@@ -113,6 +113,7 @@
     "rows.settings.shortcuts": "设置快捷键…",
     "help.unavailable": "帮助文件缺失，请重新安装屉。",
     "rows.settings.rowIconHelp": "{0}；{1}",
+    "rows.settings.locationWarning": "此应用或其辅助进程在「应用程序」文件夹（/Applications）之外运行。收纳其他图标时，macOS 可能也会隐藏它。请尝试从「应用程序」文件夹重新打开此应用。",
     "rows.settings.nativeLinked": "同一应用的所有菜单栏项目会一起加入各行，并一起显示或隐藏。",
     "rows.settings.nativeItems": "{0} 个项目",
     "rows.settings.showRow": "显示此行",
@@ -355,6 +356,7 @@
     "shortcuts.directRows": "直达第 n 行",
     "shortcuts.rowPattern": "Option + 行号",
     "diagnostics.partial": "可用，部分项目读取异常",
+    "diagnostics.locationWarnings": "应用位置提示（{0}）",
     "diagnostics.details": "读取详情",
     "diagnostics.partialHint": "部分进程暂时无法完整读取或确认身份，其他项目仍按行显示。读取恢复后，这里的信息会自动更新。",
     "settings.notificationCenterLinkBeta": "通知中心联动",
@@ -460,6 +462,7 @@
       "version": null,
       "date": null,
       "changes": [
+        "在菜单栏设置中用黄色警示图标标出可能因运行位置而被 macOS 隐藏的应用，并在诊断中列出这些应用。",
         "按住 ⌘ 拖动菜单栏中的自定义图标，可以为每一行单独调整位置。同一个快捷方式在不同行也能放在不同位置。",
         "在「设置 → 菜单栏」的「自定义的项目」中，点击加号或拖入应用和文件夹即可添加快捷方式。把快捷方式拖到行里就能随行切换，也可以在托盘中管理。应用默认使用原图标，还可自选图案和颜色。",
         "托盘背景改为不透明，跟随「设置」页「外观」中的主题变为浅色或深色。展开和收起时，整个托盘随神奇效果一起弯曲并收进菜单栏图标，周围不再露出矩形框，动画结束时不再闪烁或变色。主题和托盘动画合并到同一组设置中。",

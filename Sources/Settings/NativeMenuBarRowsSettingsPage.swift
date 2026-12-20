@@ -217,16 +217,9 @@ struct NativeMenuBarRowsSettingsPage: View {
             } label: { MenuBarItemChip(model: model, item: item, showsName: true) }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden)
                 .frame(height: 32)
-                .overlay(alignment: .topLeading) {
-                    if assigned.contains(item.selectionKey) {
-                        Circle().fill(Color.green).frame(width: 6, height: 6)
-                            .overlay { Circle().strokeBorder(.black.opacity(0.25), lineWidth: 0.5) }
-                            .padding(.leading, 22).padding(.top, 2)
-                            .allowsHitTesting(false).accessibilityHidden(true)
-                    }
-                }
-                .accessibilityValue([model.itemStatus(item), assigned.contains(item.selectionKey)
-                    ? L10n.text("rows.settings.assigned") : ""].filter { !$0.isEmpty }.joined(separator: ". "))
+                .modifier(MenuBarItemHints(
+                    model: model, item: item, grouped: true, assigned: assigned.contains(item.selectionKey)
+                ))
                 .onDrag { itemDrag.begin(MenuBarItemDrag(key: item.selectionKey)) }
                 .onDragSessionUpdated { if case .ended = $0.phase { itemDrag.cancel() } }
                 .disabled(!item.canMove || model.applying)
@@ -298,7 +291,10 @@ struct NativeMenuBarRowsSettingsPage: View {
                         let highlighted = focusedMembership == membership || focusedRemove == membership
                             || (selectedMembership == membership && focusedMembership == nil && focusedRemove == nil)
                         HStack(spacing: 4) {
-                            ForEach(model.rowItems(for: key)) { item in MenuBarItemChip(model: model, item: item) }
+                            ForEach(model.rowItems(for: key)) { item in
+                                MenuBarItemChip(model: model, item: item)
+                                    .modifier(MenuBarItemHints(model: model, item: item))
+                            }
                         }
                         .padding(4).background(Color.primary.opacity(highlighted || showsRemove ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 6))
                         .overlay {
