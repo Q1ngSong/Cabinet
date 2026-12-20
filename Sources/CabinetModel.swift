@@ -33,6 +33,7 @@ final class CabinetModel {
     let navigator: MenuBarRowNavigator
     let shortcuts: CabinetShortcuts
     let updates: AppUpdates
+    let customItems: CustomItemController
     let notificationCenterLink: NotificationCenterLink
     @ObservationIgnored var showTutorial: () -> Void = {}
     @ObservationIgnored var previewTrayAnimation: () -> Void = {}
@@ -86,17 +87,22 @@ final class CabinetModel {
     init(service: NativeMenuBarService? = nil, beforeUpdateRelaunch: @escaping @MainActor () async -> Void = {}) {
         updates = AppUpdates(beforeRelaunch: beforeUpdateRelaunch)
         let preferences = MenuBarPreferences()
-        let service = service ?? NativeMenuBarService(configuration: preferences.rows, currentRow: preferences.currentRow,
+        let catalog = CustomItemCatalog(defaults: service == nil ? preferences.defaults : nil)
+        let service = service ?? NativeMenuBarService(configuration: catalog.restoring(preferences.rows),
+                                           currentRow: preferences.currentRow,
                                            inputMenu: NativeInputMenuVisibility.shared,
                                            siri: NativeSiriVisibility.shared,
                                            vpn: NativeMenuExtraVisibility.vpn,
                                            timeMachine: NativeMenuExtraVisibility.timeMachine,
-                                           save: { preferences.saveRows($0, current: $1) })
+                                           save: { rows, current in
+                                               preferences.saveRows(catalog.savePlacements(in: rows), current: current)
+                                           })
         self.service = service
         notificationCenterLink = NotificationCenterLink(service: service)
         shortcuts = CabinetShortcuts(rows: service.rowConfiguration)
         navigator = MenuBarRowNavigator(service: service)
-        editor = NativeMenuBarRowsSettingsModel(service: service, navigator: navigator)
+        customItems = CustomItemController(service: service, catalog: catalog)
+        editor = NativeMenuBarRowsSettingsModel(service: service, navigator: navigator, customController: customItems)
         navigator.didChange = { [weak self] in
             guard let self else { return }
             shortcuts.updateRows(service.rowConfiguration)
@@ -161,7 +167,7 @@ final class CabinetModel {
         }
         var images = editor.images
         for item in items where images[item.id] == nil {
-            images[item.id] = editor.icons.preview(for: item)?.image
+            images[item.id] = editor.image(for: item, includeFallback: true)
         }
         return TrayContent(configuration: configuration, selectedRow: navigator.selectedRow,
                            items: items, images: images)

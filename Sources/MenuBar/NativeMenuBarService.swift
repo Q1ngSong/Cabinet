@@ -243,6 +243,13 @@ final class NativeMenuBarService: MenuBarService {
         guard await waitForUpdate(), revision == epoch,
               row == nil || currentRow == previousRow,
               Self.normalized(baseline) == Self.normalized(rowConfiguration) else { return false }
+        // Deleting a shortcut only forgets its placements. Keep Show All and any hidden-row visit.
+        if manuallySuspended, row == nil, removesOnlyShortcut(configuration) {
+            rowConfiguration = configuration
+            save(configuration, currentRow)
+            feed.send(())
+            return true
+        }
         let wasSuspended = suspended
         defer { if wasSuspended != suspended { feed.send(()) } }
         manuallySuspended = false
@@ -253,6 +260,14 @@ final class NativeMenuBarService: MenuBarService {
         let target = keepCurrent ? currentRow
             : configuration.visibleRow(atOrAfter: row ?? min(currentRow, configuration.rows.count - 1))
         return await update(configuration: configuration, row: target, persist: true)
+    }
+
+    private func removesOnlyShortcut(_ configuration: MenuBarRows) -> Bool {
+        let removed = rowConfiguration.selectedKeys.subtracting(configuration.selectedKeys)
+        guard removed.count == 1, let key = removed.first, MenuBarItem.isShortcutKey(key) else { return false }
+        var expected = rowConfiguration
+        expected.remove(key)
+        return configuration == expected
     }
 
     func switchRow(to row: Int, allowingHidden: Bool) async -> Bool {

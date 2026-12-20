@@ -8,7 +8,6 @@ struct NativeMenuBarRowsSettingsPage: View {
     var showShortcuts: () -> Void = {}
     var showGuide: () -> Void = {}
     @ViewState private var addRowHovered = false
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var hoveredMembership: String?
     @ViewState private var selectedMembership: String?
@@ -17,6 +16,7 @@ struct NativeMenuBarRowsSettingsPage: View {
     @ViewState private var rowViewport: CGRect = .zero
     @ViewState private var inventoryHeight: CGFloat = 0
     @ViewState private var searchExpanded = false
+    @ViewState private var customDropTargeted = false
     @ViewState private var itemDrag = MenuBarItemDragSession()
     @FocusState private var searchFocused: Bool
     @FocusState private var focusedMembership: String?
@@ -28,7 +28,7 @@ struct NativeMenuBarRowsSettingsPage: View {
         SettingsPageTemplate {
             VStack(spacing: 0) {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: pinsInventory ? [.sectionHeaders] : []) {
                         HStack(spacing: 12) {
                             MenuBarIconPicker()
                                 .disabled(!showMenuBarIcon)
@@ -84,18 +84,22 @@ struct NativeMenuBarRowsSettingsPage: View {
         .onDisappear { itemDrag.cancel() }
     }
 
+    private var dashedPlus: some View {
+        Image(systemName: "plus").font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary).frame(width: 22, height: 22)
+            .background {
+                Circle().strokeBorder(Color.secondary.opacity(0.7),
+                    style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 3]))
+            }
+    }
+
     private var addRowCard: some View {
         let title = model.draft.title(for: model.draft.rows.count)
         return Button { model.resize(to: model.draft.rows.count + 1) } label: {
             ZStack {
                 Text(title).font(SettingsTypography.sectionTitle).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "plus").font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary).frame(width: 22, height: 22)
-                    .background {
-                        Circle().strokeBorder(Color.secondary.opacity(0.7),
-                            style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 3]))
-                    }
+                dashedPlus
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
@@ -148,34 +152,97 @@ struct NativeMenuBarRowsSettingsPage: View {
                 Text(!model.available ? model.unavailableMessage : L10n.text(model.loading ? "rows.settings.loading" : "rows.settings.noItems"))
                     .font(SettingsTypography.caption).foregroundStyle(.secondary)
             } else {
-                MenuBarIconTrayLayout(spacing: 8) {
-                    let assigned = model.draft.selectedKeys
-                    ForEach(model.filteredItems) { item in
-                        Menu {
-                            ForEach(model.draft.rows.indices, id: \.self) { row in
-                                Button(model.draft.title(for: row)) { model.insert(item.selectionKey, in: row) }
-                                    .disabled(model.draft.contains(item.selectionKey, in: row))
-                            }
-                        } label: { itemChip(item, showsName: true) }
-                            .menuStyle(.borderlessButton).menuIndicator(.hidden)
-                            .frame(height: 32)
-                            .overlay(alignment: .topLeading) {
-                                if assigned.contains(item.selectionKey) {
-                                    Circle().fill(Color.green).frame(width: 6, height: 6)
-                                        .overlay { Circle().strokeBorder(.black.opacity(0.25), lineWidth: 0.5) }
-                                        .padding(.leading, 22).padding(.top, 2)
-                                        .allowsHitTesting(false).accessibilityHidden(true)
-                                }
-                            }
-                            .accessibilityValue([model.itemStatus(item), assigned.contains(item.selectionKey)
-                                ? L10n.text("rows.settings.assigned") : ""].filter { !$0.isEmpty }.joined(separator: ". "))
-                            .onDrag { itemDrag.begin(MenuBarItemDrag(key: item.selectionKey)) }
-                            .onDragSessionUpdated { if case .ended = $0.phase { itemDrag.cancel() } }
-                            .disabled(!item.canMove || model.applying)
-                    }
-                }.padding(12).background { menuBarBackground }
+                inventoryTray { inventoryItems(model.filteredItems) }
+            }
+            customInventory
+        }
+    }
+
+    private func inventoryTray<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        MenuBarIconTrayLayout(spacing: 8) { content() }
+            .padding(12).background { MenuBarItemBackground() }
+    }
+
+    private var customInventory: some View {
+        let items = model.customItems
+        let add = L10n.text("rows.settings.customAdd")
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(L10n.text("rows.settings.customInventory")).font(SettingsTypography.sectionTitle)
+                Text("\(model.customCount)").font(SettingsTypography.caption).foregroundStyle(.secondary)
+            }
+            inventoryTray {
+                if items.isEmpty {
+                    let hint = model.customCount == 0 ? "rows.settings.customDrop" : "rows.settings.customNoMatches"
+                    Text(L10n.text(hint))
+                        .font(SettingsTypography.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .frame(height: 32)
+                }
+                inventoryItems(items)
+                Button { model.addCustom() } label: {
+                    dashedPlus.frame(width: 32, height: 32).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel(add).help(add).disabled(model.applying)
+            }
+            .overlay {
+                if customDropTargeted {
+                    RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2)
+                        .allowsHitTesting(false)
+                }
             }
         }
+        .contentShape(Rectangle())
+        .dropDestination(for: URL.self) { urls, _ in
+            isActive && !model.applying && model.acceptCustomDrop(urls)
+        } isTargeted: { customDropTargeted = $0 && isActive && !model.applying }
+    }
+
+    private func inventoryItems(_ items: [MenuBarItem]) -> some View {
+        let assigned = model.draft.selectedKeys
+        return ForEach(items) { item in
+            Menu {
+                ForEach(model.draft.rows.indices, id: \.self) { row in
+                    Button(model.draft.title(for: row)) { model.insert(item.selectionKey, in: row) }
+                        .disabled(model.draft.contains(item.selectionKey, in: row))
+                }
+                if item.isCustom {
+                    Divider()
+                    Button(L10n.text("rows.settings.customEdit")) { model.editCustom(item.selectionKey) }
+                    Button(L10n.text("rows.settings.customDelete"), role: .destructive) { confirmDeleteCustom(item) }
+                        .disabled(model.hasChanges || model.applying)
+                    if model.hasChanges {
+                        Text(L10n.text("rows.settings.customDeletePending"))
+                    }
+                }
+            } label: { MenuBarItemChip(model: model, item: item, showsName: true) }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden)
+                .frame(height: 32)
+                .overlay(alignment: .topLeading) {
+                    if assigned.contains(item.selectionKey) {
+                        Circle().fill(Color.green).frame(width: 6, height: 6)
+                            .overlay { Circle().strokeBorder(.black.opacity(0.25), lineWidth: 0.5) }
+                            .padding(.leading, 22).padding(.top, 2)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                }
+                .accessibilityValue([model.itemStatus(item), assigned.contains(item.selectionKey)
+                    ? L10n.text("rows.settings.assigned") : ""].filter { !$0.isEmpty }.joined(separator: ". "))
+                .onDrag { itemDrag.begin(MenuBarItemDrag(key: item.selectionKey)) }
+                .onDragSessionUpdated { if case .ended = $0.phase { itemDrag.cancel() } }
+                .disabled(!item.canMove || model.applying)
+        }
+    }
+
+    private func confirmDeleteCustom(_ item: MenuBarItem) {
+        guard item.isCustom, !model.hasChanges, !model.applying else { return }
+        let alert = NSAlert()
+        alert.icon = AppIdentity.appIcon
+        alert.messageText = L10n.text("rows.settings.customDeleteConfirm", model.shortName(for: item))
+        alert.informativeText = L10n.text("rows.settings.customDeleteDetail")
+        alert.addButton(withTitle: L10n.text("rows.settings.customDelete")).hasDestructiveAction = true
+        alert.addButton(withTitle: L10n.text("workspaces.cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn, !model.hasChanges, !model.applying else { return }
+        model.deleteCustom(item.selectionKey)
     }
 
     private func setSearchExpanded(_ expanded: Bool) {
@@ -186,7 +253,13 @@ struct NativeMenuBarRowsSettingsPage: View {
         if !expanded { searchFocused = false }
     }
 
+    // When icons wrap onto many lines, let the inventory scroll away to leave room for a row.
+    private var pinsInventory: Bool {
+        rowViewport.height - inventoryHeight >= 150
+    }
+
     private var visibleRowViewport: CGRect {
+        guard pinsInventory else { return rowViewport }
         // Before pinning, the rows already start below the inventory. Only its pinned height clips drops.
         let top = min(rowViewport.maxY, rowViewport.minY + inventoryHeight)
         return CGRect(x: rowViewport.minX, y: top, width: rowViewport.width, height: max(0, rowViewport.maxY - top))
@@ -225,7 +298,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                         let highlighted = focusedMembership == membership || focusedRemove == membership
                             || (selectedMembership == membership && focusedMembership == nil && focusedRemove == nil)
                         HStack(spacing: 4) {
-                            ForEach(model.rowItems(for: key)) { item in itemChip(item) }
+                            ForEach(model.rowItems(for: key)) { item in MenuBarItemChip(model: model, item: item) }
                         }
                         .padding(4).background(Color.primary.opacity(highlighted || showsRemove ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 6))
                         .overlay {
@@ -269,7 +342,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                         Text(L10n.text("rows.settings.drop")).font(SettingsTypography.caption).foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 12).frame(minHeight: 48, alignment: .leading)
-            }.background { menuBarBackground }
+            }.background { MenuBarItemBackground() }
                 .background { dropTarget(in: row) }
                 .disabled(model.applying)
         }
@@ -304,53 +377,6 @@ struct NativeMenuBarRowsSettingsPage: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(id)) } action: { rowActionFrames[id] = $0 }
     }
 
-    private func itemChip(_ item: MenuBarItem, showsName: Bool = false) -> some View {
-        let iconSize: CGFloat = showsName || !MenuBarSystemIcons.isSystemItem(item) ? 24 : 18
-        // A remembered icon whose app is not detected now is drawn faded, apart from live ones.
-        let offline = model.isOffline(item)
-        return HStack(spacing: 6) {
-            Group {
-                if let image = model.images[item.id] {
-                    ItemArtwork(image: image, colorScheme: colorScheme).equatable()
-                        .scaledToFit().frame(width: iconSize, height: iconSize)
-                        .frame(width: 24, height: 24)
-                } else {
-                    Image(systemName: "app").font(.system(size: iconSize)).frame(width: 24, height: 24)
-                }
-            }
-            .saturation(offline ? 0 : 1)
-            .opacity(offline ? 0.4 : 1)
-            if showsName {
-                Text(model.shortName(for: item)).font(SettingsTypography.caption).lineLimit(1)
-                    .frame(maxWidth: 120, alignment: .leading).fixedSize(horizontal: true, vertical: false)
-            }
-        }
-        .foregroundStyle(.primary).padding(.horizontal, 6).padding(.vertical, 4)
-        .help(model.help(for: item))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(MenuBarItemName.isLiveActivity(item) || NativeMenuExtra.identify(item) != nil
-            ? model.shortName(for: item) : item.title)
-        .accessibilityValue(model.itemStatus(item))
-    }
-
-    private var menuBarBackground: some View {
-        let shape = RoundedRectangle(cornerRadius: 10)
-        return Group {
-            if colorScheme == .dark {
-                Color.white.opacity(0.025)
-                    .glassEffect(.regular, in: shape)
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(0.12), radius: 3, x: 0, y: 1)
-            } else {
-                shape.fill(Color.primary.opacity(0.025))
-                    .overlay {
-                        shape.strokeBorder(Color.primary.opacity(0.045), lineWidth: 0.5)
-                    }
-            }
-        }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
     private func dropTarget(in row: Int, before key: String? = nil) -> MenuBarItemDropTarget {
         MenuBarItemDropTarget(session: itemDrag, enabled: isActive && !model.applying, viewport: visibleRowViewport) {
             model.drop($0, in: row, before: key)
@@ -370,16 +396,5 @@ struct NativeMenuBarRowsSettingsPage: View {
             guard alert.runModal() == .alertFirstButtonReturn, draft == model.draft else { return }
         }
         model.removeRow(at: row)
-    }
-}
-
-/// Reuse the tinted artwork while scrolling or hovering over adjacent items.
-private struct ItemArtwork: View, Equatable {
-    let image: CGImage
-    let colorScheme: ColorScheme
-
-    var body: some View {
-        let tinted = MenuBarTrayView.templateImage(image, color: colorScheme == .dark ? .white : .black)
-        Image(decorative: tinted ?? image, scale: 2).resizable()
     }
 }

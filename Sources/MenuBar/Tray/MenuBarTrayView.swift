@@ -142,7 +142,8 @@ final class MenuBarTrayView: NSView {
     }
     required init?(coder: NSCoder) { nil }
     private func updateDescription() {
-        let help = L10n.text(!item.canMove ? "rows.settings.nativeReadOnly"
+        let help = L10n.text(item.isCustom ? "rows.settings.customHint"
+            : !item.canMove ? "rows.settings.nativeReadOnly"
             : item.systemIdentifier != nil ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked")
         toolTip = item.title + "\n" + help
         setAccessibilityLabel(item.title); setAccessibilityHelp(help)

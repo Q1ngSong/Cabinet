@@ -67,6 +67,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             tray.preview(at: statusItem?.isVisible == true ? statusItem?.button : nil)
         }
         model.shortcuts.start(); model.service.start()
+        model.customItems.start()
         model.notificationCenterLink.start(enabled: model.notificationCenterLinkEnabled)
         model.updates.start()
         for code in [SIGTERM, SIGINT] {
@@ -176,6 +177,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func prepareForTermination() async {
         if let shutdownTask { await shutdownTask.value; return }
         shuttingDown = true
+        model.customItems.stop()
         model.notificationCenterLink.stop()
         model.navigator.stop(); tray.stop()
         model.editor.stop()
