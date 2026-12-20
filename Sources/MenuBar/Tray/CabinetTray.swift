@@ -332,12 +332,7 @@ import Observation
             if displayedRow != current { animation.finish(); displayedRow = current }
             panel.appearance = model.nativeAppearance
             panel.setAccessibilityLabel(AppIdentity.displayName)
-            view.show(items: content.items, configuration: content.configuration,
-                      current: current,
-                      message: model.diagnosticsIssue)
-            for item in content.items {
-                view.updateIcon(content.images[item.id], name: model.editor.shortName(for: item), for: item.id)
-            }
+            view.show(content, message: model.diagnosticsIssue)
             position(); view.layoutSubtreeIfNeeded(); view.revealSelection()
         } onChange: { [weak self] in
             Task { @MainActor in

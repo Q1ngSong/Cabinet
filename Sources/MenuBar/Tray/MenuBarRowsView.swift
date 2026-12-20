@@ -1,6 +1,12 @@
 import AppKit
 import QuartzCore
 
+struct TrayContent {
+    let configuration: MenuBarRows
+    let selectedRow: Int
+    let iconsByKey: [String: [TrayIcon]]
+}
+
 /// Native row layout for macOS 27 artwork and the fixed glass appearance.
 @MainActor final class MenuBarRowsView: NSView {
     static let rowHeight: CGFloat = 72
@@ -83,7 +89,8 @@ import QuartzCore
         setAccessibilityRole(.group); setAccessibilityLabel(L10n.text("tray.rows.title"))
     }
     required init?(coder: NSCoder) { nil }
-    func show(items: [MenuBarItem], configuration: MenuBarRows, current: Int, message: String? = nil) {
+    func show(_ content: TrayContent, message: String? = nil) {
+        let configuration = content.configuration
         setAccessibilityLabel(L10n.text("tray.rows.title"))
         if rowIndices != configuration.visibleRows {
             finishSelectionAnimation()
@@ -106,8 +113,8 @@ import QuartzCore
 
         for (index, choice) in choices.enumerated() {
             let row = rowIndices[index]
-            let group = configuration.rows[row].flatMap { key in items.filter { $0.selectionKey == key } }
-            choice.strip.show(items: group)
+            let group = configuration.rows[row].flatMap { content.iconsByKey[$0] ?? [] }
+            choice.strip.show(group)
             choice.empty.isHidden = !group.isEmpty
             choice.empty.stringValue = L10n.text(configuration.rows[row].isEmpty
                 ? "tray.rows.nativeEmpty" : "tray.rows.offline")
@@ -115,7 +122,7 @@ import QuartzCore
             choice.name.isHidden = configuration.names[row].isEmpty
             choice.needsLayout = true
             choice.setAccessibilityLabel(configuration.title(for: row))
-            choice.selected = row == current
+            choice.selected = row == content.selectedRow
         }
         reset.toolTip = L10n.text("rows.settings.nativeResetHelp")
         reset.setAccessibilityLabel(reset.toolTip)
@@ -275,9 +282,6 @@ import QuartzCore
     @objc private func quitPressed() { NSApp.terminate(nil) }
     @objc private func settingsPressed() { onOpenSettings?() }
     @objc private func resetPressed() { onReset?() }
-    func updateIcon(_ image: CGImage?, name: String, for id: String) {
-        choices.forEach { $0.strip.updateIcon(image, name: name, for: id) }
-    }
     override func layout() {
         super.layout()
         background.frame = bounds

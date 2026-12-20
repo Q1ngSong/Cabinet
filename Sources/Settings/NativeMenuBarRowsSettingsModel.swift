@@ -139,11 +139,7 @@ final class NativeMenuBarRowsSettingsModel {
     }
     func shortName(for item: MenuBarItem) -> String {
         if item.isCustom { return item.title }
-        return Self.shortName(for: item, applicationName: applicationNames[item.bundleID])
-    }
-    /// Status descriptions can be weather or connection state; app labels should remain recognizable.
-    static func shortName(for item: MenuBarItem, applicationName: String?) -> String {
-        MenuBarItemName.displayName(for: item, applicationName: applicationName)
+        return MenuBarItemName.displayName(for: item, applicationName: applicationNames[item.bundleID])
     }
     func liveItems(for key: String) -> [MenuBarItem] {
         if let entry = catalog.entry(key) { return [entry.item()] }
