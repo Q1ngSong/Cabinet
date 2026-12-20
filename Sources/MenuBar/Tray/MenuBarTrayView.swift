@@ -1,5 +1,11 @@
 import AppKit
 
+struct TrayIcon {
+    let item: MenuBarItem
+    let name: String
+    let image: CGImage?
+}
+
 /// Horizontal icon strip; the enclosing row owns selection and styling.
 @MainActor
 final class MenuBarTrayView: NSView {
@@ -73,29 +79,29 @@ final class MenuBarTrayView: NSView {
         return context.makeImage()
     }
 
-    func show(items: [MenuBarItem]) {
-        defer { surfaces.forEach { $0.ink = ink } }
-        if surfaces.map(\.item) == items { return }
-        if surfaces.map({ $0.item.id }) == items.map(\.id) {
-            for (surface, item) in zip(surfaces, items) { surface.item = item }
-            needsLayout = true; return
+    func show(_ icons: [TrayIcon]) {
+        if !surfaces.elementsEqual(icons, by: { $0.item.id == $1.item.id }) {
+            let previous = Dictionary(uniqueKeysWithValues: surfaces.map { ($0.item.id, $0) })
+            surfaces.forEach { $0.removeFromSuperview() }
+            surfaces = icons.map { icon in
+                let surface = previous[icon.item.id] ?? TraySurfaceView(item: icon.item)
+                surface.onClick = { [weak self] in self?.onSelect?() }
+                surface.onDrag = { [weak self] in self?.onDrag?($0, $1, $2) }
+                surface.onLongPress = { [weak self] in self?.onLongPress?() }
+                surface.onRemove = { [weak self] in self?.onRemove?($0) }
+                surface.editing = editing
+                grid.addSubview(surface)
+                return surface
+            }
+            needsLayout = true
         }
-        let previous = Dictionary(uniqueKeysWithValues: surfaces.map { ($0.item.id, $0) })
-        surfaces.forEach { $0.removeFromSuperview() }
-        surfaces = items.map { item in
-            let surface = previous[item.id] ?? TraySurfaceView(item: item)
-            surface.item = item
-            surface.onClick = { [weak self] in self?.onSelect?() }
-            surface.onDrag = { [weak self] in self?.onDrag?($0, $1, $2) }
-            surface.onLongPress = { [weak self] in self?.onLongPress?() }
-            surface.onRemove = { [weak self] in self?.onRemove?($0) }
-            surface.editing = editing
-            grid.addSubview(surface)
-            return surface
+        for (surface, icon) in zip(surfaces, icons) {
+            surface.item = icon.item
+            surface.ink = ink
+            surface.toolTip = icon.name
+            surface.pixels = icon.image
         }
-        needsLayout = true
     }
-    func updateImage(_ image: CGImage?, for id: String) { surfaces.first { $0.item.id == id }?.pixels = image }
     /// The icon being dragged out of this strip fades until the drag settles.
     func fade(_ id: String?) { surfaces.forEach { $0.alphaValue = $0.item.id == id ? 0.3 : 1 } }
     override func layout() {
@@ -142,9 +148,9 @@ final class MenuBarTrayView: NSView {
     }
     required init?(coder: NSCoder) { nil }
     private func updateDescription() {
-        let help = L10n.text(!item.canMove ? "rows.settings.nativeReadOnly"
+        let help = L10n.text(item.isCustom ? "rows.settings.customHint"
+            : !item.canMove ? "rows.settings.nativeReadOnly"
             : item.systemIdentifier != nil ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked")
-        toolTip = item.title + "\n" + help
         setAccessibilityLabel(item.title); setAccessibilityHelp(help)
     }
     private func updateArtwork() {

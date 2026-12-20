@@ -2,62 +2,70 @@ import AppKit
 import QuartzCore
 
 /// Times tray transitions. Each display frame moves the progress, asks `MenuBarTrayGenie` for the
-/// outline and lets `MenuBarTrayGenieOverlay` draw it; the live panel appears under the overlay once
-/// the shape has settled. A reversal in either direction continues from the current shape.
+/// outline and lets the tray window's `MenuBarTrayGenieView` draw it over the hidden live tray. A
+/// reversal in either direction continues from the current shape.
 @MainActor final class MenuBarTrayAnimation: NSObject {
     enum Effect: String, CaseIterable { case genie, none }
     enum Transition { case opening, closing }
     nonisolated static let defaultDuration = 0.45
     nonisolated static let durationRange = 0.2...1.2
 
-    private let overlay = MenuBarTrayGenieOverlay()
-    private weak var livePanel: NSWindow?
+    private weak var tray: MenuBarRowsView?
+    private weak var genie: MenuBarTrayGenieView?
     private var link: CADisplayLink?
     private var motion: Motion?
+    /// Runs once closing ends, whether it played out, was cut short or had no animation.
+    private var onClosed: (() -> Void)?
+    /// Where the shape leaves the icon, in the genie view's coordinates, while a transition plays.
+    var origin: CGPoint? { motion?.source }
 
     private struct Motion {
         let transition: Transition
         let started: CFTimeInterval
         let from: Double
         let duration: TimeInterval
-        /// Tray frame and source point in overlay coordinates.
-        let target: CGRect
+        /// Where the shape starts, in the genie view's coordinates.
         let source: CGPoint
         var progress: Double
     }
 
-    /// Call before ordering the live panel in or out. `source` is where the shape starts, in screen coordinates.
-    func run(_ transition: Transition, view: MenuBarRowsView, source: CGPoint, effect: Effect, duration: TimeInterval) {
-        let current = motion?.progress
+    /// Call while the tray's panel is ordered in. `source` is where the shape starts, in screen coordinates.
+    /// `closed` runs when a closing transition ends; reopening first drops it.
+    func run(_ transition: Transition, view: MenuBarRowsView, source: CGPoint, effect: Effect,
+             duration: TimeInterval, closed: (() -> Void)? = nil) {
+        onClosed = transition == .closing ? closed : nil
         guard effect == .genie, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-              let window = view.window, view.bounds.width > 0, view.bounds.height > 0 else { return finish() }
-        let tray = window.convertToScreen(view.convert(view.bounds, to: nil))
-        // Closing straight after opening reuses the same strips; anything else gets a fresh snapshot.
-        if !(transition == .closing && motion?.transition == .opening && overlay.hasSnapshot) {
-            guard let image = view.animationSnapshot() else { return finish() }
-            overlay.load(image, tray: tray, source: source, over: window)
+              let genie = (view.superview as? MenuBarTrayContainerView)?.genie, let window = view.window,
+              view.bounds.width > 0, view.bounds.height > 0 else { return finish() }
+        let target = genie.convert(view.bounds, from: view)
+        // A reversal keeps the strips on screen; the hidden live tray is captured only when nothing plays.
+        if motion == nil || !genie.hasSnapshot {
+            guard let snapshot = view.animationSnapshot() else { return finish() }
+            genie.load(snapshot, tray: target)
         }
-        livePanel = window
-        // Closing a settled tray skips the handover span, which only matters while opening.
-        let start = transition == .opening ? (current ?? 0) : min(current ?? 1, MenuBarTrayGenie.settle)
+        let point = genie.convert(window.convertPoint(fromScreen: source), from: nil)
+        let start = motion?.progress ?? (transition == .opening ? 0 : 1)
         motion = Motion(transition: transition, started: CACurrentMediaTime(), from: start,
                         duration: min(max(duration, Self.durationRange.lowerBound), Self.durationRange.upperBound),
-                        target: overlay.local(tray), source: overlay.local(source), progress: start)
+                        source: point, progress: start)
+        tray = view; self.genie = genie
+        view.hiddenForAnimation = true
         draw(start)
-        overlay.orderFront(nil)
-        if link == nil, let content = overlay.contentView {
-            let link = content.displayLink(target: self, selector: #selector(step))
+        if link == nil {
+            let link = genie.displayLink(target: self, selector: #selector(step))
             link.add(to: .main, forMode: .common)
             self.link = link
         }
     }
 
-    /// Cancels either transition, shows the live panel and releases the snapshot.
+    /// Ends either transition: shows the live tray in the same window update that removes the drawing.
     func finish() {
         link?.invalidate(); link = nil
         motion = nil
-        livePanel?.alphaValue = 1
-        overlay.clear()
+        let closed = onClosed; onClosed = nil
+        closed?()
+        tray?.hiddenForAnimation = false
+        genie?.clear()
     }
 
     @objc private func step(_ link: CADisplayLink) {
@@ -71,10 +79,7 @@ import QuartzCore
     }
 
     private func draw(_ progress: Double) {
-        guard let motion else { return }
-        let edges = MenuBarTrayGenie.outline(progress: progress, target: motion.target, source: motion.source,
-                                             rows: overlay.rows)
-        overlay.show(edges, opacity: MenuBarTrayGenie.snapshotOpacity(at: progress))
-        if motion.transition == .opening { livePanel?.alphaValue = MenuBarTrayGenie.showsPanel(at: progress) ? 1 : 0 }
+        guard let motion, let genie else { return }
+        genie.show(progress: progress, from: motion.source, opacity: MenuBarTrayGenie.opacity(at: progress))
     }
 }

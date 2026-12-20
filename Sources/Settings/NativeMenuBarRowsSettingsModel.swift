@@ -10,6 +10,8 @@ final class NativeMenuBarRowsSettingsModel {
     private(set) var knownItems: [String: MenuBarItem] = [:]
     private(set) var images: [String: CGImage] = [:]
     private(set) var applicationNames: [String: String] = [:]
+    private(set) var locationWarnings = MenuBarLocationWarnings()
+    var locationWarningNames: [String] { locationWarnings.appNames(using: applicationNames) }
     private(set) var currentRow: Int
     private(set) var available: Bool
     private(set) var visibilityIsSuspended: Bool
@@ -20,6 +22,8 @@ final class NativeMenuBarRowsSettingsModel {
     private(set) var loading = false
     private(set) var applying = false
     private var rowOrder: MenuBarRowOrder
+    private let customController: CustomItemController
+    private var catalog: CustomItemCatalog { customController.catalog }
     var search = ""
     @ObservationIgnored private let service: any MenuBarService
     @ObservationIgnored private let navigator: MenuBarRowNavigator
@@ -31,7 +35,9 @@ final class NativeMenuBarRowsSettingsModel {
     @ObservationIgnored private var inventoryRevision: Int?
     @ObservationIgnored private var rowSelection: Task<Bool, Never>?
 
-    init(service: any MenuBarService, icons: MenuBarIconCache? = nil, navigator: MenuBarRowNavigator? = nil) {
+    init(service: any MenuBarService, icons: MenuBarIconCache? = nil,
+         navigator: MenuBarRowNavigator? = nil, customController: CustomItemController? = nil) {
+        self.customController = customController ?? CustomItemController(service: service, catalog: CustomItemCatalog())
         self.service = service; self.icons = icons ?? MenuBarIconCache()
         self.navigator = navigator ?? MenuBarRowNavigator(service: service)
         let rows = service.rowConfiguration
@@ -95,27 +101,81 @@ final class NativeMenuBarRowsSettingsModel {
         }
         return groups.flatMap { $0 }
     }
+    var customCount: Int { catalog.entries.count }
+    var customItems: [MenuBarItem] {
+        catalog.items.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
+    }
+    func image(for item: MenuBarItem, includeFallback: Bool = false) -> CGImage? {
+        if item.isCustom {
+            guard let entry = catalog.entry(item.selectionKey) else { return nil }
+            return customController.artwork.image(for: entry)
+        }
+        return images[item.id] ?? (includeFallback ? icons.preview(for: item)?.image : nil)
+    }
+
+    func addCustom() { customController.edit() }
+    func editCustom(_ key: String) {
+        if let entry = catalog.entry(key) { customController.edit(entry) }
+    }
+    func acceptCustomDrop(_ urls: [URL]) -> Bool { customController.acceptDrop(urls) }
+    func deleteCustom(_ key: String) {
+        guard !stopped, !applying, !hasChanges, catalog.entry(key) != nil,
+              customController.canBeginEditing() else { return }
+        guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
+        if !baseline.selectedKeys.contains(key) { catalog.remove(key); return }
+        var next = baseline
+        next.remove(key)
+        applying = true
+        let task = navigator.configureRows(next, replacing: baseline)
+        Task {
+            if await task.value {
+                catalog.remove(key)
+                resetDraft()
+                messageKey = nil
+            } else {
+                messageKey = "rows.settings.failed"
+            }
+            applying = false
+            await refresh()
+        }
+    }
     func shortName(for item: MenuBarItem) -> String {
-        Self.shortName(for: item, applicationName: applicationNames[item.bundleID])
+        if item.isCustom { return item.title }
+        return MenuBarItemName.displayName(for: item, applicationName: applicationNames[item.bundleID])
     }
-    /// Status descriptions can be weather or connection state; app labels should remain recognizable.
-    static func shortName(for item: MenuBarItem, applicationName: String?) -> String {
-        MenuBarItemName.displayName(for: item, applicationName: applicationName)
+    func liveItems(for key: String) -> [MenuBarItem] {
+        if let entry = catalog.entry(key) { return [entry.item()] }
+        return items.filter { $0.selectionKey == key }
     }
-    func liveItems(for key: String) -> [MenuBarItem] { items.filter { $0.selectionKey == key } }
-    func isOffline(_ item: MenuBarItem) -> Bool { !items.contains { $0.id == item.id } }
-    func itemStatus(_ item: MenuBarItem) -> String {
-        guard !isOffline(item) else { return "" }
-        let key = !item.canMove ? "rows.settings.nativeReadOnly"
-            : MenuBarItemName.isInputMenu(item) ? "rows.settings.nativeInputMenu"
-            : item.systemIdentifier != nil || SiriMenuBarItem.identifies(item)
-                ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked"
-        return L10n.text(key)
+    func isOffline(_ item: MenuBarItem) -> Bool { !item.isCustom && !items.contains { $0.id == item.id } }
+    func itemStatus(_ item: MenuBarItem, grouped: Bool = false) -> String {
+        let status = specificHint(for: item) ?? L10n.text("rows.settings.nativeLinked")
+        return locationWarnings.annotate(status, for: item, grouped: grouped)
     }
-    func help(for item: MenuBarItem) -> String {
-        let namedSystemItem = MenuBarItemName.isLiveActivity(item) || MenuBarItemName.isInputMenu(item)
-        let title = namedSystemItem ? shortName(for: item) + " · " + item.title : item.title
-        return [title, itemStatus(item)].filter { !$0.isEmpty }.joined(separator: "\n")
+    private func specificHint(for item: MenuBarItem) -> String? {
+        if item.isCustom { return L10n.text("rows.settings.customHint") }
+        if isOffline(item) { return L10n.text("rows.settings.nativeOffline") }
+        if !item.canMove { return L10n.text("rows.settings.nativeReadOnly") }
+        if MenuBarItemName.isInputMenu(item) { return L10n.text("rows.settings.nativeInputMenu") }
+        if item.systemIdentifier != nil || SiriMenuBarItem.identifies(item) {
+            return L10n.text("rows.settings.nativeSystemItem")
+        }
+        return nil
+    }
+    func help(for item: MenuBarItem, showsName: Bool = false) -> String {
+        let hint = iconHint(for: item, showsName: showsName)
+        return locationWarnings.annotate(hint, for: item, grouped: showsName)
+    }
+    private func iconHint(for item: MenuBarItem, showsName: Bool) -> String {
+        let name = shortName(for: item)
+        if showsName {
+            let namedSystemItem = MenuBarItemName.isLiveActivity(item) || MenuBarItemName.isInputMenu(item)
+            let title = namedSystemItem ? name + " · " + item.title : item.title
+            return [title, specificHint(for: item)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+        }
+        let scroll = L10n.text("rows.settings.scrollHint")
+        let hint = name.isEmpty ? scroll : L10n.text("rows.settings.rowIconHelp", name, scroll)
+        return isOffline(item) ? hint + "\n" + L10n.text("rows.settings.nativeOffline") : hint
     }
     func rowItems(for key: String) -> [MenuBarItem] {
         let live = liveItems(for: key)
@@ -162,19 +222,12 @@ final class NativeMenuBarRowsSettingsModel {
         let found = await service.inventory()
         guard !stopped, !Task.isCancelled else { return }
         inventoryRevision = service.inventoryRevision
+        locationWarnings = MenuBarLocationWarnings(items: found)
         icons.rememberApplications(in: found)
         // Native discovery migrates old per-item keys; retain a draft only after a user edit.
         if !hasChanges { resetDraft() }
         readStatus()
         items = found.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        let bundles = Set(items.filter { !MenuBarSystemIcons.isSystemItem($0) }.map(\.bundleID))
-        applicationNames = applicationNames.filter { bundles.contains($0.key) }
-        for bundle in bundles {
-            if let name = MenuBarIconCache.applicationName(bundle) {
-                applicationNames[bundle] = name
-            }
-        }
-
         // Replace live groups in full, keeping individual icons for selected offline groups.
         var missingKeys = draft.selectedKeys.union(baseline.selectedKeys)
         missingKeys.subtract(items.lazy.map(\.selectionKey))
@@ -182,12 +235,21 @@ final class NativeMenuBarRowsSettingsModel {
         for item in items { refreshedItems[item.id] = item }
         knownItems = refreshedItems
 
+        let retainedBundles = Set(knownItems.values.map(\.bundleID))
+        applicationNames = applicationNames.filter { retainedBundles.contains($0.key) }
+        let bundles = Set(items.filter { !MenuBarSystemIcons.isSystemItem($0) }.map(\.bundleID))
+        for bundle in bundles {
+            if let name = MenuBarIconCache.applicationName(bundle) {
+                applicationNames[bundle] = name
+            }
+        }
+
         var refreshedImages: [String: CGImage] = [:]
         for item in refreshedItems.values {
             missingKeys.remove(item.selectionKey)
             refreshedImages[item.id] = icons.preview(for: item)?.image
         }
-        for key in missingKeys {
+        for key in missingKeys where !MenuBarItem.isShortcutKey(key) {
             if let item = icons.offlineItem(for: key) {
                 refreshedImages[item.id] = icons.preview(for: item)?.image
             }
@@ -196,7 +258,10 @@ final class NativeMenuBarRowsSettingsModel {
         if !applying { refreshResults.send(()) }
     }
 
-    func refreshLanguage() { unavailableReason = service.unavailableReason }
+    func refreshLanguage() {
+        unavailableReason = service.unavailableReason
+        customController.refreshLanguage()
+    }
 
     private func readStatus() {
         available = service.isAvailable; unavailableReason = service.unavailableReason
@@ -230,7 +295,7 @@ final class NativeMenuBarRowsSettingsModel {
     }
     @discardableResult func insert(_ key: String, in row: Int, before target: String? = nil) -> Bool {
         guard !applying, MenuBarRows.accepts(key), draft.rows.indices.contains(row),
-              items.contains(where: { $0.selectionKey == key && $0.canMove }) || draft.selectedKeys.contains(key) else { return false }
+              draft.selectedKeys.contains(key) || liveItems(for: key).contains(where: \.canMove) else { return false }
         draft.insert(key, in: row, before: target); messageKey = nil; return true
     }
 
@@ -295,11 +360,12 @@ final class NativeMenuBarRowsSettingsModel {
 
     func selectRow(_ row: Int) async {
         guard !stopped, !Task.isCancelled, rowSelection == nil, !hasChanges, !applying, !loading,
-              service.rowConfiguration.isVisible(row) else { return }
+              service.rowConfiguration.rows.indices.contains(row) else { return }
         guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
         guard row != service.currentRow || service.visibilityIsSuspended else { readStatus(); return }
         messageKey = nil
-        let selection = navigator.submit(.select(row))
+        // Cycling skips a hidden row, but clicking its icons here shows it, like its shortcut does.
+        let selection = navigator.submit(service.rowConfiguration.isVisible(row) ? .select(row) : .jump(row))
         rowSelection = selection
         defer { rowSelection = nil }
         let success = await selection.value

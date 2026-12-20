@@ -17,7 +17,13 @@ import Observation
     private let barHighlight = MenuBarDropHighlight()
     private lazy var capture = MenuBarDragCapture { [weak self] in self?.menuBarDragChanged($0) }
     /// One icon in flight, from the menu bar or from a row, and where it goes back to.
-    private struct Drag { let item: MenuBarItem; let source: MenuBarTrayDrop.Source; let home: CGRect }
+    private struct Drag {
+        let item: MenuBarItem
+        let source: MenuBarTrayDrop.Source
+        let home: CGRect
+        let rowAtPress: Int?
+        let rowsAtPress: MenuBarRows
+    }
     private var drag: Drag?
     private var lookup: Task<Void, Never>?
     private var pendingDrag: (signal: MenuBarDragGate.Signal, target: MenuBarTrayDrop.Target)?
@@ -28,7 +34,9 @@ import Observation
     /// Tray changes the navigator has not finished applying.
     private var applying = 0
     private let dragLog = DiagnosticLog("trayDrag")
-    var isVisible: Bool { panel.isVisible }
+    /// Set while the panel only plays its closing animation; it can be reopened from there.
+    private var closing = false
+    var isVisible: Bool { panel.isVisible && !closing }
 
     init(model: CabinetModel, openSettings: @escaping () -> Void,
          navigate: @escaping (MenuBarRowNavigator.Action) -> Void) {
@@ -36,7 +44,10 @@ import Observation
         super.init()
         panel.contentView = MenuBarTrayContainerView(tray: view); panel.delegate = self
         panel.onInteraction = { [weak animation] in animation?.finish() }
-        panel.onKeyDown = { [weak view] in view?.handleKey($0) ?? false }
+        panel.onKeyDown = { [weak self] in
+            guard let self, !self.closing else { return false }
+            return self.view.handleKey($0)
+        }
         view.onSelectRow = { navigate(.select($0)) }
         view.onDragIcon = { [weak self] in self?.rowDragChanged(row: $0, item: $1, slot: $2, $3) }
         view.onRemoveIcon = { [weak self] in self?.remove($1, from: $0) }
@@ -67,6 +78,8 @@ import Observation
         isCornerAnchored = button?.window == nil
         model.trayVisible = true; model.refreshPermission()
         update()
+        closing = false; panel.ignoresMouseEvents = false
+        // Hide the live tray before the panel is ordered in, so its first frame is already the animation.
         animation.run(.opening, view: view, source: Self.animationSource(for: anchor), effect: model.trayAnimationEffect,
                       duration: model.trayAnimationDuration)
         panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(view)
@@ -94,16 +107,17 @@ import Observation
         capture.stop(); endDrag(settle: nil); view.setEditing(false)
         observationRevision += 1
         model.trayVisible = false
-        guard panel.isVisible else {
-            if !animated { animation.finish() }
-            return
-        }
+        // Another animated request while closing lets that closing play out.
+        guard panel.isVisible, !(closing && animated) else { return }
         view.finishSelectionAnimation()
-        if animated, let anchor {
-            animation.run(.closing, view: view, source: Self.animationSource(for: anchor), effect: model.trayAnimationEffect,
-                          duration: model.trayAnimationDuration)
-        } else { animation.finish() }
-        panel.orderOut(nil)
+        // The closing tray stays in its window until the animation ends; clicks pass through to what is below.
+        closing = true; panel.ignoresMouseEvents = true
+        animation.run(.closing, view: view, source: anchor.map(Self.animationSource) ?? .zero,
+                      effect: animated && anchor != nil ? model.trayAnimationEffect : .none,
+                      duration: model.trayAnimationDuration) { [weak self] in
+            guard let self else { return }
+            self.panel.orderOut(nil); self.closing = false; self.panel.ignoresMouseEvents = false
+        }
     }
 
     func stop() {
@@ -139,21 +153,31 @@ import Observation
     }
 
     private func resolveMenuBarPress(at point: CGPoint) {
+        // Cabinet owns these buttons. Resolve them before waiting for other apps' AX frames.
+        if let item = customItem(at: point) {
+            begin(item, source: .menuBar, home: ScreenSpace.appKit(item.frame), at: point)
+            return
+        }
         let row = currentRow, rows = model.service.rowConfiguration
         lookup = Task { [weak self, service = model.service] in
             let items = await service.itemsForDrag()
             guard let self, !Task.isCancelled else { return }
             let latest = pendingDrag
             lookup = nil; pendingDrag = nil
-            guard isVisible, row == currentRow, rows == service.rowConfiguration else { return }
+            guard isVisible, row == currentRow, rows == service.rowConfiguration,
+                  customItem(at: point) == nil else { return }
             if let latest, case .ended(let end, _) = latest.signal, latest.target != target(at: end) { return }
             guard let item = MenuBarTrayDrop.item(at: point, in: items, onBar: service.isAllowedOnBar) else {
                 view.flashNote(L10n.text("tray.drag.unknown"))
                 return
             }
-            begin(Drag(item: item, source: .menuBar, home: ScreenSpace.appKit(item.frame)), at: point)
+            begin(item, source: .menuBar, home: ScreenSpace.appKit(item.frame), at: point)
             if let latest { dragChanged(latest.signal) }
         }
+    }
+
+    private func customItem(at point: CGPoint) -> MenuBarItem? {
+        model.customItems.buttons.item(at: point)
     }
 
     private func rowDragChanged(row: Int, item: MenuBarItem, slot: CGRect, _ signal: MenuBarDragGate.Signal) {
@@ -161,14 +185,15 @@ import Observation
         guard case .began(let point) = signal else { dragChanged(signal); return }
         endDrag(settle: nil)
         bars = MenuBarDragGate.currentMenuBars()
-        begin(Drag(item: item, source: .row(row), home: slot), at: point)
+        begin(item, source: .row(row), home: slot, at: point)
         view.fadeDragSource(row: row, id: item.id)
     }
 
-    private func begin(_ drag: Drag, at point: CGPoint) {
-        self.drag = drag
-        ghost.show(model.editor.images[drag.item.id] ?? model.editor.icons.preview(for: drag.item)?.image,
-                   appearance: model.nativeAppearance, at: point)
+    private func begin(_ item: MenuBarItem, source: MenuBarTrayDrop.Source, home: CGRect, at point: CGPoint) {
+        drag = Drag(item: item, source: source, home: home,
+                    rowAtPress: currentRow, rowsAtPress: shownRows ?? model.service.rowConfiguration)
+        let artwork = model.editor.image(for: item, includeFallback: true)
+        ghost.show(artwork, appearance: model.nativeAppearance, at: point)
         track(point, copy: false)
     }
 
@@ -178,7 +203,11 @@ import Observation
         case .moved(let point, let copy):
             track(point, copy: copy)
         case .ended(let point, let copy):
-            guard drag != nil else { return }
+            guard let drag else { return }
+            if drag.item.isCustom && !customSourceIsCurrent(drag) {
+                endDrag(settle: .returnHome)
+                return
+            }
             let plan = dropPlan(at: point, copy: copy)
             if let rows = plan.rows {
                 endDrag(settle: .land)
@@ -201,6 +230,20 @@ import Observation
     private func target(at point: CGPoint) -> MenuBarTrayDrop.Target {
         if let row = view.row(atScreen: ScreenSpace.appKit(point)) { return .row(row) }
         return bars.contains { $0.contains(point) } ? .menuBar : .none
+    }
+
+    // A shortcut can be deleted or its physical button reused while the pointer is down.
+    private func customSourceIsCurrent(_ drag: Drag) -> Bool {
+        let rows = shownRows ?? model.service.rowConfiguration
+        guard drag.rowAtPress == currentRow, drag.rowsAtPress == rows else { return false }
+        let key = drag.item.selectionKey
+        switch drag.source {
+        case .row(let origin):
+            return rows.contains(key, in: origin) && model.customItems.catalog.entry(key) != nil
+        case .menuBar:
+            let frame = drag.item.frame
+            return customItem(at: CGPoint(x: frame.midX, y: frame.midY))?.selectionKey == key
+        }
     }
 
     private func dropPlan(at point: CGPoint, copy: Bool) -> MenuBarTrayDrop {
@@ -289,12 +332,7 @@ import Observation
             if displayedRow != current { animation.finish(); displayedRow = current }
             panel.appearance = model.nativeAppearance
             panel.setAccessibilityLabel(AppIdentity.displayName)
-            view.show(items: content.items, configuration: content.configuration,
-                      current: current,
-                      message: model.diagnosticsIssue)
-            for item in content.items {
-                view.updateImage(content.images[item.id], for: item.id)
-            }
+            view.show(content, message: model.diagnosticsIssue)
             position(); view.layoutSubtreeIfNeeded(); view.revealSelection()
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -351,36 +389,5 @@ import Observation
         let x = max(bounds.minX + 8, min(anchor.maxX + 10 - size.width, bounds.maxX - size.width - 8))
         return CGRect(x: x, y: max(bounds.minY + 8, anchor.minY - size.height - (isCornerAnchored ? 8 : 3)),
                       width: size.width, height: size.height)
-    }
-}
-
-/// A nonactivating panel keeps the tray available without taking over the current app.
-@MainActor final class CabinetTrayPanel: NSPanel {
-    var onKeyDown: ((NSEvent) -> Bool)?
-    var onInteraction: (() -> Void)?
-    /// After the release reached its view, so a drag that lost its view still ends.
-    var onMouseUp: (() -> Void)?
-    init() {
-        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        isOpaque = false; backgroundColor = .clear; hasShadow = false
-        hidesOnDeactivate = false; isReleasedWhenClosed = false; isMovable = false
-        isExcludedFromWindowsMenu = true; worksWhenModal = true; animationBehavior = .none
-        level = .statusBar
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-    }
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
-    override func sendEvent(_ event: NSEvent) {
-        // A keyboard-opened panel can appear under the pointer without any user interaction.
-        switch event.type {
-        case .keyDown where event.keyCode != 53:
-            onInteraction?()
-        case .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel:
-            onInteraction?()
-        default: break
-        }
-        if event.type == .keyDown, onKeyDown?(event) == true { return }
-        super.sendEvent(event)
-        if event.type == .leftMouseUp { onMouseUp?() }
     }
 }

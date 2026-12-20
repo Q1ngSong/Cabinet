@@ -33,6 +33,7 @@ final class CabinetModel {
     let navigator: MenuBarRowNavigator
     let shortcuts: CabinetShortcuts
     let updates: AppUpdates
+    let customItems: CustomItemController
     let notificationCenterLink: NotificationCenterLink
     @ObservationIgnored var showTutorial: () -> Void = {}
     @ObservationIgnored var previewTrayAnimation: () -> Void = {}
@@ -86,17 +87,22 @@ final class CabinetModel {
     init(service: NativeMenuBarService? = nil, beforeUpdateRelaunch: @escaping @MainActor () async -> Void = {}) {
         updates = AppUpdates(beforeRelaunch: beforeUpdateRelaunch)
         let preferences = MenuBarPreferences()
-        let service = service ?? NativeMenuBarService(configuration: preferences.rows, currentRow: preferences.currentRow,
+        let catalog = CustomItemCatalog(defaults: service == nil ? preferences.defaults : nil)
+        let service = service ?? NativeMenuBarService(configuration: catalog.restoring(preferences.rows),
+                                           currentRow: preferences.currentRow,
                                            inputMenu: NativeInputMenuVisibility.shared,
                                            siri: NativeSiriVisibility.shared,
                                            vpn: NativeMenuExtraVisibility.vpn,
                                            timeMachine: NativeMenuExtraVisibility.timeMachine,
-                                           save: { preferences.saveRows($0, current: $1) })
+                                           save: { rows, current in
+                                               preferences.saveRows(catalog.savePlacements(in: rows), current: current)
+                                           })
         self.service = service
         notificationCenterLink = NotificationCenterLink(service: service)
         shortcuts = CabinetShortcuts(rows: service.rowConfiguration)
         navigator = MenuBarRowNavigator(service: service)
-        editor = NativeMenuBarRowsSettingsModel(service: service, navigator: navigator)
+        customItems = CustomItemController(service: service, catalog: catalog)
+        editor = NativeMenuBarRowsSettingsModel(service: service, navigator: navigator, customController: customItems)
         navigator.didChange = { [weak self] in
             guard let self else { return }
             shortcuts.updateRows(service.rowConfiguration)
@@ -138,13 +144,6 @@ final class CabinetModel {
         return true
     }
 
-    struct TrayContent {
-        let configuration: MenuBarRows
-        let selectedRow: Int
-        let items: [MenuBarItem]
-        let images: [String: CGImage]
-    }
-
     /// Show applied memberships while the navigator previews a pending selection.
     var trayContent: TrayContent { trayContent(showing: nil) }
 
@@ -156,15 +155,14 @@ final class CabinetModel {
         // The tray shows what each row would put in the menu bar now; Settings keeps apps that aren't running.
         // Until the inventory can be read, remembered icons stand in so the rows don't all read as offline.
         let live = editor.available && !editor.items.isEmpty
-        let items = configuration.selectedKeys.sorted().flatMap {
-            live ? editor.liveItems(for: $0) : editor.rowItems(for: $0)
+        var iconsByKey: [String: [TrayIcon]] = [:]
+        for key in configuration.selectedKeys {
+            let items = live ? editor.liveItems(for: key) : editor.rowItems(for: key)
+            iconsByKey[key] = items.map {
+                TrayIcon(item: $0, name: editor.shortName(for: $0), image: editor.image(for: $0, includeFallback: true))
+            }
         }
-        var images = editor.images
-        for item in items where images[item.id] == nil {
-            images[item.id] = editor.icons.preview(for: item)?.image
-        }
-        return TrayContent(configuration: configuration, selectedRow: navigator.selectedRow,
-                           items: items, images: images)
+        return TrayContent(configuration: configuration, selectedRow: navigator.selectedRow, iconsByKey: iconsByKey)
     }
 
     var diagnosticsIssue: String? {
@@ -187,7 +185,7 @@ final class CabinetModel {
     }
 
     func copyDiagnostics() -> Bool {
-        let report = """
+        var report = """
         \(AppIdentity.brandName) \(CabinetApp.version)
         macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
         App: \(Bundle.main.bundleURL.path)
@@ -200,6 +198,10 @@ final class CabinetModel {
         Issue: \(diagnosticsIssue ?? "none")
         Details: \(diagnosticsDetails.isEmpty ? "none" : diagnosticsDetails.joined(separator: "\n"))
         """
+        let apps = editor.locationWarningNames
+        if !apps.isEmpty {
+            report += "\nApps with menu bar location warnings: " + apps.joined(separator: ", ")
+        }
         NSPasteboard.general.clearContents()
         return NSPasteboard.general.setString(report, forType: .string)
     }
