@@ -29,11 +29,12 @@ struct MenuBarItemChip: View {
             }
         }
         .foregroundStyle(.primary).padding(.horizontal, 6).padding(.vertical, 4)
-        .help(model.help(for: item))
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(MenuBarItemName.isLiveActivity(item) || NativeMenuExtra.identify(item) != nil
             ? model.shortName(for: item) : item.title)
         .accessibilityValue(model.itemStatus(item))
+        .help(model.help(for: item, showsName: showsName))
     }
 }
 

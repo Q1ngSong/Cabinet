@@ -112,6 +112,7 @@
     "rows.settings.scrollHint": "Swipe horizontally, Shift-scroll, or drag the empty background to browse. Drag an icon to place it in a row.",
     "rows.settings.shortcuts": "Set Shortcut…",
     "help.unavailable": "The help files are missing. Please reinstall Cabinet.",
+    "rows.settings.rowIconHelp": "{0}; {1}",
     "rows.settings.nativeLinked": "All menu bar items from this app share row membership and visibility.",
     "rows.settings.nativeItems": "{0} items",
     "rows.settings.showRow": "Show this row",
@@ -462,6 +463,7 @@
         "Command-drag custom menu bar icons to arrange them separately in each row. The same shortcut can have a different position in each row.",
         "In Settings → Menu bar, click the plus button under Custom Items or drag in apps and folders to add shortcuts. Drag shortcuts into rows to switch them with each row, or manage them in the tray. Apps use their original icons by default. You can also choose a symbol and color.",
         "The tray now has a solid background that follows the theme under Appearance in Settings, light or dark. When the tray opens or closes, the whole tray bends with the genie effect into the menu bar icon, with no rectangular frame around it, and it no longer flashes or changes color at the end. Theme and tray animation are grouped in one section.",
+        "Hover over a row icon in Settings to see its name and tips for scrolling and dragging. Tray icons show only their names.",
         "In Settings rows, icons that aren't detected right now (the app may not be running) are drawn faded and gray, apart from running, detected icons; hover to see why.",
         "Clicking the icons of a hidden row in Settings now switches to and shows that row; hidden rows are still skipped when cycling."
       ]

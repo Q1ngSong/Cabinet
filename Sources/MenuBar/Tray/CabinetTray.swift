@@ -336,7 +336,7 @@ import Observation
                       current: current,
                       message: model.diagnosticsIssue)
             for item in content.items {
-                view.updateImage(content.images[item.id], for: item.id)
+                view.updateIcon(content.images[item.id], name: model.editor.shortName(for: item), for: item.id)
             }
             position(); view.layoutSubtreeIfNeeded(); view.revealSelection()
         } onChange: { [weak self] in

@@ -151,18 +151,28 @@ final class NativeMenuBarRowsSettingsModel {
     }
     func isOffline(_ item: MenuBarItem) -> Bool { !item.isCustom && !items.contains { $0.id == item.id } }
     func itemStatus(_ item: MenuBarItem) -> String {
-        if item.isCustom { return L10n.text("rows.settings.customHint") }
-        guard !isOffline(item) else { return L10n.text("rows.settings.nativeOffline") }
-        let key = !item.canMove ? "rows.settings.nativeReadOnly"
-            : MenuBarItemName.isInputMenu(item) ? "rows.settings.nativeInputMenu"
-            : item.systemIdentifier != nil || SiriMenuBarItem.identifies(item)
-                ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked"
-        return L10n.text(key)
+        specificHint(for: item) ?? L10n.text("rows.settings.nativeLinked")
     }
-    func help(for item: MenuBarItem) -> String {
-        let namedSystemItem = MenuBarItemName.isLiveActivity(item) || MenuBarItemName.isInputMenu(item)
-        let title = namedSystemItem ? shortName(for: item) + " · " + item.title : item.title
-        return [title, itemStatus(item)].filter { !$0.isEmpty }.joined(separator: "\n")
+    private func specificHint(for item: MenuBarItem) -> String? {
+        if item.isCustom { return L10n.text("rows.settings.customHint") }
+        if isOffline(item) { return L10n.text("rows.settings.nativeOffline") }
+        if !item.canMove { return L10n.text("rows.settings.nativeReadOnly") }
+        if MenuBarItemName.isInputMenu(item) { return L10n.text("rows.settings.nativeInputMenu") }
+        if item.systemIdentifier != nil || SiriMenuBarItem.identifies(item) {
+            return L10n.text("rows.settings.nativeSystemItem")
+        }
+        return nil
+    }
+    func help(for item: MenuBarItem, showsName: Bool = false) -> String {
+        let name = shortName(for: item)
+        if showsName {
+            let namedSystemItem = MenuBarItemName.isLiveActivity(item) || MenuBarItemName.isInputMenu(item)
+            let title = namedSystemItem ? name + " · " + item.title : item.title
+            return [title, specificHint(for: item)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+        }
+        let scroll = L10n.text("rows.settings.scrollHint")
+        let hint = name.isEmpty ? scroll : L10n.text("rows.settings.rowIconHelp", name, scroll)
+        return isOffline(item) ? hint + "\n" + L10n.text("rows.settings.nativeOffline") : hint
     }
     func rowItems(for key: String) -> [MenuBarItem] {
         let live = liveItems(for: key)
@@ -214,20 +224,21 @@ final class NativeMenuBarRowsSettingsModel {
         if !hasChanges { resetDraft() }
         readStatus()
         items = found.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        let bundles = Set(items.filter { !MenuBarSystemIcons.isSystemItem($0) }.map(\.bundleID))
-        applicationNames = applicationNames.filter { bundles.contains($0.key) }
-        for bundle in bundles {
-            if let name = MenuBarIconCache.applicationName(bundle) {
-                applicationNames[bundle] = name
-            }
-        }
-
         // Replace live groups in full, keeping individual icons for selected offline groups.
         var missingKeys = draft.selectedKeys.union(baseline.selectedKeys)
         missingKeys.subtract(items.lazy.map(\.selectionKey))
         var refreshedItems = knownItems.filter { missingKeys.contains($0.value.selectionKey) }
         for item in items { refreshedItems[item.id] = item }
         knownItems = refreshedItems
+
+        let retainedBundles = Set(knownItems.values.map(\.bundleID))
+        applicationNames = applicationNames.filter { retainedBundles.contains($0.key) }
+        let bundles = Set(items.filter { !MenuBarSystemIcons.isSystemItem($0) }.map(\.bundleID))
+        for bundle in bundles {
+            if let name = MenuBarIconCache.applicationName(bundle) {
+                applicationNames[bundle] = name
+            }
+        }
 
         var refreshedImages: [String: CGImage] = [:]
         for item in refreshedItems.values {

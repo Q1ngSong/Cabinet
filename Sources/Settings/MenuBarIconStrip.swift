@@ -21,7 +21,6 @@ struct MenuBarIconStrip<Content: View>: View {
                     .frame(minWidth: metrics.width, minHeight: 48, alignment: .leading)
             }
                 .scrollIndicators(.never, axes: .horizontal)
-                .help(L10n.text("rows.settings.scrollHint"))
                 .scrollPosition($position)
                 .onScrollGeometryChange(for: Metrics.self) { geometry in
                     Metrics(offset: geometry.contentOffset.x, width: geometry.containerSize.width,
@@ -32,6 +31,7 @@ struct MenuBarIconStrip<Content: View>: View {
     }
 
     private func arrow(forward: Bool) -> some View {
+        let label = L10n.text(forward ? "rows.settings.scrollRight" : "rows.settings.scrollLeft")
         let enabled = forward ? metrics.offset < metrics.limit - 1 : metrics.offset > 1
         return Button {
             let destination = min(metrics.limit, max(0, metrics.offset + (forward ? 1 : -1) * metrics.width * 0.8))
@@ -45,7 +45,8 @@ struct MenuBarIconStrip<Content: View>: View {
                 .frame(width: 28, height: 48).contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!enabled)
-        .help(L10n.text(forward ? "rows.settings.scrollRight" : "rows.settings.scrollLeft"))
-        .accessibilityLabel(L10n.text(forward ? "rows.settings.scrollRight" : "rows.settings.scrollLeft"))
+        // A help modifier on the scroll view takes precedence over each icon's tooltip.
+        .help(label + "\n" + L10n.text("rows.settings.scrollHint"))
+        .accessibilityLabel(label)
     }
 }

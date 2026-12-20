@@ -275,7 +275,9 @@ import QuartzCore
     @objc private func quitPressed() { NSApp.terminate(nil) }
     @objc private func settingsPressed() { onOpenSettings?() }
     @objc private func resetPressed() { onReset?() }
-    func updateImage(_ image: CGImage?, for id: String) { choices.forEach { $0.strip.updateImage(image, for: id) } }
+    func updateIcon(_ image: CGImage?, name: String, for id: String) {
+        choices.forEach { $0.strip.updateIcon(image, name: name, for: id) }
+    }
     override func layout() {
         super.layout()
         background.frame = bounds

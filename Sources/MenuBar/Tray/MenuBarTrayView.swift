@@ -95,7 +95,11 @@ final class MenuBarTrayView: NSView {
         }
         needsLayout = true
     }
-    func updateImage(_ image: CGImage?, for id: String) { surfaces.first { $0.item.id == id }?.pixels = image }
+    func updateIcon(_ image: CGImage?, name: String, for id: String) {
+        guard let surface = surfaces.first(where: { $0.item.id == id }) else { return }
+        surface.pixels = image
+        surface.toolTip = name
+    }
     /// The icon being dragged out of this strip fades until the drag settles.
     func fade(_ id: String?) { surfaces.forEach { $0.alphaValue = $0.item.id == id ? 0.3 : 1 } }
     override func layout() {
@@ -145,7 +149,6 @@ final class MenuBarTrayView: NSView {
         let help = L10n.text(item.isCustom ? "rows.settings.customHint"
             : !item.canMove ? "rows.settings.nativeReadOnly"
             : item.systemIdentifier != nil ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked")
-        toolTip = item.title + "\n" + help
         setAccessibilityLabel(item.title); setAccessibilityHelp(help)
     }
     private func updateArtwork() {
