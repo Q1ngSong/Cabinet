@@ -31,8 +31,8 @@
 
 [下载最新版](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [首次安装](#首次安装) · [参与讨论](#参与讨论)
 
-> 🎉 **[屉 1.3.0](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.0) · 直接在托盘里整理图标**
-> 按 **⌥M** 打开托盘，按住 **⌘** 把菜单栏图标拖进任意一行。在行之间拖动可以移动图标，按住 **⌥** 再拖就能让它同时出现在两行。
+> 🎉 **[屉 1.3.1](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.1) · 把常用应用和文件夹放进菜单栏**
+> 在「设置 → 菜单栏」中，把应用或文件夹拖到「自定义的项目」，再把图标拖进想用它的行。按住 **⌘** 拖动菜单栏里的快捷方式，可以为每一行单独调整位置。
 
 ## 演示
 
