@@ -1,0 +1,90 @@
+import SwiftUI
+
+/// Membership is the last applied configuration, including hidden rows. A pending edit must not
+/// move the icon out from under the pointer or change the order of either source.
+struct MenuBarIconInventory {
+    private(set) var readOnly: [MenuBarItem] = []
+    private(set) var assigned: [MenuBarItem] = []
+    private(set) var shortcuts: [MenuBarItem] = []
+    private(set) var permanent: [MenuBarItem] = []
+    private(set) var permanentShortcuts: [MenuBarItem] = []
+
+    init(discovered: [MenuBarItem], custom: [MenuBarItem], assignedKeys: Set<String>) {
+        var seen = Set<String>()
+        for item in discovered where seen.insert(item.selectionKey).inserted {
+            if !item.canMove {
+                readOnly.append(item)
+            } else if assignedKeys.contains(item.selectionKey) {
+                assigned.append(item)
+            } else {
+                permanent.append(item)
+            }
+        }
+        for item in custom {
+            if assignedKeys.contains(item.selectionKey) {
+                shortcuts.append(item)
+            } else {
+                permanentShortcuts.append(item)
+            }
+        }
+    }
+}
+
+struct MenuBarInventoryState {
+    enum Source { case discovered, custom }
+    enum DropArea { case disclosure, inventory }
+
+    var source = Source.discovered
+    var expanded = true
+    var searchVisible = false
+    private(set) var dropArea: DropArea?
+
+    var receiving: Bool { dropArea != nil }
+    var isOpen: Bool { expanded || receiving }
+    var visibleSource: Source { receiving ? .custom : source }
+
+    // Dragging previews the destination. Only a successful drop commits the change of tab.
+    mutating func target(_ area: DropArea, active: Bool) {
+        if active { dropArea = area } else if dropArea == area { dropArea = nil }
+    }
+
+    mutating func finishDrop(accepted: Bool) {
+        dropArea = nil
+        guard accepted else { return }
+        expanded = true
+        searchVisible = false
+        source = .custom
+    }
+}
+
+@MainActor @Observable
+final class MenuBarRowHover {
+    struct Icon: Equatable {
+        let row: UUID
+        let key: String
+        let name: String
+    }
+
+    private(set) var displayed: Icon?
+    @ObservationIgnored private var restore: Task<Void, Never>?
+
+    func enter(_ icon: Icon) {
+        restore?.cancel()
+        restore = nil
+        displayed = icon
+    }
+
+    func leave(_ icon: Icon) {
+        guard displayed == icon, restore == nil else { return }
+        restore = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            self?.clear()
+        }
+    }
+
+    func clear() {
+        restore?.cancel()
+        restore = nil
+        displayed = nil
+    }
+}

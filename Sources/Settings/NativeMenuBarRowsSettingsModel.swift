@@ -87,24 +87,27 @@ final class NativeMenuBarRowsSettingsModel {
     var unavailableMessage: String { unavailableReason ?? L10n.text("menuBar.native.unavailable") }
     var discoveredItemCount: Int { Set(items.map(\.selectionKey)).count }
     var filteredItems: [MenuBarItem] {
-        var seen = Set<String>()
-        var groups = Array(repeating: [MenuBarItem](), count: 3)
-        // Keep inventory positions stable during edits; regroup after Apply updates the baseline.
-        let assigned = baseline.selectedKeys
-        for item in items {
-            let matches = search.isEmpty || item.title.localizedCaseInsensitiveContains(search)
-                || item.bundleID.localizedCaseInsensitiveContains(search) || shortName(for: item).localizedCaseInsensitiveContains(search)
-            // One entry per visibility group; search still considers every sibling's title.
-            guard matches, seen.insert(item.selectionKey).inserted else { continue }
-            let group = !item.canMove ? 0 : assigned.contains(item.selectionKey) ? 1 : 2
-            groups[group].append(item)
-        }
-        return groups.flatMap { $0 }
+        let groups = iconInventory(matching: search)
+        return groups.readOnly + groups.assigned + groups.permanent
     }
     var customCount: Int { catalog.entries.count }
-    var customItems: [MenuBarItem] {
-        catalog.items.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
+    var customItems: [MenuBarItem] { matchingShortcuts(search) }
+
+    func iconInventory(matching query: String) -> MenuBarIconInventory {
+        // Search all siblings before choosing the representative of each visibility group.
+        let matching = items.filter { item in
+            query.isEmpty || item.title.localizedCaseInsensitiveContains(query)
+                || item.bundleID.localizedCaseInsensitiveContains(query)
+                || shortName(for: item).localizedCaseInsensitiveContains(query)
+        }
+        return MenuBarIconInventory(discovered: matching, custom: matchingShortcuts(query),
+                                    assignedKeys: baseline.selectedKeys)
     }
+
+    private func matchingShortcuts(_ query: String) -> [MenuBarItem] {
+        catalog.items.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+    }
+
     func image(for item: MenuBarItem, includeFallback: Bool = false) -> CGImage? {
         if item.isCustom {
             guard let entry = catalog.entry(item.selectionKey) else { return nil }
@@ -113,11 +116,31 @@ final class NativeMenuBarRowsSettingsModel {
         return images[item.id] ?? (includeFallback ? icons.preview(for: item)?.image : nil)
     }
 
-    func addCustom() { customController.edit() }
+    private(set) var shortcutEditor: CustomItemDraft?
+
+    func addCustom() { presentShortcut(nil, initial: nil) }
     func editCustom(_ key: String) {
-        if let entry = catalog.entry(key) { customController.edit(entry) }
+        if let entry = catalog.entry(key) { presentShortcut(entry, initial: nil) }
     }
-    func acceptCustomDrop(_ urls: [URL]) -> Bool { customController.acceptDrop(urls) }
+
+    func acceptCustomDrop(_ urls: [URL]) -> Bool {
+        guard !stopped, !applying else { return false }
+        return customController.acceptDrop(urls) { self.presentShortcut($0, initial: $1) }
+    }
+
+    @discardableResult
+    private func presentShortcut(_ item: CustomItem?, initial: URL?) -> Bool {
+        guard !stopped, !applying,
+              let draft = customController.beginEditing(item, initial: initial) else { return false }
+        shortcutEditor = draft
+        draft.finish = { [weak self, weak draft] in
+            guard let self, let draft, shortcutEditor === draft else { return }
+            customController.finishEditing(draft)
+            shortcutEditor = nil
+        }
+        return true
+    }
+
     func deleteCustom(_ key: String) {
         guard !stopped, !applying, !hasChanges, catalog.entry(key) != nil,
               customController.canBeginEditing() else { return }

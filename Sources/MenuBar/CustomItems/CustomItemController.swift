@@ -56,11 +56,12 @@ import SwiftUI
         }
     }
 
-    func acceptDrop(_ urls: [URL]) -> Bool {
+    func acceptDrop(_ urls: [URL], present: ((CustomItem?, URL) -> Bool)? = nil) -> Bool {
         let valid = urls.compactMap(CustomItem.destination)
         guard !valid.isEmpty else { return false }
         if valid.count > 1 { return canBeginEditing() && catalog.addValidated(valid) }
-        return edit(catalog.entries.first { $0.url == valid[0] }, initial: valid[0])
+        let entry = catalog.entries.first { $0.url == valid[0] }
+        return present?(entry, valid[0]) ?? edit(entry, initial: valid[0])
     }
 
     // Never acknowledge a second drop or replace an unfinished edit with a different target.
@@ -76,6 +77,10 @@ import SwiftUI
         let draft = CustomItemDraft(catalog, entry, initial)
         self.draft = draft
         return draft
+    }
+
+    func finishEditing(_ editor: CustomItemDraft) {
+        if draft === editor { draft = nil }
     }
 
     @discardableResult

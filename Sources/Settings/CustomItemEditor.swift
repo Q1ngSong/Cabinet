@@ -3,10 +3,16 @@ import SwiftUI
 struct CustomItemEditor: View {
     static let size = NSSize(width: 420, height: 508)
     @Bindable var draft: CustomItemDraft
+    var embedded = false
     @ViewState private var dropping = false
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: embedded ? 8 : 10) {
+            if embedded {
+                Text(L10n.text(draft.original == nil ? "rows.settings.customAdd" : "rows.settings.customEdit")
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "…")))
+                    .font(SettingsTypography.sectionTitle)
+            }
             preview
             location
             colors
@@ -28,27 +34,35 @@ struct CustomItemEditor: View {
             }
         }
         .padding(.horizontal, 24).padding(.vertical, 16)
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width, height: embedded ? 492 : Self.size.height)
         .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.locale, L10n.locale)
         .dropDestination(for: URL.self) { urls, _ in draft.accept(urls) } isTargeted: { dropping = $0 }
     }
 
     private var preview: some View {
+        let size: CGFloat = embedded ? 54 : 68
         let name = L10n.text("rows.settings.customName")
         let placeholder = draft.url.map(CustomItem.displayName) ?? name
         return VStack(spacing: 6) {
             Group {
                 if draft.showsAppIcon, let file = draft.url {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: file.path))
-                        .resizable().scaledToFit().frame(width: 68, height: 68)
+                        .resizable().scaledToFit().frame(width: size, height: size)
                 } else {
-                    CustomItemMark(style: draft.style, size: 68)
+                    CustomItemMark(style: draft.style, size: size)
                 }
             }
             .accessibilityHidden(true)
-            TextField(name, text: $draft.style.name, prompt: Text(placeholder)
-                .foregroundStyle(draft.url == nil ? Color.secondary : .primary))
+            TextField("", text: $draft.style.name)
+                .overlay {
+                    if draft.style.name.isEmpty {
+                        Text(placeholder).lineLimit(1).truncationMode(.middle)
+                            .foregroundStyle(draft.url == nil ? Color.secondary : .primary)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel(name).accessibilityValue(draft.style.name.isEmpty ? placeholder : draft.style.name)
                 .font(.system(size: 17, weight: .semibold)).multilineTextAlignment(.center)
                 .textFieldStyle(.plain).lineLimit(1).frame(height: 24)
                 .help(L10n.text("rows.settings.customNameHint"))

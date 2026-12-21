@@ -43,6 +43,20 @@ struct SettingsView: View {
                 SettingsPages(model: model, showGuide: { helpTab = .guide })
                 .environment(\.settingsCompactLayout, room.size.width - width < 600)
             }
+            .disabled(model.editor.shortcutEditor != nil)
+            .accessibilityHidden(model.editor.shortcutEditor != nil)
+            .blur(radius: model.editor.shortcutEditor == nil ? 0 : 3)
+            .overlay {
+                if let draft = model.editor.shortcutEditor {
+                    ZStack {
+                        Color.black.opacity(0.36).contentShape(Rectangle())
+                        CustomItemEditor(draft: draft, embedded: true)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.1)) }
+                            .shadow(color: .black.opacity(0.28), radius: 22, y: 10)
+                    }
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .sheet(item: $helpTab, onDismiss: {
                 if tutorialAfterHelp { tutorialAfterHelp = false; model.showTutorial() }
