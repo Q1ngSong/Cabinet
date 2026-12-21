@@ -17,7 +17,8 @@ struct CustomItemPin: Equatable {
         let pin: CustomItemPin
     }
     private var slots: [Slot] = []
-    var onPress: ((CustomItem, Bool) -> Void)?
+    var onOpen: ((CustomItem) -> Void)?
+    var onEdit: ((CustomItem) -> Void)?
 
     func sync(_ desired: [CustomItemPin], artwork: CustomItemArtwork) {
         guard slots.map(\.pin) != desired else { return }
@@ -53,8 +54,10 @@ struct CustomItemPin: Equatable {
         for slot in slots {
             let entry = slot.pin.entry
             let label = L10n.text("rows.settings.customLabel", entry.style.title(entry.url))
-            slot.item.button?.toolTip = label + "\n" + L10n.text("rows.settings.customEditHint")
+            let hint = L10n.text("custom.menu.hint")
+            slot.item.button?.toolTip = label + "\n" + hint
             slot.item.button?.setAccessibilityLabel(label)
+            slot.item.button?.setAccessibilityHelp(hint)
         }
     }
 
@@ -71,9 +74,19 @@ struct CustomItemPin: Equatable {
     }
 
     @objc private func pressed(_ sender: NSStatusBarButton) {
-        guard let slot = slots.first(where: { $0.item.button === sender }) else { return }
-        let event = NSApp.currentEvent
-        let edit = event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
-        onPress?(slot.pin.entry, edit)
+        guard let slot = slots.first(where: { $0.item.button === sender }),
+              let menu = press(slot.pin.entry, event: NSApp.currentEvent) else { return }
+        let bottom = sender.isFlipped ? sender.bounds.maxY : sender.bounds.minY
+        sender.highlight(true)
+        defer { sender.highlight(false) }
+        menu.popUp(positioning: nil, at: NSPoint(x: sender.bounds.minX, y: bottom), in: sender)
+    }
+
+    func press(_ entry: CustomItem, event: NSEvent?) -> NSMenu? {
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+            return menu(for: entry)
+        }
+        onOpen?(entry)
+        return nil
     }
 }

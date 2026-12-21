@@ -44,7 +44,13 @@
     "rows.settings.customDuplicate": "该项目已存在，可以直接把它拖到其他行",
     "rows.settings.customChanged": "原来的快捷方式已更改或移除",
     "rows.settings.customLabel": "屉快捷方式 · {0}",
-    "rows.settings.customEditHint": "右键编辑",
+    "custom.menu.hint": "右键查看更多操作",
+    "custom.menu.open": "打开",
+    "custom.menu.closeWindow": "关闭窗口",
+    "custom.menu.closeFinder": "关闭访达窗口",
+    "custom.menu.noFinderWindow": "没有可单独关闭的匹配窗口",
+    "custom.menu.needsAccess": "需要辅助功能权限",
+    "custom.menu.quit": "退出“{0}”",
     "rows.settings.customBusy": "请先完成或取消当前快捷方式的编辑",
     "rows.settings.customDone": "完成",
     "rows.settings.customPicker": "选择应用或文件夹",
@@ -465,7 +471,8 @@
       "date": null,
       "changes": [
         "在「设置 → 菜单栏」中，点击「已发现的项目」和「自定义的项目」右侧的箭头，可分别收起或展开列表。将应用或文件夹拖到「自定义的项目」标题上，列表会平滑展开。",
-        "修复了展开托盘时，附近的菜单栏图标有时无法点击的问题。"
+        "修复了展开托盘时，附近的菜单栏图标有时无法点击的问题。",
+        "右键点击菜单栏中的自定义图标，可以打开或编辑快捷方式。右键点击文件夹图标还可以关闭对应的访达窗口，右键点击运行中的应用图标可以关闭当前窗口或退出应用。"
       ]
     },
     {

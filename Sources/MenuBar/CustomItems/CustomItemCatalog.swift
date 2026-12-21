@@ -20,6 +20,11 @@ struct CustomItem: Codable, Equatable {
         url.pathExtension.lowercased() == "app" ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
     }
 
+    var resolvedURL: URL? {
+        guard let target = Self.destination(url), target.path == url.path else { return nil }
+        return target
+    }
+
     static func destination(_ source: URL) -> URL? {
         guard source.isFileURL, ["", "localhost"].contains(source.host ?? "") else { return nil }
         let url = source.standardizedFileURL.resolvingSymlinksInPath()

@@ -44,7 +44,13 @@
     "rows.settings.customDuplicate": "This item already exists. Drag it into another row.",
     "rows.settings.customChanged": "The original shortcut was changed or removed.",
     "rows.settings.customLabel": "Cabinet shortcut · {0}",
-    "rows.settings.customEditHint": "Right-click to edit",
+    "custom.menu.hint": "Right-click for more actions",
+    "custom.menu.open": "Open",
+    "custom.menu.closeWindow": "Close Window",
+    "custom.menu.closeFinder": "Close Finder Window",
+    "custom.menu.noFinderWindow": "No matching window can be closed separately",
+    "custom.menu.needsAccess": "Requires Accessibility access",
+    "custom.menu.quit": "Quit {0}",
     "rows.settings.customBusy": "Finish editing the current shortcut or cancel first.",
     "rows.settings.customDone": "Done",
     "rows.settings.customPicker": "Choose an App or Folder",
@@ -465,7 +471,8 @@
       "date": null,
       "changes": [
         "In Menu bar settings, use the arrows next to Discovered items and Custom Items to collapse each list independently. Drag an app or folder over the Custom Items heading to smoothly expand the list.",
-        "Fixed an issue that could block clicks on nearby menu bar icons as the tray opened."
+        "Fixed an issue that could block clicks on nearby menu bar icons as the tray opened.",
+        "Right-click a custom menu bar icon to open or edit the shortcut. For folders, you can close the matching Finder window. For running apps, you can close the current window or quit the app."
       ]
     },
     {
