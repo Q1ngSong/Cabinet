@@ -33,8 +33,8 @@
 
 [Download Cabinet](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [Installation guide](#first-installation) · [Discussions](#discussions) · [简体中文](docs/README.zh-CN.md)
 
-> 🎉 **[Cabinet 1.3.1](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.1) · Add apps and folders to your menu bar**
-> In Settings → Menu Bar, drag an app or folder into **Custom Items**. Save the shortcut, then drag its icon into a row. Hold **⌘** and drag the shortcut in the menu bar to give it a different position in each row.
+> 🎉 **[Cabinet 1.3.2](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.2) · Organize your menu bar icons**
+> In **Settings → Menu Bar**, drag an app or folder onto the icon panel to switch to **Custom**. Save the shortcut, then drag it from **Always visible** into a row. Hover over any icon in a row to see its name.
 
 ## Demo
 
