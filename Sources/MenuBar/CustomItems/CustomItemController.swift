@@ -23,9 +23,8 @@ import SwiftUI
             artwork.retain(catalog.entries)
             syncButtons()
         }
-        buttons.onPress = { [weak self] entry, edit in
-            if edit { self?.edit(entry) } else { self?.open(entry) }
-        }
+        buttons.onOpen = { [weak self] entry in self?.open(entry) }
+        buttons.onEdit = { [weak self] entry in self?.edit(entry) }
         syncButtons()
         observation = Task { [weak self] in
             for await _ in stream {
@@ -50,8 +49,7 @@ import SwiftUI
     }
 
     private func open(_ entry: CustomItem) {
-        guard let target = CustomItem.destination(entry.url), target.path == entry.url.path,
-              NSWorkspace.shared.open(target) else {
+        guard let target = entry.resolvedURL, NSWorkspace.shared.open(target) else {
             NSSound.beep()
             edit(entry)
             return
