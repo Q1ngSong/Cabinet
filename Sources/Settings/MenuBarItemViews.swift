@@ -1,5 +1,36 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    var inventoryDisclosureAnimation: Animation? {
+        accessibilityReduceMotion ? nil : .easeInOut(duration: 0.18)
+    }
+}
+
+struct MenuBarInventoryHeader<Controls: View>: View {
+    let title: String
+    let count: Int
+    @Binding var expanded: Bool
+    @ViewBuilder let controls: Controls
+    @Environment(\.inventoryDisclosureAnimation) private var disclosureAnimation
+
+    var body: some View {
+        let label = L10n.text(expanded ? "rows.settings.collapse" : "rows.settings.expand", title)
+        HStack {
+            Text(title).font(SettingsTypography.sectionTitle)
+            Text("\(count)").font(SettingsTypography.caption).foregroundStyle(.secondary)
+            controls
+            Spacer()
+            Button {
+                withAnimation(disclosureAnimation) { expanded.toggle() }
+            } label: {
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
+            }.buttonStyle(.plain).foregroundStyle(.secondary).help(label).accessibilityLabel(label)
+        }
+    }
+}
+
 /// The inventory and the rows share artwork, placement hints and offline styling.
 struct MenuBarItemChip: View {
     let model: NativeMenuBarRowsSettingsModel
