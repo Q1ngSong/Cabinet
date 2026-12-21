@@ -464,7 +464,8 @@
       "version": null,
       "date": null,
       "changes": [
-        "In Menu bar settings, use the arrows next to Discovered items and Custom Items to collapse each list independently. Drag an app or folder over the Custom Items heading to smoothly expand the list."
+        "In Menu bar settings, use the arrows next to Discovered items and Custom Items to collapse each list independently. Drag an app or folder over the Custom Items heading to smoothly expand the list.",
+        "Fixed an issue that could block clicks on nearby menu bar icons as the tray opened."
       ]
     },
     {
