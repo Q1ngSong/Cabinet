@@ -9,12 +9,15 @@ struct NativeMenuBarRowsSettingsPage: View {
     var showGuide: () -> Void = {}
     @ViewState private var addRowHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.inventoryDisclosureAnimation) private var disclosureAnimation
     @ViewState private var hoveredMembership: String?
     @ViewState private var selectedMembership: String?
     @ViewState private var hoveredRowActions: UUID?
     @ViewState private var rowActionFrames: [UUID: CGRect] = [:]
     @ViewState private var rowViewport: CGRect = .zero
     @ViewState private var inventoryHeight: CGFloat = 0
+    @ViewState private var discoveredExpanded = true
+    @ViewState private var customExpanded = true
     @ViewState private var searchExpanded = false
     @ViewState private var customDropTargeted = false
     @ViewState private var itemDrag = MenuBarItemDragSession()
@@ -46,9 +49,8 @@ struct NativeMenuBarRowsSettingsPage: View {
                         Section {
                             VStack(alignment: .leading, spacing: 20) {
                                 MenuBarReorderableRows(rows: model.draft.rows, rowIDs: model.rowIDs, spacing: 20,
-                                    enabled: isActive && !model.applying, viewport: visibleRowViewport, move: model.moveRow) { row, handle in
-                                    rowEditor(row, handle: handle)
-                                }
+                                    enabled: canEditRows, viewport: visibleRowViewport,
+                                    move: model.moveRow, content: rowEditor)
                                 addRowCard
                             }.padding(24)
                         } header: {
@@ -126,18 +128,16 @@ struct NativeMenuBarRowsSettingsPage: View {
 
     private var inventory: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L10n.text("rows.settings.inventory")).font(SettingsTypography.sectionTitle)
-                Text("\(model.discoveredItemCount)").font(SettingsTypography.caption).foregroundStyle(.secondary)
+            MenuBarInventoryHeader(title: L10n.text("rows.settings.inventory"), count: model.discoveredItemCount,
+                                   expanded: $discoveredExpanded) {
+                let label = L10n.text(searchExpanded ? "rows.settings.closeSearch" : "rows.settings.openSearch")
                 Button { setSearchExpanded(!searchExpanded) } label: {
                     Image(systemName: "magnifyingglass").font(.system(size: 12))
                         .frame(width: 24, height: 24).contentShape(Rectangle())
                 }.buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help(L10n.text(searchExpanded ? "rows.settings.closeSearch" : "rows.settings.openSearch"))
-                    .accessibilityLabel(L10n.text(searchExpanded ? "rows.settings.closeSearch" : "rows.settings.openSearch"))
+                    .help(label).accessibilityLabel(label)
                     .accessibilityAddTraits(searchExpanded ? .isSelected : [])
-                Spacer()
-            }
+            }.onChange(of: discoveredExpanded) { if !discoveredExpanded { setSearchExpanded(false) } }
             if searchExpanded {
                 TextField(L10n.text("rows.settings.search"), text: $model.search).textFieldStyle(.roundedBorder)
                     .focused($searchFocused)
@@ -148,53 +148,57 @@ struct NativeMenuBarRowsSettingsPage: View {
                     .onExitCommand { setSearchExpanded(false) }
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            if model.filteredItems.isEmpty {
-                Text(!model.available ? model.unavailableMessage : L10n.text(model.loading ? "rows.settings.loading" : "rows.settings.noItems"))
-                    .font(SettingsTypography.caption).foregroundStyle(.secondary)
-            } else {
-                inventoryTray { inventoryItems(model.filteredItems) }
+            if discoveredExpanded {
+                let items = model.filteredItems
+                if items.isEmpty {
+                    let emptyStateKey = model.loading ? "rows.settings.loading" : "rows.settings.noItems"
+                    Text(model.available ? L10n.text(emptyStateKey) : model.unavailableMessage)
+                        .font(SettingsTypography.caption).foregroundStyle(.secondary)
+                } else {
+                    inventoryTray { inventoryItems(items) }
+                }
             }
             customInventory
         }
     }
 
     private func inventoryTray<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        MenuBarIconTrayLayout(spacing: 8) { content() }
-            .padding(12).background { MenuBarItemBackground() }
+        MenuBarIconTrayLayout(spacing: 8) { content() }.padding(12).background { MenuBarItemBackground() }
     }
 
     private var customInventory: some View {
-        let items = model.customItems
-        let add = L10n.text("rows.settings.customAdd")
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L10n.text("rows.settings.customInventory")).font(SettingsTypography.sectionTitle)
-                Text("\(model.customCount)").font(SettingsTypography.caption).foregroundStyle(.secondary)
-            }
-            inventoryTray {
-                if items.isEmpty {
-                    let hint = model.customCount == 0 ? "rows.settings.customDrop" : "rows.settings.customNoMatches"
-                    Text(L10n.text(hint))
-                        .font(SettingsTypography.caption).foregroundStyle(.secondary).lineLimit(1)
-                        .frame(height: 32)
-                }
-                inventoryItems(items)
-                Button { model.addCustom() } label: {
-                    dashedPlus.frame(width: 32, height: 32).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityLabel(add).help(add).disabled(model.applying)
-            }
-            .overlay {
-                if customDropTargeted {
-                    RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2)
-                        .allowsHitTesting(false)
+        VStack(alignment: .leading, spacing: 12) {
+            MenuBarInventoryHeader(title: L10n.text("rows.settings.customInventory"), count: model.customCount,
+                                   expanded: $customExpanded) { EmptyView() }
+            if customExpanded {
+                let items = model.customItems
+                let addLabel = L10n.text("rows.settings.customAdd")
+                inventoryTray {
+                    if items.isEmpty {
+                        let hintKey = model.customCount == 0
+                            ? "rows.settings.customDrop" : "rows.settings.customNoMatches"
+                        Text(L10n.text(hintKey)).font(SettingsTypography.caption)
+                            .foregroundStyle(.secondary).lineLimit(1).frame(height: 32)
+                    }
+                    inventoryItems(items)
+                    Button { model.addCustom() } label: {
+                        dashedPlus.frame(width: 32, height: 32).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel(addLabel).help(addLabel).disabled(model.applying)
+                }.overlay {
+                    if customDropTargeted {
+                        RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
-        }
-        .contentShape(Rectangle())
-        .dropDestination(for: URL.self) { urls, _ in
-            isActive && !model.applying && model.acceptCustomDrop(urls)
-        } isTargeted: { customDropTargeted = $0 && isActive && !model.applying }
+        }.contentShape(Rectangle())
+            .dropDestination(for: URL.self) { urls, _ in
+                customExpanded && canEditRows && model.acceptCustomDrop(urls)
+            } isTargeted: { isTargeted in
+                customDropTargeted = isTargeted && canEditRows
+                guard customDropTargeted, !customExpanded else { return }
+                withAnimation(disclosureAnimation) { customExpanded = true }
+            }
     }
 
     private func inventoryItems(_ items: [MenuBarItem]) -> some View {
@@ -239,17 +243,17 @@ struct NativeMenuBarRowsSettingsPage: View {
     }
 
     private func setSearchExpanded(_ expanded: Bool) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+        withAnimation(disclosureAnimation) {
             searchExpanded = expanded
-            if !expanded { model.search = "" }
+            if expanded { discoveredExpanded = true } else { model.search = "" }
         }
         if !expanded { searchFocused = false }
     }
 
+    private var canEditRows: Bool { isActive && !model.applying }
+
     // When icons wrap onto many lines, let the inventory scroll away to leave room for a row.
-    private var pinsInventory: Bool {
-        rowViewport.height - inventoryHeight >= 150
-    }
+    private var pinsInventory: Bool { rowViewport.height - inventoryHeight >= 150 }
 
     private var visibleRowViewport: CGRect {
         guard pinsInventory else { return rowViewport }
@@ -265,7 +269,7 @@ struct NativeMenuBarRowsSettingsPage: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 handle
-                MenuBarRowTitle(title: model.draft.title(for: row), enabled: isActive && !model.applying) {
+                MenuBarRowTitle(title: model.draft.title(for: row), enabled: canEditRows) {
                     model.renameRow(row, to: $0)
                 }
                 .opacity(visible ? 1 : 0.55)
@@ -374,7 +378,7 @@ struct NativeMenuBarRowsSettingsPage: View {
     }
 
     private func dropTarget(in row: Int, before key: String? = nil) -> MenuBarItemDropTarget {
-        MenuBarItemDropTarget(session: itemDrag, enabled: isActive && !model.applying, viewport: visibleRowViewport) {
+        MenuBarItemDropTarget(session: itemDrag, enabled: canEditRows, viewport: visibleRowViewport) {
             model.drop($0, in: row, before: key)
         }
     }
