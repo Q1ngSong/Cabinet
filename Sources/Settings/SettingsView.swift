@@ -113,34 +113,27 @@ private struct GeneralPage: View {
     @Bindable var model: CabinetModel
     var body: some View {
         Form {
-            // One place for how Cabinet and its tray look and move.
-            Section(L10n.text("settings.appearance")) {
-                HStack {
-                    Text(L10n.text("settings.appearance.theme"))
-                    Spacer(minLength: 12)
-                    HStack(spacing: 2) {
-                        ForEach(["light", "dark", "system"], id: \.self) { appearance in
-                            Button { model.appearance = appearance } label: {
-                                Text(L10n.text("settings." + appearance))
-                                    .padding(.horizontal, 10).padding(.vertical, 4)
-                                    .background {
-                                        if model.appearance == appearance {
-                                            RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(0.12))
-                                        }
-                                    }
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(model.appearance == appearance ? .primary : .secondary)
-                            .accessibilityAddTraits(model.appearance == appearance ? .isSelected : [])
-                        }
+            Section(L10n.text("settings.interface")) {
+                AppearancePicker(selection: $model.appearance)
+                Picker(L10n.text("settings.language"), selection: $model.language) {
+                    ForEach(L10n.languages) { language in
+                        Text(language.name).tag(language.id)
                     }
-                    .padding(2)
-                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 7))
-                    .fixedSize(horizontal: true, vertical: false)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(L10n.text("settings.appearance.theme"))
                 }
+            }
+            Section(L10n.text("settings.preferences")) {
+                Toggle(L10n.text("settings.launchAtLogin"),
+                       isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
+                Toggle(L10n.text("settings.showMenuBarIcon"), isOn: $model.showMenuBarIcon)
+                if !model.showMenuBarIcon {
+                    Text(L10n.text("settings.hiddenIconHint",
+                                  (model.shortcuts.values[.openTray] ?? CabinetCommand.openTray.defaultShortcut).label))
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let error = model.shortcuts.error(for: .command(.openTray)) {
+                        Button(L10n.text("settings.fixTrayShortcut", error)) { model.page = .shortcuts }
+                    }
+                }
+                if let error = model.settingsError { Text(error).foregroundStyle(.secondary) }
                 // The frost slider is hidden for now; the tray is always opaque (owner, 2026-12-19).
                 // Bring it back together with `MenuBarTrayStyle.offersFrost`.
                 // TrayAppearanceRows()
@@ -164,31 +157,19 @@ private struct GeneralPage: View {
                     Button(L10n.text("settings.trayAnimation.preview")) { model.previewTrayAnimation() }
                 }
             }
-            Section(L10n.text("settings.preferences")) {
-                Picker(L10n.text("settings.language"), selection: $model.language) {
-                    ForEach(L10n.languages) { language in
-                        Text(language.name).tag(language.id)
+            Section(L10n.text("tutorial.gettingStarted")) {
+                HStack(spacing: 14) {
+                    Image(nsImage: AppIdentity.appIcon).resizable().interpolation(.high)
+                        .frame(width: 44, height: 44).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L10n.text("tutorial.settingsTitle")).fontWeight(.medium)
+                        Text(L10n.text("tutorial.settingsHint")).font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                }
-                Toggle(L10n.text("settings.launchAtLogin"),
-                       isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
-                Toggle(L10n.text("settings.showMenuBarIcon"), isOn: $model.showMenuBarIcon)
-                if !model.showMenuBarIcon {
-                    Text(L10n.text("settings.hiddenIconHint",
-                                  (model.shortcuts.values[.openTray] ?? CabinetCommand.openTray.defaultShortcut).label))
-                        .font(.caption).foregroundStyle(.secondary)
-                    if let error = model.shortcuts.error(for: .command(.openTray)) {
-                        Button(L10n.text("settings.fixTrayShortcut", error)) { model.page = .shortcuts }
-                    }
-                }
-                if let error = model.settingsError { Text(error).foregroundStyle(.secondary) }
-            }
-            Section {
-                HStack {
-                    Text(L10n.text("tutorial.settingsHint"))
-                    Spacer()
+                    Spacer(minLength: 8)
                     Button(L10n.text("tutorial.start"), action: model.showTutorial)
-                }
+                        .fixedSize()
+                }.padding(.vertical, 5)
             }
         }.settingsFormStyle()
     }
