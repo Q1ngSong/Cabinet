@@ -5,6 +5,7 @@ import SwiftUI
     let catalog: CustomItemCatalog
     let artwork = CustomItemArtwork()
     let buttons = CustomItemStatusButtons()
+    var revealEmbeddedEditor: () -> Void = {}
     private let service: any MenuBarService
     private var observation: Task<Void, Never>?
     private var window: NSWindow?
@@ -68,7 +69,11 @@ import SwiftUI
     func canBeginEditing() -> Bool {
         guard let draft else { return true }
         draft.error = L10n.text("rows.settings.customBusy")
-        window?.makeKeyAndOrderFront(nil)
+        if let window {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            revealEmbeddedEditor()
+        }
         return false
     }
 

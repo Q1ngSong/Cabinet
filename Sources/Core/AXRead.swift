@@ -83,19 +83,6 @@ enum AXRead {
         }
     }
 
-    /// Whether `attribute` can be written. A busy application that does not answer in time says
-    /// nothing about that, and a write that follows speaks for itself: it counts as yes.
-    static func isSettable(_ element: AXUIElement, _ attribute: String) -> Bool {
-        var settable: DarwinBoolean = false
-        let failure = AXFailure(AXUIElementIsAttributeSettable(element, attribute as CFString, &settable))
-        return failure == nil ? settable.boolValue : failure == .cannotComplete
-    }
-
-    @discardableResult
-    static func set(_ element: AXUIElement, _ attribute: String, _ value: CFTypeRef) -> AXFailure? {
-        AXFailure(AXUIElementSetAttributeValue(element, attribute as CFString, value))
-    }
-
     /// Check the budget before copying, and reject a short read if the tree changed.
     static func children(_ node: AXUIElement, limit: Int) -> [AXUIElement]? {
         let attribute = kAXChildrenAttribute as CFString

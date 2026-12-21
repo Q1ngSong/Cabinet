@@ -66,11 +66,18 @@ final class MenuBarRowHover {
     }
 
     private(set) var displayed: Icon?
+    private(set) var keyboardFocus: String?
     @ObservationIgnored private var restore: Task<Void, Never>?
+
+    func focus(_ membership: String?) {
+        if membership != nil { clear() }
+        keyboardFocus = membership
+    }
 
     func enter(_ icon: Icon) {
         restore?.cancel()
         restore = nil
+        keyboardFocus = nil
         displayed = icon
     }
 
@@ -86,5 +93,6 @@ final class MenuBarRowHover {
         restore?.cancel()
         restore = nil
         displayed = nil
+        keyboardFocus = nil
     }
 }

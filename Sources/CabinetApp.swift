@@ -62,6 +62,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             navigate(.jump(row))
         }
         model.showTutorial = { [weak self] in self?.showTutorial() }
+        model.customItems.revealEmbeddedEditor = { [weak self] in self?.showSettings() }
         model.previewTrayAnimation = { [weak self] in
             guard let self else { return }
             tray.preview(at: statusItem?.isVisible == true ? statusItem?.button : nil)

@@ -49,7 +49,8 @@ struct MenuBarIconShelf: View {
 
     private func expandedShelf(_ groups: MenuBarIconInventory) -> some View {
         VStack(spacing: compact ? 4 : 8) {
-            MenuBarIconToolbar(model: model, state: $state, isActive: isActive, detail: detail)
+            MenuBarIconToolbar(model: model, state: $state, isActive: isActive,
+                               isFiltering: !query.isEmpty, detail: detail)
             ScrollView {
                 sections(groups)
             }

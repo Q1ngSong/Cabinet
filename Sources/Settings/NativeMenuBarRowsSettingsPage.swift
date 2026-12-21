@@ -53,6 +53,11 @@ struct NativeMenuBarRowsSettingsPage: View {
             }
         }
         .onChange(of: model.draft.rows) { rowHover.clear(); hoveredMembership = nil }
+        .onChange(of: focusedRemove ?? focusedMembership) { _, focus in
+            // A click also sets focus. Keep the hovered sibling and its delayed return to the count.
+            let overIcon = focus == hoveredMembership && rowHover.displayed != nil
+            rowHover.focus(overIcon ? nil : focus)
+        }
         .onChange(of: isActive) { _, active in if !active { endInteractions() } }
         .onDisappear(perform: endInteractions)
     }
@@ -65,15 +70,10 @@ struct NativeMenuBarRowsSettingsPage: View {
         rowHover.clear()
     }
 
-    private var footerHint: String {
-        if model.hasChanges { return L10n.text("rows.settings.pending") }
-        return model.visibilityIsSuspended ? L10n.text("rows.settings.nativeResetDone") : ""
-    }
-
     private var footer: some View {
         HStack(spacing: 12) {
             usageHintsButton
-            let status = model.statusMessage ?? footerHint
+            let status = model.statusMessage ?? (model.hasChanges ? L10n.text("rows.settings.pending") : "")
             Text(status).font(SettingsTypography.caption).foregroundStyle(.secondary)
                 .lineLimit(2).help(status).frame(maxWidth: .infinity, alignment: .leading)
             if model.applying || model.loading { ProgressView().controlSize(.small) }
@@ -131,20 +131,20 @@ struct NativeMenuBarRowsSettingsPage: View {
 
     private var canEditRows: Bool { isActive && !model.applying && model.shortcutEditor == nil }
 
-    private func rowDetail(_ row: Int) -> String {
-        let keys = model.draft.rows[row]
+    private func rowDetail(_ row: Int, groups: [(key: String, items: [MenuBarItem])]) -> String {
         if let icon = rowHover.displayed {
             if icon.row == model.rowIDs[row] { return icon.name }
-        } else if let focus = focusedRemove ?? focusedMembership, focus != selectedMembership,
-                  let key = keys.first(where: { "\(row):\($0)" == focus }),
-                  let item = model.rowItems(for: key).first {
+        } else if let focus = rowHover.keyboardFocus,
+                  let item = groups.first(where: { "\(row):\($0.key)" == focus })?.items.first {
             return model.shortName(for: item)
         }
-        return L10n.text("rows.settings.nativeItems", String(keys.count))
+        let count = groups.reduce(0) { $0 + $1.items.count }
+        return L10n.text("rows.settings.nativeItems", String(count))
     }
 
     private func rowEditor(_ row: Int, handle: MenuBarRowDragHandle) -> some View {
         let id = model.rowIDs[row]
+        let groups = model.draft.rows[row].map { (key: $0, items: model.rowItems(for: $0)) }
         let visible = model.draft.isVisible(row)
         let actionsExpanded = hoveredRowActions == id || focusedRowVisibility == id || focusedRowRemove == id
         return VStack(alignment: .leading, spacing: 10) {
@@ -156,7 +156,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                 .opacity(visible ? 1 : 0.55)
                 .accessibilityValue(visible ? "" : L10n.text("rows.settings.hidden"))
                 Spacer()
-                Text(rowDetail(row)).lineLimit(1).truncationMode(.tail)
+                Text(rowDetail(row, groups: groups)).lineLimit(1).truncationMode(.tail)
                     .font(SettingsTypography.caption).foregroundStyle(.secondary)
                 rowActions(row)
             }.controlSize(.small)
@@ -170,13 +170,14 @@ struct NativeMenuBarRowsSettingsPage: View {
                 }
             MenuBarIconStrip {
                 HStack(spacing: 8) {
-                    ForEach(model.draft.rows[row], id: \.self) { key in
+                    ForEach(groups, id: \.key) { group in
+                        let key = group.key
                         let membership = "\(row):\(key)"
                         let showsRemove = hoveredMembership == membership || focusedMembership == membership || focusedRemove == membership
                         let highlighted = focusedMembership == membership || focusedRemove == membership
                             || (selectedMembership == membership && focusedMembership == nil && focusedRemove == nil)
                         HStack(spacing: 4) {
-                            ForEach(model.rowItems(for: key)) { item in
+                            ForEach(group.items) { item in
                                 let icon = MenuBarRowHover.Icon(row: id, key: item.id, name: model.shortName(for: item))
                                 MenuBarItemChip(model: model, item: item)
                                     .modifier(MenuBarItemHints(model: model, item: item))
@@ -232,7 +233,7 @@ struct NativeMenuBarRowsSettingsPage: View {
                                                  operationsOutsideApp: .init(allowCopy: false)))
                         .overlay { dropTarget(in: row, before: key) }
                     }
-                    if model.draft.rows[row].isEmpty {
+                    if groups.isEmpty {
                         Text(L10n.text("rows.settings.drop")).font(SettingsTypography.caption).foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 12).frame(minHeight: 48, alignment: .leading)

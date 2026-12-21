@@ -8,8 +8,6 @@ public final class Broadcaster<Element: Sendable>: @unchecked Sendable {
 
     public init() {}
 
-    public var subscriberCount: Int { locked { continuations.count } }
-
     /// A new stream that receives every value sent after this call.
     public func stream(bufferingNewest limit: Int = 256) -> AsyncStream<Element> {
         let id = UUID()

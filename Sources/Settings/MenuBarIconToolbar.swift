@@ -70,6 +70,7 @@ struct MenuBarIconToolbar: View {
     @Bindable var model: NativeMenuBarRowsSettingsModel
     @Binding var state: MenuBarInventoryState
     let isActive: Bool
+    let isFiltering: Bool
     let detail: String
     @ViewState private var addHovered = false
     @FocusState private var addFocused: Bool
@@ -84,7 +85,7 @@ struct MenuBarIconToolbar: View {
             }
             .padding(2)
             .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
-            if state.visibleSource == .custom && model.search.isEmpty { addShortcut }
+            if state.visibleSource == .custom && !isFiltering { addShortcut }
             Spacer(minLength: 0)
             if state.searchVisible && !state.receiving {
                 TextField(L10n.text("rows.settings.search"), text: $model.search)
@@ -105,7 +106,7 @@ struct MenuBarIconToolbar: View {
     }
 
     private func tab(_ source: MenuBarInventoryState.Source, title: String) -> some View {
-        let selected = state.visibleSource == source && (state.receiving || model.search.isEmpty)
+        let selected = state.visibleSource == source && !isFiltering
         return Button {
             setSearch(false)
             state.source = source

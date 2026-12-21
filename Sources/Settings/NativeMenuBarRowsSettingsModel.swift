@@ -18,7 +18,6 @@ final class NativeMenuBarRowsSettingsModel {
     private(set) var unavailableReason: String?
     private(set) var diagnosticDetails: [String]
     private var messageKey: String?
-    var message: String? { messageKey.map { L10n.text($0) } }
     private(set) var loading = false
     private(set) var applying = false
     private var rowOrder: MenuBarRowOrder
@@ -83,15 +82,13 @@ final class NativeMenuBarRowsSettingsModel {
 
     var hasChanges: Bool { draft != baseline || rowOrder.isReordered }
     var rowIDs: [UUID] { rowOrder.ids }
-    var statusMessage: String? { unavailableReason ?? message }
+    var statusMessage: String? {
+        if let unavailableReason { return unavailableReason }
+        if let messageKey { return L10n.text(messageKey) }
+        return visibilityIsSuspended && !hasChanges ? L10n.text("rows.settings.nativeResetDone") : nil
+    }
     var unavailableMessage: String { unavailableReason ?? L10n.text("menuBar.native.unavailable") }
     var discoveredItemCount: Int { Set(items.map(\.selectionKey)).count }
-    var filteredItems: [MenuBarItem] {
-        let groups = iconInventory(matching: search)
-        return groups.readOnly + groups.assigned + groups.permanent
-    }
-    var customCount: Int { catalog.entries.count }
-    var customItems: [MenuBarItem] { matchingShortcuts(search) }
 
     func iconInventory(matching query: String) -> MenuBarIconInventory {
         // Search all siblings before choosing the representative of each visibility group.
@@ -100,12 +97,8 @@ final class NativeMenuBarRowsSettingsModel {
                 || item.bundleID.localizedCaseInsensitiveContains(query)
                 || shortName(for: item).localizedCaseInsensitiveContains(query)
         }
-        return MenuBarIconInventory(discovered: matching, custom: matchingShortcuts(query),
-                                    assignedKeys: baseline.selectedKeys)
-    }
-
-    private func matchingShortcuts(_ query: String) -> [MenuBarItem] {
-        catalog.items.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+        let shortcuts = catalog.items.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+        return MenuBarIconInventory(discovered: matching, custom: shortcuts, assignedKeys: baseline.selectedKeys)
     }
 
     func image(for item: MenuBarItem, includeFallback: Bool = false) -> CGImage? {
@@ -289,7 +282,9 @@ final class NativeMenuBarRowsSettingsModel {
     private func readStatus() {
         available = service.isAvailable; unavailableReason = service.unavailableReason
         diagnosticDetails = service.diagnosticDetails
-        visibilityIsSuspended = service.visibilityIsSuspended; currentRow = rowOrder.index(for: service.currentRow)
+        visibilityIsSuspended = service.visibilityIsSuspended
+        if visibilityIsSuspended && messageKey == "rows.settings.saved" { messageKey = nil }
+        currentRow = rowOrder.index(for: service.currentRow)
     }
 
     func resize(to count: Int) {
@@ -356,7 +351,7 @@ final class NativeMenuBarRowsSettingsModel {
         applying = true; messageKey = "rows.settings.nativeResetting"
         let success = await navigator.submit(.showAll).value
         readStatus()
-        messageKey = success ? "rows.settings.nativeResetDone" : "tray.rows.resetFailed"
+        messageKey = success ? nil : "tray.rows.resetFailed"
         applying = false
         await refresh()
     }
