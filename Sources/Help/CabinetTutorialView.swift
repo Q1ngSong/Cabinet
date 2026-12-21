@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct CabinetTutorialView: View {
-    let practice: CabinetTutorial
+    @Bindable var practice: CabinetTutorial
     let model: CabinetModel
     let close: () -> Void
     let finish: () -> Void
@@ -41,8 +41,10 @@ struct CabinetTutorialView: View {
                     Button(L10n.text("tutorial.back")) { practice.back(animated: !reduceMotion) }
                 }
                 Button(L10n.text(nextTitleKey)) {
-                    if practice.step == .numbers { finish() } else { practice.advance(animated: !reduceMotion) }
-                }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                    if practice.step == .custom { finish() } else { practice.advance(animated: !reduceMotion) }
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(nextShortcut)
             }.controlSize(.large)
         }
         .padding(.horizontal, 28).padding(.vertical, 20)
@@ -50,12 +52,22 @@ struct CabinetTutorialView: View {
         .environment(\.locale, L10n.locale)
         .onChange(of: shortcuts.rows.ids.count, initial: true) { _, count in practice.setNumberShortcutCount(count) }
         .onDisappear { practice.cancelNavigation() }
-        .onExitCommand(perform: close)
+        .onExitCommand {
+            if practice.shortcutPractice.opened != nil {
+                practice.shortcutPractice.dismissWindow()
+            } else {
+                close()
+            }
+        }
+    }
+
+    private var nextShortcut: KeyboardShortcut? {
+        practice.step == .custom && practice.shortcutPractice.hasAction ? nil : .defaultAction
     }
 
     private var nextTitleKey: String {
         if practice.step == .permissions && !model.accessibilityGranted { return "tutorial.practiceFirst" }
-        return practice.step == .numbers ? "tutorial.finish" : "tutorial.next"
+        return practice.step == .custom ? "tutorial.finish" : "tutorial.next"
     }
 
     private var header: some View {
@@ -97,10 +109,12 @@ struct CabinetTutorialView: View {
             titleKey = "tutorial.numberTitle"
             hint = L10n.text("tutorial.numberHint")
             actions = shortcuts.rows.ids.prefix(scenes.count).map(CabinetShortcutAction.row)
+        case .custom:
+            titleKey = "tutorial.customTitle"
+            hint = L10n.text("tutorial.customHint")
+            actions = []
         }
         let advancing = practice.transition == .automatic
-        let layout = compact ? AnyLayout(HStackLayout(spacing: 12))
-                             : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
         return VStack(alignment: .leading, spacing: compact ? 6 : 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.text(titleKey)).font(.system(size: 25, weight: .semibold)).accessibilityAddTraits(.isHeader)
@@ -109,21 +123,29 @@ struct CabinetTutorialView: View {
             }.frame(maxWidth: .infinity, minHeight: compact ? 0 : 64, alignment: .topLeading)
             if practice.step == .permissions {
                 permissionPage
+            } else if practice.step == .custom {
+                TutorialShortcutsView(lesson: $practice.shortcutPractice, compact: compact)
             } else {
-                demonstration
-                layout {
-                    shortcutChoices(actions, compact: compact)
-                    CabinetTutorialKeyboard(shortcut: shortcuts.shortcut(for: focusedAction),
-                                            sequence: practice.keyPressSequence)
-                        .frame(height: compact ? 136 : 204).allowsHitTesting(false).accessibilityHidden(true)
-                }
-                practiceFeedback(actions)
+                keyboardPractice(actions, compact: compact)
             }
         }
         .padding(.vertical, 3)
         .opacity(practice.pageVisible ? 1 : 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.1), value: practice.pageVisible)
         .allowsHitTesting(!practice.isTransitioning)
+    }
+
+    @ViewBuilder private func keyboardPractice(_ actions: [CabinetShortcutAction], compact: Bool) -> some View {
+        let layout = compact ? AnyLayout(HStackLayout(spacing: 12))
+                             : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+        demonstration
+        layout {
+            shortcutChoices(actions, compact: compact)
+            CabinetTutorialKeyboard(shortcut: shortcuts.shortcut(for: focusedAction),
+                                    sequence: practice.keyPressSequence)
+                .frame(height: compact ? 136 : 204).allowsHitTesting(false).accessibilityHidden(true)
+        }
+        practiceFeedback(actions)
     }
 
     private var permissionPage: some View {

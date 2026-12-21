@@ -120,7 +120,7 @@
       captions.src = lesson.href.replace(/\.mp4$/, ".vtt");
       previous.replaceWith(captions);
       captions.track.mode = mode;
-      video.removeAttribute("poster");
+      video.poster = lesson.querySelector("img").src;
       video.src = lesson.href;
     }
     playVideo(video);
@@ -137,6 +137,15 @@
 
   prev.addEventListener("click", () => selectLesson(current - 1));
   next.addEventListener("click", () => selectLesson(current + 1));
+  const shortcutDemo = document.querySelector(".shortcut-demo");
+  shortcutDemo.addEventListener("click", event => {
+    if (modifiedClick(event)) return;
+    const index = Array.from(lessons).findIndex(lesson => lesson.href === shortcutDemo.href);
+    if (index < 0) return;
+    event.preventDefault();
+    setExpanded(true);
+    selectLesson(index);
+  });
   lessons.forEach((lesson, index) => {
     lesson.addEventListener("click", event => {
       if (modifiedClick(event)) return;

@@ -1,4 +1,19 @@
 .demo-label { color: var(--accent); font-size: 1rem; font-weight: 590; }
+.shortcut-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  color: var(--accent);
+}
+.shortcut-demo::before {
+  content: "";
+  border: 5px solid transparent;
+  border-left: 8px solid currentColor;
+  border-right: 0;
+}
+.shortcut-demo:hover { color: #ffd7bf; }
+.shortcut-demo span { color: var(--subtle); font-size: .82rem; }
 .tutorials { grid-column: 1 / -1; min-width: 0; }
 .tutorial-heading {
   grid-column: 1 / -1;

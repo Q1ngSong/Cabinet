@@ -5,13 +5,18 @@ import SwiftUI
 /// Practice uses example rows, never the user's applied menu bar configuration.
 @MainActor @Observable
 final class CabinetTutorial {
-    enum Step: Int, CaseIterable { case permissions, tray, rows, numbers }
+    enum Step: Int, CaseIterable {
+        case permissions, tray, rows, numbers, custom
+
+        var usesRowShortcuts: Bool { self != .permissions && self != .custom }
+    }
     enum Transition { case manual, automatic }
     private(set) var step = Step.permissions
     private(set) var row = 0
     private(set) var trayOpen = false
     private(set) var practiced = Set<CabinetCommand>()
     private(set) var practicedRows = Set<Int>()
+    var shortcutPractice = TutorialShortcuts()
     var jumpedWithKeyboard: Bool { !practicedRows.isEmpty }
     private(set) var numberShortcutCount = 3
     private(set) var pageVisible = true
@@ -35,13 +40,14 @@ final class CabinetTutorial {
         case .tray: practiced.contains(.openTray)
         case .rows: practiced.contains(.nextRow) && practiced.contains(.previousRow)
         case .numbers: numberShortcutCount > 0 && (0..<numberShortcutCount).allSatisfy(practicedRows.contains)
+        case .custom: !shortcutPractice.inWork.isEmpty
         }
     }
 
     @discardableResult func perform(_ command: CabinetCommand, keyboard: Bool = true) -> Bool {
         switch command {
         case .openSettings: return false
-        case _ where step == .permissions || isTransitioning: return true
+        case _ where !step.usesRowShortcuts || isTransitioning: return true
         case .openTray:
             trayOpen.toggle()
             guard step == .tray else { return true }
@@ -62,7 +68,7 @@ final class CabinetTutorial {
 
     func select(_ index: Int) { row = (index % 3 + 3) % 3 }
     func jump(_ index: Int, keyboard: Bool = true) {
-        guard step != .permissions, !isTransitioning, (0..<3).contains(index) else { return }
+        guard step.usesRowShortcuts, !isTransitioning, (0..<3).contains(index) else { return }
         select(index)
         guard step == .numbers else { return }
         focusedExampleRow = index
@@ -110,6 +116,7 @@ final class CabinetTutorial {
     }
     private func move(to step: Step) {
         cancelNavigation()
+        shortcutPractice.dismissWindow()
         self.step = step
         focusedCommand = step == .rows ? .nextRow : .openTray
         // Row navigation works directly in the menu bar, without opening the tray first.

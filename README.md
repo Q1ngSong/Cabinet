@@ -73,7 +73,7 @@ Cabinet is licensed under the [GNU GPL (GPL-3.0-only)](LICENSE). You can [read t
 Try the built-in tutorial to practice switching rows. When you're ready to use your own icons, start with two rows.
 
 1. In **Settings → Menu bar**, double-click a row name to edit it. Name the first two rows **Work** and **Play**. Press Return to confirm or Esc to cancel.
-2. Drag icons from **Discovered** into either row. Leave everyday icons in place to keep them visible. Drag within a row to reorder the icons, then click **Apply**.
+2. Drag icons from **Discovered** into either row. You can also add shortcuts to apps or folders in **Custom**. Leave everyday icons in place to keep them visible. Drag within a row to reorder the icons, then click **Apply**.
 3. Press **⌥1** for Work or **⌥2** for Play. Click Cabinet's menu bar icon to go to the next row, or right-click it to open the tray.
 
 Can't remember which row an icon is in? Choose **Show all icons**, then select a row again when you're done. Your groups and icon order stay the same.
