@@ -54,6 +54,29 @@ Use the table to trace an action from the menu bar, tray or Settings to its impl
 | F08 | Show which app owns an item | `NSRunningApplication.icon`, `NSWorkspace.urlForApplication / icon(forFile:)` | Public | Cabinet builds previews from each app’s own artwork. It does not capture the menu bar or request Screen Recording permission. | [MenuBarIconCache.swift:69](../Sources/MenuBar/MenuBarIconCache.swift#L69) |
 | F09 | Identify the current input source | `TISCopyCurrentKeyboardInputSource`, `TISGetInputSourceProperty` [H1] | Public Carbon | Several input sources can share a host. Cabinet looks up and caches the icon by input source ID. The IconRef fallback uses NSImage(iconRef:), deprecated in macOS 11 [H2]. | [MenuBarSystemIcons.swift:134](../Sources/MenuBar/MenuBarSystemIcons.swift#L134) |
 | F10 | Drag icons between the menu bar and tray rows | `CGEvent.tapCreate` (`.cgSessionEventTap`, `.defaultTap`), `CFRunLoopRun` on a dedicated thread; MenuBarAgent's ⌘-drag | Public Core Graphics + observed system behavior | MenuBarAgent removes an item whose ⌘-drag ends far from the menu bar, and the tray lies outside it. While the tray is open, Cabinet takes every ⌘-press in a menu bar from press to release, so the system drag never starts. On ⌘-press, Cabinet checks fresh icon positions independently of the Settings cache. A ghost icon follows the pointer and the row under it is marked; one line at the top of the tray recalls ⌥, or says that matching icons will merge or why a drop is refused, so the tray keeps its size. An icon dragged out of a row is an ordinary drag in Cabinet's own panel, so MenuBarAgent never sees it: released over a menu bar, it joins the row on display, including a hidden row reached by shortcut; released over another row, it moves there. Released over a row that already has the icon, the two merge and the icon leaves its own row; ⌥ keeps it there instead. A release that changes nothing flies the ghost back. A long press on a tray icon jiggles every row and puts a ⊖ on each icon, which removes it from that row; an icon left in no row stays in the menu bar, as everywhere in Cabinet. The tap runs off the main thread, so a busy main thread cannot let a press through by timing out. The removal rule is read from MenuBarAgent's log strings, not from a public API. | [MenuBarDragCapture.swift:78](../Sources/MenuBar/Tray/MenuBarDragCapture.swift#L78) · [MenuBarTrayDrop.swift:4](../Sources/MenuBar/Tray/MenuBarTrayDrop.swift#L4) |
+| F11 | [Click menu bar icons while the tray is open](#tray-window-levels-and-hit-testing) | `NSWindow.level`, `constrainFrameRect(_:to:)`, `ignoresMouseEvents` [H5] | Public AppKit + observed system behavior | Keep the tray one level below `NSWindow.Level.mainMenu`. A view returning `nil` from `hitTest(_:)` alone cannot guarantee that the window underneath receives the click. | [CabinetTrayPanel.swift:15](../Sources/MenuBar/Tray/CabinetTrayPanel.swift#L15) |
+
+## Tray window levels and hit testing
+
+**The tray sits behind the entire menu bar window.** On 2026-12-21, hit tests over icons and the gaps between them returned the same `Menubar` window on a single-display Mac running macOS 27.3. Cabinet cannot use `NSWindow.level` to position the tray between icons and background when both share a window. The window list does not reveal the drawing order within that window.
+
+The table shows the windows from front to back on that Mac. The two drag overlay levels come from the code. Use AppKit’s named levels to avoid hardcoding these values.
+
+| Level | Window | Mouse input |
+| --- | --- | --- |
+| 26 · `statusBar.rawValue + 1` | [Dragged icon](../Sources/MenuBar/Tray/MenuBarTrayDrop.swift#L123) | Ignores mouse events |
+| 25 · `statusBar` | [Menu bar drop highlight](../Sources/MenuBar/Tray/MenuBarTrayDrop.swift#L221) | Ignores mouse events |
+| 24 · `mainMenu` | System menu bar | Receives ordinary clicks. F10 covers ⌘-drag. |
+| 23 · `mainMenu.rawValue - 1` | [Tray, shadow and genie animation](../Sources/MenuBar/Tray/MenuBarRowsView.swift#L403) | The tray accepts input while open and [ignores it while closing](../Sources/MenuBar/Tray/CabinetTray.swift#L114). |
+| 0 · `normal` | Settings window | Receives clicks where exposed |
+
+**Preserve the gap.** [CabinetTray.position()](../Sources/MenuBar/Tray/CabinetTray.swift#L370) places the content 3 pt below the icon anchor (8 pt for a corner anchor), then adds a [32 pt shadow margin](../Sources/MenuBar/Tray/MenuBarTraySkin.swift#L39). Lowering the window level alone let AppKit push the tray down by 30 pt on the test display. The panel’s [`constrainFrameRect(_:to:)` override](../Sources/MenuBar/Tray/CabinetTrayPanel.swift#L19) keeps the calculated frame so the margin can extend behind the bar.
+
+**Test during the animation.** At 28% progress, the original tray at `statusBar` intercepted 22 of 1,131 menu bar samples. The fix reduced this to zero. Testing only the fully open tray missed the issue.
+
+1. Call `NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0)` [H5] at the same menu bar screen coordinates before opening, during the animation and after it settles. Each point should still hit the menu bar.
+2. To look beneath the menu bar, repeat the query at the same point with the returned window number as the second argument. At the center of the open tray, use `0` again and expect the tray.
+3. To identify the level of each hit, match its window number to `kCGWindowNumber` in the results of `CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)` [H6]. Read `kCGWindowLayer` from the matching entry.
 
 ## Menu bar number alerts (Beta)
 
@@ -79,6 +102,8 @@ These headers ship with the **macOS SDK** in Xcode or Command Line Tools; they a
 | H2 | `NSImage.h` (AppKit) | Deprecation declaration for `initWithIconRef:` |
 | H3 | `AXAttributeConstants.h` (ApplicationServices / HIServices) | `kAXExtrasMenuBarAttribute` maps to `AXExtrasMenuBar` |
 | H4 | `CarbonEvents.h` (Carbon / HIToolbox) | Global hotkey declarations, including `RegisterEventHotKey` |
+| H5 | `NSWindow.h` (AppKit) | Window levels, frame constraints, mouse event handling and `windowNumberAtPoint:belowWindowWithWindowNumber:` |
+| H6 | `CGWindow.h` (Core Graphics) | Look up window numbers and levels with `CGWindowListCopyWindowInfo` during testing |
 
 To locate a header on your machine, such as `CarbonEvents.h`, install ripgrep and run:
 

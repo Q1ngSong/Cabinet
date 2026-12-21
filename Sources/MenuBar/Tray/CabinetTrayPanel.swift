@@ -11,9 +11,13 @@ import AppKit
         isOpaque = false; backgroundColor = .clear; hasShadow = false
         hidesOnDeactivate = false; isReleasedWhenClosed = false; isMovable = false
         isExcludedFromWindowsMenu = true; worksWhenModal = true; animationBehavior = .none
-        level = .statusBar
+        // The shadow and genie extend into the menu bar. Its icons must still receive clicks.
+        level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
     }
+    // CabinetTray positions the content. AppKit would push it down to fit the shadow margin.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
     override func sendEvent(_ event: NSEvent) {
