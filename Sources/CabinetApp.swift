@@ -4,7 +4,7 @@ import SwiftUI
 @main @MainActor
 enum CabinetApp {
     /// Keep the app, bundle metadata and bundled changelog on the same version.
-    static let version = "1.3.1"
+    static let version = "1.3.2"
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -62,6 +62,7 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             navigate(.jump(row))
         }
         model.showTutorial = { [weak self] in self?.showTutorial() }
+        model.customItems.revealEmbeddedEditor = { [weak self] in self?.showSettings() }
         model.previewTrayAnimation = { [weak self] in
             guard let self else { return }
             tray.preview(at: statusItem?.isVisible == true ? statusItem?.button : nil)

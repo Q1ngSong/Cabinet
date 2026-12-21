@@ -54,6 +54,29 @@
 | F08 | 用应用图标标明项目归属 | `NSRunningApplication.icon`、`NSWorkspace.urlForApplication / icon(forFile:)` | 公开 | 预览使用应用自带的图标，不会截取菜单栏画面，也无需屏幕录制权限。 | [MenuBarIconCache.swift:69](../Sources/MenuBar/MenuBarIconCache.swift#L69) |
 | F09 | 识别当前输入源 | `TISCopyCurrentKeyboardInputSource`、`TISGetInputSourceProperty` [H1] | 公开 Carbon | 同一个宿主进程可以对应多个输入源。屉按当前输入源的 ID 查找和缓存图标。IconRef 回退路径使用的 NSImage(iconRef:) 自 macOS 11 起已弃用 [H2]。 | [MenuBarSystemIcons.swift:134](../Sources/MenuBar/MenuBarSystemIcons.swift#L134) |
 | F10 | 在菜单栏和托盘的行之间拖动图标 | `CGEvent.tapCreate`（`.cgSessionEventTap`、`.defaultTap`），在独立线程上 `CFRunLoopRun`；MenuBarAgent 的 ⌘ 拖拽 | 公开 Core Graphics + 观察到的系统行为 | ⌘ 拖拽结束点离菜单栏较远时，MenuBarAgent 会移除该项目，而托盘在菜单栏之外。托盘打开期间，屉接管菜单栏内的每次 ⌘ 按下，直到松开，系统的拖拽因此不会开始。按住 ⌘ 按下鼠标时，屉会单独读取图标的当前位置。拖动时有一个图标跟随指针，指针所在的行会被标出；托盘顶部一行小字提示 ⌥ 复制；要融合或放不进去时，换成「同样的图标将会融合」或拒绝原因，托盘大小因此保持不变。从行里拖出的图标是屉自己面板里的普通拖动，MenuBarAgent 不会收到：在菜单栏上松开，图标加入当前显示的行，通过快捷键直达的隐藏行也会保持选中；在另一行上松开，图标移到那一行。目标行里已有这个图标时，两者二合一，图标只从原来的行移除；按住 ⌥ 则保留原处。松开后没有任何改动时，拖动的图标会飞回原处。长按托盘里的图标，所有行的图标会晃动并在右上角出现 ⊖，点它把图标从该行移除；不在任何行的图标常驻菜单栏，和屉其他地方的规则一致。事件监听不在主线程上运行，主线程繁忙也不会因超时放行按下事件。移除规则来自 MenuBarAgent 的日志字符串，不是公开接口。 | [MenuBarDragCapture.swift:78](../Sources/MenuBar/Tray/MenuBarDragCapture.swift#L78) · [MenuBarTrayDrop.swift:4](../Sources/MenuBar/Tray/MenuBarTrayDrop.swift#L4) |
+| F11 | [托盘打开时点击菜单栏图标](#托盘窗口层级与点击命中) | `NSWindow.level`、`constrainFrameRect(_:to:)`、`ignoresMouseEvents` [H5] | 公开 AppKit + 实机观察 | 托盘比 `NSWindow.Level.mainMenu` 低一级。仅让视图的 `hitTest(_:)` 返回 `nil`，无法保证下方窗口收到点击。 | [CabinetTrayPanel.swift:15](../Sources/MenuBar/Tray/CabinetTrayPanel.swift#L15) |
+
+## 托盘窗口层级与点击命中
+
+**托盘位于整个菜单栏窗口下方。** 2026-12-21 在 macOS 27.3 单屏桌面上实测，图标和图标间的空白处都命中同一个 `Menubar` 窗口。系统没有把图标和背景列为两个可独立排序的窗口，因此无法用 `NSWindow.level` 把托盘放在两者之间。窗口列表也看不到菜单栏内部的绘制顺序。
+
+下表按从前到后排列，两个拖动窗口的层级取自代码。数值对应本次环境，设置层级时应使用 AppKit 的命名常量。
+
+| 层级 | 窗口 | 鼠标事件 |
+| --- | --- | --- |
+| 26 · `statusBar.rawValue + 1` | [拖动中的图标预览](../Sources/MenuBar/Tray/MenuBarTrayDrop.swift#L123) | 忽略鼠标事件 |
+| 25 · `statusBar` | [菜单栏放置目标高亮](../Sources/MenuBar/Tray/MenuBarTrayDrop.swift#L221) | 忽略鼠标事件 |
+| 24 · `mainMenu` | 系统菜单栏 | 接收普通点击。按住 ⌘ 拖动的处理见 F10。 |
+| 23 · `mainMenu.rawValue - 1` | [托盘、阴影和神奇效果动画](../Sources/MenuBar/Tray/MenuBarRowsView.swift#L403) | 展开时可交互，[收起动画期间忽略鼠标事件](../Sources/MenuBar/Tray/CabinetTray.swift#L114)。 |
+| 0 · `normal` | 设置窗口 | 在未被遮挡处接收点击 |
+
+**保留托盘间距。** [CabinetTray.position()](../Sources/MenuBar/Tray/CabinetTray.swift#L370) 把托盘内容放在图标锚点下方 3 点处（以屏幕右上角为锚点时为 8 点），再向四周扩出 [32 点阴影边距](../Sources/MenuBar/Tray/MenuBarTraySkin.swift#L39)。只降低窗口层级时，AppKit 为容纳边距将托盘下移了 30 点（本机实测）。[面板重写的 `constrainFrameRect(_:to:)`](../Sources/MenuBar/Tray/CabinetTrayPanel.swift#L19) 保留计算好的窗口位置，让边距延伸到菜单栏背后。
+
+**复验时要覆盖展开动画。** 把动画固定在 28% 时，1,131 个菜单栏采样点中有 22 个命中了原先位于 `statusBar` 层的托盘，修复后降为 0 个。只测完全展开后的状态会漏掉这个问题。
+
+1. 在打开前、动画中和完全展开后，对菜单栏内同一组屏幕坐标调用 `NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0)` [H5]。各点应始终命中菜单栏。
+2. 把返回的窗口编号作为第二个参数再次查询，就能看到同一点下方的窗口。完全展开后，再把第二个参数设为 `0`，确认托盘中心命中托盘。
+3. 要查看命中窗口的层级，用返回的窗口编号匹配 `CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)` [H6] 结果中的 `kCGWindowNumber`，再读取该条目的 `kCGWindowLayer`。
 
 ## 菜单栏数字提醒（Beta）
 
@@ -79,6 +102,8 @@
 | H2 | `NSImage.h`（AppKit） | `initWithIconRef:` 的弃用声明 |
 | H3 | `AXAttributeConstants.h`（ApplicationServices / HIServices） | `kAXExtrasMenuBarAttribute` 对应 `AXExtrasMenuBar` |
 | H4 | `CarbonEvents.h`（Carbon / HIToolbox） | `RegisterEventHotKey` 等全局快捷键接口声明 |
+| H5 | `NSWindow.h`（AppKit） | 窗口层级、窗口位置约束、鼠标事件和 `windowNumberAtPoint:belowWindowWithWindowNumber:` |
+| H6 | `CGWindow.h`（Core Graphics） | 复验时通过 `CGWindowListCopyWindowInfo` 查询窗口编号和层级 |
 
 如需在本机定位头文件，例如 `CarbonEvents.h`，安装 ripgrep 后执行：
 

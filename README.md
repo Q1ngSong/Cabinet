@@ -33,8 +33,8 @@
 
 [Download Cabinet](https://github.com/Q1ngSong/Cabinet/releases/latest) · [Homebrew](#homebrew) · [Installation guide](#first-installation) · [Discussions](#discussions) · [简体中文](docs/README.zh-CN.md)
 
-> 🎉 **[Cabinet 1.3.1](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.1) · Add apps and folders to your menu bar**
-> In Settings → Menu Bar, drag an app or folder into Custom Items, then drag its icon into a row. Hold **⌘** and drag the shortcut in the menu bar to give it a different position in each row.
+> 🎉 **[Cabinet 1.3.2](https://github.com/Q1ngSong/Cabinet/releases/tag/v1.3.2) · Organize your menu bar icons**
+> In **Settings → Menu Bar**, drag an app or folder onto the icon panel to switch to **Custom**. Save the shortcut, then drag it from **Always visible** into a row. Hover over any icon in a row to see its name.
 
 ## Demo
 
@@ -73,7 +73,7 @@ Cabinet is licensed under the [GNU GPL (GPL-3.0-only)](LICENSE). You can [read t
 Try the built-in tutorial to practice switching rows. When you're ready to use your own icons, start with two rows.
 
 1. In **Settings → Menu bar**, double-click a row name to edit it. Name the first two rows **Work** and **Play**. Press Return to confirm or Esc to cancel.
-2. Drag icons from **Discovered items** into either row. Leave everyday icons in place to keep them visible. Drag within a row to reorder the icons, then click **Apply**.
+2. Drag icons from **Discovered** into either row. Leave everyday icons in place to keep them visible. Drag within a row to reorder the icons, then click **Apply**.
 3. Press **⌥1** for Work or **⌥2** for Play. Click Cabinet's menu bar icon to go to the next row, or right-click it to open the tray.
 
 Can't remember which row an icon is in? Choose **Show all icons**, then select a row again when you're done. Your groups and icon order stay the same.
@@ -103,7 +103,7 @@ Click the app icon in the upper left of Settings for Thanks, Getting started, Ch
 
 Yes. In the tray, hold **⌥ Option** and drag Calendar from Work to Meetings to keep it in both rows. Dragging without **⌥** moves Calendar to Meetings.
 
-In Settings, you can also drag Calendar from **Discovered items** into Meetings and click **Apply**.
+In Settings, you can also drag Calendar from **Discovered** into Meetings and click **Apply**.
 
 Icons from the same app appear and disappear together. You can place supported system icons in separate rows.
 

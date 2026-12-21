@@ -2,128 +2,50 @@ import AppKit
 import SwiftUI
 
 struct CabinetTutorialView: View {
-    @Bindable var practice: CabinetTutorial
+    let practice: CabinetTutorial
     let model: CabinetModel
     let close: () -> Void
     let finish: () -> Void
     let openShortcuts: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let sceneKeys = ["tutorial.work", "tutorial.social", "tutorial.create"]
-    private let icons = [
-        ["terminal", "calendar", "doc.text", "cloud", "magnifyingglass"],
-        ["bubble.left.and.bubble.right", "envelope", "music.note", "headphones", "cloud"],
-        ["paintbrush.pointed", "photo", "film", "music.note", "cloud"]
+    private let scenes: [(titleKey: String, icons: [String])] = [
+        ("tutorial.work", ["terminal", "calendar", "doc.text", "cloud", "magnifyingglass"]),
+        ("tutorial.social", ["bubble.left.and.bubble.right", "envelope", "music.note", "headphones", "cloud"]),
+        ("tutorial.create", ["paintbrush.pointed", "photo", "film", "music.note", "cloud"])
     ]
     private var shortcuts: CabinetShortcuts { model.shortcuts }
     private var openTrayLabel: String { shortcuts.shortcut(for: .command(.openTray))?.label ?? "—" }
-    private var referenceTray: Bool { practice.step != .tray && !practice.trayOpen }
-    private var actions: [CabinetShortcutAction] {
-        if practice.step == .numbers { return shortcuts.rows.ids.prefix(3).map(CabinetShortcutAction.row) }
-        return (practice.step == .tray ? [.openTray] : [CabinetCommand.previousRow, .nextRow]).map(CabinetShortcutAction.command)
-    }
     private var focusedAction: CabinetShortcutAction {
-        if practice.step == .numbers, !shortcuts.rows.ids.isEmpty {
-            return .row(shortcuts.rows.ids[min(practice.focusedExampleRow, shortcuts.rows.ids.count - 1)])
+        let ids = shortcuts.rows.ids
+        if practice.step == .numbers, !ids.isEmpty {
+            return .row(ids[min(practice.focusedExampleRow, ids.count - 1)])
         }
         return .command(practice.focusedCommand)
     }
-    private func actionTitle(_ action: CabinetShortcutAction) -> String {
-        switch action {
-        case .command(let command): return command.title
-        case .row(let id): return L10n.text("tutorial.numberRow", String((shortcuts.rows.ids.firstIndex(of: id) ?? 0) + 1))
-        }
-    }
-    private func focus(_ action: CabinetShortcutAction) {
-        switch action {
-        case .command(let command): practice.focusedCommand = command
-        case .row(let id): practice.focusedExampleRow = shortcuts.rows.ids.firstIndex(of: id) ?? 0
-        }
-    }
-    private func practiced(_ action: CabinetShortcutAction) -> Bool {
-        switch action {
-        case .command(let command): return practice.practiced.contains(command)
-        case .row(let id): return shortcuts.rows.ids.firstIndex(of: id).map { practice.practicedRows.contains($0) } ?? false
-        }
-    }
-    private var titleKey: String {
-        switch practice.step {
-        case .permissions: "tutorial.permissionTitle"
-        case .tray: "tutorial.openTitle"
-        case .rows: "tutorial.switchTitle"
-        case .numbers: "tutorial.numberTitle"
-        }
-    }
-    private var hintKey: String {
-        switch practice.step {
-        case .permissions: "tutorial.permissionHint"
-        case .tray: "tutorial.openHint"
-        case .rows: "tutorial.switchHint"
-        case .numbers: "tutorial.numberHint"
-        }
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Image(nsImage: AppIdentity.brandImage).resizable().frame(width: 28, height: 28)
-                Text(L10n.text("tutorial.title")).font(.headline)
-                Spacer()
-                Text(L10n.text("tutorial.step", String(practice.step.rawValue + 1)))
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(L10n.text(titleKey)).font(.system(size: 25, weight: .semibold))
-                        Text(L10n.text(hintKey, openTrayLabel))
-                            .font(.callout).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: 76, alignment: .topLeading)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Group {
-                            if practice.step == .permissions { permissionControls }
-                            else { shortcutChoices }
-                        }.frame(height: 36, alignment: .leading)
-                        ZStack {
-                            if practice.step == .permissions { permissionPage }
-                            else {
-                                CabinetTutorialKeyboard(shortcut: shortcuts.shortcut(for: focusedAction),
-                                                        sequence: practice.keyPressSequence)
-                                    .allowsHitTesting(false).accessibilityHidden(true)
-                            }
-                        }.frame(height: 204)
-                        Group {
-                            if practice.step != .permissions {
-                                demonstration.transition(.opacity)
-                                practiceFeedback.frame(minHeight: 44, alignment: .topLeading)
-                            }
-                        }.animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: practice.step)
-                    }
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            GeometryReader { room in
+                ScrollView {
+                    lesson(compact: room.size.height < 590)
+                        .frame(minHeight: room.size.height, alignment: .top)
                 }
-                .padding(.vertical, 3)
-                .opacity(practice.pageVisible ? 1 : 0)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.1), value: practice.pageVisible)
-                .allowsHitTesting(!practice.isTransitioning)
-            }.scrollIndicators(.hidden)
-            HStack {
+            }
+            Divider()
+            HStack(spacing: 12) {
                 Button(L10n.text("tutorial.later"), action: close).buttonStyle(.plain).foregroundStyle(.secondary)
                 Spacer()
                 if practice.step != .permissions {
                     Button(L10n.text("tutorial.back")) { practice.back(animated: !reduceMotion) }
                 }
-                if practice.step == .permissions && !model.accessibilityGranted {
-                    Button(L10n.text("tutorial.practiceFirst")) { practice.advance(animated: !reduceMotion) }.buttonStyle(.bordered)
-                } else {
-                    Button(L10n.text(practice.step == .numbers ? "tutorial.finish" : "tutorial.next")) {
-                        if practice.step == .numbers { finish() } else { practice.advance(animated: !reduceMotion) }
-                    }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
-                }
-            }
+                Button(L10n.text(nextTitleKey)) {
+                    if practice.step == .numbers { finish() } else { practice.advance(animated: !reduceMotion) }
+                }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            }.controlSize(.large)
         }
-        .padding(24)
+        .padding(.horizontal, 28).padding(.vertical, 20)
         .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.locale, L10n.locale)
         .onChange(of: shortcuts.rows.ids.count, initial: true) { _, count in practice.setNumberShortcutCount(count) }
@@ -131,29 +53,100 @@ struct CabinetTutorialView: View {
         .onExitCommand(perform: close)
     }
 
-    private var permissionControls: some View {
-        HStack(spacing: 14) {
-            if model.accessibilityGranted {
-                Label(L10n.text("tutorial.permissionGranted"), systemImage: "checkmark.circle.fill")
-                    .font(.callout).foregroundStyle(.green)
+    private var nextTitleKey: String {
+        if practice.step == .permissions && !model.accessibilityGranted { return "tutorial.practiceFirst" }
+        return practice.step == .numbers ? "tutorial.finish" : "tutorial.next"
+    }
+
+    private var header: some View {
+        let steps = CabinetTutorial.Step.allCases
+        return HStack(spacing: 10) {
+            Image(nsImage: AppIdentity.appIcon).resizable().interpolation(.high)
+                .frame(width: 34, height: 34).accessibilityHidden(true)
+            Text(L10n.text("tutorial.title")).font(.system(size: 16, weight: .semibold))
+            Spacer()
+            Text(L10n.text("tutorial.step", String(practice.step.rawValue + 1), String(steps.count)))
+                .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                ForEach(steps, id: \.self) { step in
+                    Capsule().fill(step.rawValue <= practice.step.rawValue ? Color.accentColor : .primary.opacity(0.12))
+                        .frame(width: 16, height: 4)
+                }
+            }.accessibilityHidden(true)
+        }
+    }
+
+    private func lesson(compact: Bool) -> some View {
+        let titleKey: String
+        let hint: String
+        let actions: [CabinetShortcutAction]
+        switch practice.step {
+        case .permissions:
+            titleKey = "tutorial.permissionTitle"
+            hint = L10n.text(model.accessibilityGranted ? "tutorial.permissionReady" : "tutorial.permissionHint")
+            actions = []
+        case .tray:
+            titleKey = "tutorial.openTitle"
+            hint = L10n.text(practice.trayOpen ? "tutorial.closeHint" : "tutorial.openHint", openTrayLabel)
+            actions = [.command(.openTray)]
+        case .rows:
+            titleKey = "tutorial.switchTitle"
+            hint = L10n.text("tutorial.switchHint")
+            actions = [.command(.previousRow), .command(.nextRow)]
+        case .numbers:
+            titleKey = "tutorial.numberTitle"
+            hint = L10n.text("tutorial.numberHint")
+            actions = shortcuts.rows.ids.prefix(scenes.count).map(CabinetShortcutAction.row)
+        }
+        let advancing = practice.transition == .automatic
+        let layout = compact ? AnyLayout(HStackLayout(spacing: 12))
+                             : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+        return VStack(alignment: .leading, spacing: compact ? 6 : 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L10n.text(titleKey)).font(.system(size: 25, weight: .semibold)).accessibilityAddTraits(.isHeader)
+                Text(advancing ? L10n.text("tutorial.autoNext") : hint).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }.frame(maxWidth: .infinity, minHeight: compact ? 0 : 64, alignment: .topLeading)
+            if practice.step == .permissions {
+                permissionPage
             } else {
-                Button(L10n.text("diagnostics.openSettings"), action: model.requestAccess)
-                    .buttonStyle(.borderedProminent)
-                Button(L10n.text("tutorial.checkPermission"), action: model.refreshPermission).buttonStyle(.link)
+                demonstration
+                layout {
+                    shortcutChoices(actions, compact: compact)
+                    CabinetTutorialKeyboard(shortcut: shortcuts.shortcut(for: focusedAction),
+                                            sequence: practice.keyPressSequence)
+                        .frame(height: compact ? 136 : 204).allowsHitTesting(false).accessibilityHidden(true)
+                }
+                practiceFeedback(actions)
             }
         }
+        .padding(.vertical, 3)
+        .opacity(practice.pageVisible ? 1 : 0)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.1), value: practice.pageVisible)
+        .allowsHitTesting(!practice.isTransitioning)
     }
 
     private var permissionPage: some View {
         HStack(spacing: 24) {
-            Image(nsImage: AppIdentity.brandImage).resizable().frame(width: 76, height: 76)
-                .padding(16).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 24))
-            VStack(alignment: .leading, spacing: 10) {
+            Image(nsImage: AppIdentity.appIcon).resizable().interpolation(.high)
+                .frame(width: 96, height: 96)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: model.accessibilityGranted ? "checkmark.circle.fill" : "lock.circle.fill")
+                        .font(.system(size: 34)).symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, model.accessibilityGranted ? Color.green : .blue)
+                        .background(.background, in: Circle())
+                }.accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 12) {
                 Text(L10n.text("diagnostics.accessibility")).font(.title3.weight(.semibold))
                 Text(L10n.text("tutorial.permissionPurpose")).font(.callout).foregroundStyle(.secondary)
-                if !model.accessibilityGranted {
+                if model.accessibilityGranted {
+                    Label(L10n.text("tutorial.permissionGranted"), systemImage: "checkmark.circle.fill")
+                        .font(.callout).foregroundStyle(.green).padding(.top, 4)
+                } else {
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(Array(["tutorial.permissionOpen", "tutorial.permissionEnable", "tutorial.permissionReturn"].enumerated()), id: \.offset) { index, key in
+                        let steps = ["tutorial.permissionOpen", "tutorial.permissionEnable",
+                                     "tutorial.permissionReturn"]
+                        ForEach(steps.enumerated(), id: \.offset) { index, key in
                             HStack(alignment: .top, spacing: 10) {
                                 Text(String(index + 1)).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                                     .frame(width: 20, height: 20).background(.primary.opacity(0.06), in: Circle())
@@ -162,41 +155,72 @@ struct CabinetTutorialView: View {
                             }
                         }
                     }
-                } else {
-                    Text(L10n.text("tutorial.permissionReady")).font(.callout).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 14) {
+                        Button(L10n.text("diagnostics.openSettings"), action: model.requestAccess)
+                        Button(L10n.text("tutorial.checkPermission"), action: model.refreshPermission)
+                            .buttonStyle(.link)
+                    }.padding(.top, 4)
                 }
             }
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
-    }
-
-    private var shortcutChoices: some View {
-        HStack(spacing: 12) {
-            ForEach(actions, id: \.self) { action in
-                Button { focus(action) } label: {
-                    HStack(spacing: 8) {
-                        Text(shortcuts.shortcut(for: action)?.label ?? "—")
-                            .font(.system(size: 15, weight: .medium, design: .monospaced))
-                        Text(actionTitle(action)).font(.callout)
-                        if practiced(action) {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                                .accessibilityLabel(L10n.text("tutorial.practiced"))
-                        }
-                    }
-                    .padding(.horizontal, 11).padding(.vertical, 8)
-                    .background(Color.orange.opacity(focusedAction == action ? 0.11 : 0.035),
-                                in: RoundedRectangle(cornerRadius: 8))
-                    .contentShape(Rectangle())
-                }.buttonStyle(.plain)
-                    .accessibilityAddTraits(focusedAction == action ? .isSelected : [])
-            }
         }
+        .padding(30)
+        .background(.background.opacity(0.95), in: RoundedRectangle(cornerRadius: 18))
+        .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { SettingsPreviewBackdrop(animates: false) }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private var practiceFeedback: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(L10n.text(practice.completedStep ? (practice.isTransitioning ? "tutorial.autoNext" : "tutorial.success") : "tutorial.tryKeys"))
-                .font(.callout).foregroundStyle(practice.completedStep ? .primary : .secondary)
+    private func shortcutChoices(_ actions: [CabinetShortcutAction], compact: Bool) -> some View {
+        let layout = compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                             : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            ForEach(actions.enumerated(), id: \.element) { index, action in
+                switch action {
+                case .command(let command):
+                    shortcutButton(action, title: command.title, practiced: practice.practiced.contains(command)) {
+                        practice.perform(command, keyboard: false)
+                    }
+                case .row:
+                    shortcutButton(action, title: L10n.text("tutorial.numberRow", String(index + 1)),
+                                   practiced: practice.practicedRows.contains(index)) {
+                        practice.jump(index, keyboard: false)
+                    }
+                }
+            }
+        }.fixedSize(horizontal: compact, vertical: true)
+    }
+
+    private func shortcutButton(_ action: CabinetShortcutAction, title: String, practiced: Bool,
+                                preview: @escaping () -> Void) -> some View {
+        let selected = focusedAction == action
+        let shape = RoundedRectangle(cornerRadius: 8)
+        return Button(action: preview) {
+            HStack(spacing: 8) {
+                Text(shortcuts.shortcut(for: action)?.label ?? "—")
+                    .font(.system(size: 15, weight: .medium, design: .monospaced))
+                Text(title).font(.callout)
+                if practiced {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        .accessibilityLabel(L10n.text("tutorial.practiced"))
+                }
+            }
+            .padding(.horizontal, 11).padding(.vertical, 8)
+            .background(.orange.opacity(selected ? 0.11 : 0.035), in: shape)
+            .overlay(shape.strokeBorder(.orange.opacity(selected ? 0.5 : 0)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(L10n.text("tutorial.tryKeys"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func practiceFeedback(_ actions: [CabinetShortcutAction]) -> some View {
+        let completed = practice.completedStep
+        return VStack(alignment: .leading, spacing: 5) {
+            Text(L10n.text(completed ? "tutorial.success" : "tutorial.tryKeys"))
+                .font(.callout).foregroundStyle(completed ? .primary : .secondary)
             Text(L10n.text(practice.step == .tray ? "tutorial.mouseOpen" : "tutorial.mouseSwitch"))
                 .font(.caption).foregroundStyle(.secondary)
             if actions.contains(where: { shortcuts.error(for: $0) != nil }) {
@@ -206,16 +230,12 @@ struct CabinetTutorialView: View {
         }
     }
 
-    private var demonstration: some View {
-        VStack(alignment: .trailing, spacing: 10) {
-            HStack {
-                Text(L10n.text("tutorial.preview")).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text(L10n.text("tutorial.pinned")).font(.caption).foregroundStyle(.secondary)
-            }
+    @ViewBuilder private var demonstration: some View {
+        VStack(spacing: 0) {
             HStack(spacing: 14) {
+                Text(L10n.text("tutorial.menuBar")).font(.callout.weight(.semibold))
                 Spacer(minLength: 0)
-                ForEach(icons[practice.row], id: \.self) { icon in
+                ForEach(scenes[practice.row].icons, id: \.self) { icon in
                     Image(systemName: icon).frame(width: 20)
                 }
                 TutorialMenuBarButton(next: { practice.perform(.nextRow, keyboard: false) },
@@ -226,52 +246,64 @@ struct CabinetTutorialView: View {
                 Text("09:41").font(.system(size: 12, weight: .medium, design: .monospaced))
             }
             .font(.system(size: 16)).padding(.horizontal, 14).frame(height: 36)
-            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 9))
-            .accessibilityElement(children: .contain).accessibilityLabel(L10n.text("tutorial.menuBar"))
-            trayStage
+            .background(.background.opacity(0.85))
+            trayStage.padding(.horizontal, 16).padding(.vertical, 8)
         }
+        .background { SettingsPreviewBackdrop(animates: false).overlay(.background.opacity(0.72)) }
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.08)))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: practice.row)
+        HStack {
+            Text(L10n.text("tutorial.preview"))
+            Spacer()
+            Text(L10n.text("tutorial.pinned"))
+        }
+        .font(.caption).foregroundStyle(.secondary)
     }
 
     private var trayStage: some View {
         GeometryReader { geometry in
+            let referenceTray = practice.step != .tray && !practice.trayOpen
             let visible = referenceTray || practice.trayOpen
+            let size = CGSize(width: 390, height: 111)
+            let scale: CGFloat = referenceTray ? 0.76 : visible ? 1 : 0.92
+            let shape = RoundedRectangle(cornerRadius: 12)
+            let scene = L10n.text(scenes[practice.row].titleKey)
+            let referenceLabel = L10n.text("tutorial.referenceTray", openTrayLabel)
             ZStack(alignment: .topLeading) {
-                Text(L10n.text("tutorial.referenceTray", openTrayLabel))
-                    .font(.caption).foregroundStyle(.secondary)
-                    .offset(x: 4, y: 9).opacity(referenceTray ? 1 : 0)
-                    .accessibilityHidden(!referenceTray)
-                VStack(alignment: .trailing, spacing: 6) {
-                    Text(L10n.text("tutorial.currentScene", L10n.text(sceneKeys[practice.row]), String(practice.row + 1)))
-                        .font(.system(size: 15, weight: .medium))
-                    Text(L10n.text("tutorial.trayNotNeeded"))
-                        .font(.callout).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+                if referenceTray {
+                    Text(referenceLabel).font(.caption).foregroundStyle(.secondary).offset(x: 4, y: 9)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        Text(L10n.text("tutorial.currentScene", scene, String(practice.row + 1)))
+                            .font(.system(size: 15, weight: .medium))
+                        Text(L10n.text("tutorial.trayNotNeeded"))
+                            .font(.callout).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.leading, size.width * scale + 24).padding(.top, 22)
+                } else if !practice.trayOpen {
+                    Button { practice.perform(.openTray, keyboard: false) } label: {
+                        Label(L10n.text("tutorial.previewTray"), systemImage: "play.fill")
+                    }
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(width: max(0, geometry.size.width - 320), alignment: .trailing)
-                .offset(x: 320, y: 22).opacity(referenceTray ? 1 : 0)
-                .accessibilityHidden(!referenceTray)
-                Text(L10n.text("tutorial.trayPlaceholder"))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .frame(width: 390, height: 111)
-                    .position(x: geometry.size.width - 195, y: 55.5)
-                    .opacity(visible ? 0 : 1).accessibilityHidden(visible)
                 // Keep one tray alive so changing lessons animates its size and position.
                 trayRows
-                    .padding(8).frame(width: 390, height: 111)
-                    .background(.background.opacity(referenceTray ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.1))
-                        .opacity(referenceTray ? 0 : 1))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(.secondary.opacity(0.4),
-                        style: StrokeStyle(lineWidth: 1, dash: [5, 4])).opacity(referenceTray ? 1 : 0))
-                    .scaleEffect(referenceTray ? 0.76 : visible ? 1 : 0.92)
-                    .position(x: referenceTray ? 148.2 : geometry.size.width - 195,
-                              y: referenceTray ? 84 : 55.5)
+                    .padding(8).frame(width: size.width, height: size.height)
+                    .background(.background.opacity(referenceTray ? 0.8 : 1), in: shape)
+                    .shadow(color: .black.opacity(referenceTray ? 0.04 : 0.14), radius: 6, y: 3)
+                    .overlay(shape.stroke(referenceTray ? Color.secondary.opacity(0.4) : .primary.opacity(0.1),
+                                          style: StrokeStyle(dash: referenceTray ? [5, 4] : [])))
+                    .scaleEffect(scale)
+                    .position(x: referenceTray ? size.width * scale / 2 : geometry.size.width - size.width / 2,
+                              y: referenceTray ? 84 : size.height / 2)
                     .opacity(visible ? 1 : 0)
-                    .allowsHitTesting(visible && !referenceTray)
+                    .allowsHitTesting(practice.trayOpen)
                     .accessibilityElement(children: referenceTray ? .ignore : .contain)
-                    .accessibilityLabel(L10n.text(referenceTray ? "tutorial.referenceTray" : "tutorial.openTitle", openTrayLabel))
-                    .accessibilityValue(referenceTray ? L10n.text(sceneKeys[practice.row]) : "")
+                    .accessibilityLabel(referenceTray ? referenceLabel : L10n.text("tutorial.openTitle"))
+                    .accessibilityValue(referenceTray ? scene : "")
                     .accessibilityHidden(!visible)
             }
         }
@@ -282,13 +314,14 @@ struct CabinetTutorialView: View {
 
     private var trayRows: some View {
         VStack(spacing: 4) {
-            ForEach(0..<3) { index in
+            ForEach(scenes.indices, id: \.self) { index in
+                let title = L10n.text(scenes[index].titleKey)
                 Button { practice.select(index) } label: {
                     HStack(spacing: 12) {
                         Text(String(index + 1)).monospacedDigit().foregroundStyle(.secondary)
-                        Text(L10n.text(sceneKeys[index])).frame(width: 65, alignment: .leading)
+                        Text(title).frame(width: 65, alignment: .leading)
                         Spacer(minLength: 0)
-                        ForEach(icons[index], id: \.self) { icon in
+                        ForEach(scenes[index].icons, id: \.self) { icon in
                             Image(systemName: icon).frame(width: 18)
                         }
                         if shortcuts.rows.ids.indices.contains(index),
@@ -302,7 +335,7 @@ struct CabinetTutorialView: View {
                                 in: RoundedRectangle(cornerRadius: 7))
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain)
-                    .accessibilityLabel(L10n.text(sceneKeys[index]))
+                    .accessibilityLabel(title)
                     .accessibilityAddTraits(practice.row == index ? .isSelected : [])
             }
         }

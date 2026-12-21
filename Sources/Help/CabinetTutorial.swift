@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor @Observable
 final class CabinetTutorial {
     enum Step: Int, CaseIterable { case permissions, tray, rows, numbers }
+    enum Transition { case manual, automatic }
     private(set) var step = Step.permissions
     private(set) var row = 0
     private(set) var trayOpen = false
@@ -14,10 +15,11 @@ final class CabinetTutorial {
     var jumpedWithKeyboard: Bool { !practicedRows.isEmpty }
     private(set) var numberShortcutCount = 3
     private(set) var pageVisible = true
-    private(set) var isTransitioning = false
+    private(set) var transition: Transition?
+    var isTransitioning: Bool { transition != nil }
     @ObservationIgnored private var navigationTask: Task<Void, Never>?
-    var focusedCommand = CabinetCommand.openTray
-    var focusedExampleRow = 1
+    private(set) var focusedCommand = CabinetCommand.openTray
+    private(set) var focusedExampleRow = 1
     private(set) var keyPressSequence = 0
 
     static func claimFirstPresentation(defaults: UserDefaults = .standard) -> Bool {
@@ -37,68 +39,62 @@ final class CabinetTutorial {
     }
 
     @discardableResult func perform(_ command: CabinetCommand, keyboard: Bool = true) -> Bool {
-        guard command != .openSettings else { return false }
-        guard step != .permissions, !isTransitioning else { return true }
-        let wasCompleted = completedStep
         switch command {
+        case .openSettings: return false
+        case _ where step == .permissions || isTransitioning: return true
         case .openTray:
             trayOpen.toggle()
-            if keyboard, trayOpen, step == .tray { practiced.insert(command) }
+            guard step == .tray else { return true }
         case .nextRow, .previousRow:
             select(row + (command == .nextRow ? 1 : -1))
-            if keyboard, step == .rows { practiced.insert(command) }
-        case .openSettings: return false
+            guard step == .rows else { return true }
         }
-        if command == .openTray && step == .tray || command != .openTray && step == .rows {
-            focusedCommand = command
-            if keyboard {
-                keyPressSequence += 1
-                if !wasCompleted, completedStep, let next = Step(rawValue: step.rawValue + 1) {
-                    queueMove(to: next, delay: .seconds(1))
-                }
-            }
+        focusedCommand = command
+        guard keyboard else { return true }
+        keyPressSequence += 1
+        guard !completedStep, command != .openTray || trayOpen else { return true }
+        practiced.insert(command)
+        if completedStep, let next = Step(rawValue: step.rawValue + 1) {
+            navigate(to: next, transition: .automatic)
         }
         return true
     }
 
     func select(_ index: Int) { row = (index % 3 + 3) % 3 }
-    func jump(_ index: Int) {
+    func jump(_ index: Int, keyboard: Bool = true) {
         guard step != .permissions, !isTransitioning, (0..<3).contains(index) else { return }
         select(index)
-        if step == .numbers {
-            practicedRows.insert(index)
-            focusedExampleRow = index
-            keyPressSequence += 1
-        }
+        guard step == .numbers else { return }
+        focusedExampleRow = index
+        guard keyboard else { return }
+        practicedRows.insert(index)
+        keyPressSequence += 1
     }
     func setNumberShortcutCount(_ count: Int) { numberShortcutCount = min(3, max(0, count)) }
 
     func advance(animated: Bool = false) {
         guard let next = Step(rawValue: step.rawValue + 1) else { return }
-        navigate(to: next, animated: animated)
+        navigate(to: next, transition: animated ? .manual : nil)
     }
     func back(animated: Bool = false) {
         guard let previous = Step(rawValue: step.rawValue - 1) else { return }
-        navigate(to: previous, animated: animated)
+        navigate(to: previous, transition: animated ? .manual : nil)
     }
     func cancelNavigation() {
         navigationTask?.cancel()
         navigationTask = nil
-        isTransitioning = false
+        transition = nil
         pageVisible = true
     }
-    private func navigate(to step: Step, animated: Bool) {
-        if animated { queueMove(to: step, delay: .zero) }
-        else { move(to: step) }
-    }
-    private func queueMove(to destination: Step, delay: Duration) {
+    private func navigate(to destination: Step, transition: Transition?) {
+        guard let transition else { move(to: destination); return }
         cancelNavigation()
         let source = step
         let fade = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        isTransitioning = true
+        self.transition = transition
         navigationTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: delay)
+                try await Task.sleep(for: transition == .automatic ? .seconds(1) : .zero)
                 guard let self, self.step == source else { return }
                 if fade {
                     self.pageVisible = false

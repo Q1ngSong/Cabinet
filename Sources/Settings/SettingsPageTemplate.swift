@@ -56,14 +56,21 @@ public struct SettingsPageTemplate<Sidebar: View, Content: View, HeaderActions: 
         self.headerActions = EmptyView()
     }
 
+    public init(@ViewBuilder content: () -> Content,
+                @ViewBuilder headerActions: () -> HeaderActions) where Sidebar == EmptyView {
+        self.sidebar = nil
+        self.content = content()
+        self.headerActions = headerActions()
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             if let title {
                 HStack {
                     Text(title).font(SettingsTypography.pageTitle).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    headerActions
+                    headerActions.frame(maxWidth: .infinity, alignment: .trailing)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, SettingsPageLayout.contentInset + 4)
                 .frame(height: SettingsPageLayout.headerHeight)
                 Divider()

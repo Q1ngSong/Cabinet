@@ -14,11 +14,9 @@ struct NativeMenuBarRowsSettingsPage: View {
     @ViewState private var hoveredRowActions: UUID?
     @ViewState private var rowActionFrames: [UUID: CGRect] = [:]
     @ViewState private var rowViewport: CGRect = .zero
-    @ViewState private var inventoryHeight: CGFloat = 0
-    @ViewState private var searchExpanded = false
-    @ViewState private var customDropTargeted = false
+    @ViewState private var inventory = MenuBarInventoryState()
+    @ViewState private var rowHover = MenuBarRowHover()
     @ViewState private var itemDrag = MenuBarItemDragSession()
-    @FocusState private var searchFocused: Bool
     @FocusState private var focusedMembership: String?
     @FocusState private var focusedRemove: String?
     @FocusState private var focusedRowVisibility: UUID?
@@ -26,62 +24,69 @@ struct NativeMenuBarRowsSettingsPage: View {
 
     var body: some View {
         SettingsPageTemplate {
-            VStack(spacing: 0) {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: pinsInventory ? [.sectionHeaders] : []) {
-                        HStack(spacing: 12) {
-                            MenuBarIconPicker()
-                                .disabled(!showMenuBarIcon)
-                                .opacity(showMenuBarIcon ? 1 : 0.4)
-                            Text(L10n.text(showMenuBarIcon ? "rows.settings.clickHint" : "rows.settings.iconHiddenHint"))
-                                .font(SettingsTypography.caption).foregroundStyle(.secondary)
-                            Spacer()
-                            Button(L10n.text("rows.settings.shortcuts"), action: showShortcuts)
-                        }.controlSize(.small).padding(.horizontal, 24).padding(.vertical, 12)
-                        if model.visibilityIsSuspended {
-                            Text(L10n.text("rows.settings.nativeResetDone"))
-                                .font(SettingsTypography.caption).foregroundStyle(.secondary)
-                                .padding(.horizontal, 24).padding(.bottom, 8)
-                        }
-                        Section {
-                            VStack(alignment: .leading, spacing: 20) {
-                                MenuBarReorderableRows(rows: model.draft.rows, rowIDs: model.rowIDs, spacing: 20,
-                                    enabled: isActive && !model.applying, viewport: visibleRowViewport, move: model.moveRow) { row, handle in
-                                    rowEditor(row, handle: handle)
-                                }
-                                addRowCard
-                            }.padding(24)
-                        } header: {
-                            inventory.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
-                                .background(SettingsSurface.content)
-                                .overlay(alignment: .bottom) { Divider().padding(.horizontal, 24) }
-                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { inventoryHeight = $0 }
-                        }
+            GeometryReader { room in
+                VStack(spacing: 0) {
+                    MenuBarIconShelf(model: model, state: $inventory, itemDrag: itemDrag,
+                                     isActive: isActive, compact: room.size.height < 500)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            MenuBarReorderableRows(rows: model.draft.rows, rowIDs: model.rowIDs, spacing: 20,
+                                enabled: canEditRows, viewport: rowViewport, move: model.moveRow, content: rowEditor)
+                            addRowCard
+                        }.padding(24)
                     }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { rowViewport = $0 }
+                    Divider()
+                    footer
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { rowViewport = $0 }
-                Divider()
-                HStack(spacing: 12) {
-                    usageHintsButton
-                    let status = model.statusMessage ?? (model.hasChanges ? L10n.text("rows.settings.pending") : "")
-                    Text(status).font(SettingsTypography.caption).foregroundStyle(.secondary)
-                        .lineLimit(2).help(status).frame(maxWidth: .infinity, alignment: .leading)
-                    if model.applying || model.loading { ProgressView().controlSize(.small) }
-                    Button(L10n.text("rows.settings.nativeReset")) { Task { await model.resetLayout() } }
-                        .help(L10n.text("rows.settings.nativeResetHelp")).disabled(model.applying)
-                    Button(L10n.text("rows.settings.revert")) { model.revert() }
-                        .disabled(!model.hasChanges || model.applying)
-                    Button(L10n.text(model.applying ? "rows.settings.applying" : "rows.settings.apply")) {
-                        Task { await model.apply() }
-                    }.buttonStyle(.borderedProminent)
-                        .disabled((!model.hasChanges && !model.visibilityIsSuspended) || model.applying || model.loading || !model.available)
-                }.controlSize(.small).padding(.horizontal, 16).padding(.vertical, 10)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.36), value: inventory.isOpen)
+            }
+        } headerActions: {
+            HStack {
+                MenuBarIconPicker()
+                    .buttonStyle(.plain)
+                    .disabled(!showMenuBarIcon)
+                    .opacity(showMenuBarIcon ? 1 : 0.4)
+                    .contextMenu { Button(L10n.text("rows.settings.shortcuts"), action: showShortcuts) }
+                Spacer()
+                MenuBarIconDisclosure(model: model, state: $inventory, itemDrag: itemDrag, isActive: isActive)
             }
         }
-        .onChange(of: isActive) { _, active in
-            if !active { itemDrag.cancel(); hoveredRowActions = nil }
+        .onChange(of: model.draft.rows) { rowHover.clear(); hoveredMembership = nil }
+        .onChange(of: focusedRemove ?? focusedMembership) { _, focus in
+            // A click also sets focus. Keep the hovered sibling and its delayed return to the count.
+            let overIcon = focus == hoveredMembership && rowHover.displayed != nil
+            rowHover.focus(overIcon ? nil : focus)
         }
-        .onDisappear { itemDrag.cancel() }
+        .onChange(of: isActive) { _, active in if !active { endInteractions() } }
+        .onDisappear(perform: endInteractions)
+    }
+
+    private func endInteractions() {
+        itemDrag.cancel()
+        inventory.finishDrop(accepted: false)
+        hoveredRowActions = nil
+        hoveredMembership = nil
+        rowHover.clear()
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            usageHintsButton
+            let status = model.statusMessage ?? (model.hasChanges ? L10n.text("rows.settings.pending") : "")
+            Text(status).font(SettingsTypography.caption).foregroundStyle(.secondary)
+                .lineLimit(2).help(status).frame(maxWidth: .infinity, alignment: .leading)
+            if model.applying || model.loading { ProgressView().controlSize(.small) }
+            Button(L10n.text("rows.settings.nativeReset")) { Task { await model.resetLayout() } }
+                .help(L10n.text("rows.settings.nativeResetHelp")).disabled(model.applying)
+            Button(L10n.text("rows.settings.revert")) { model.revert() }
+                .disabled(!model.hasChanges || model.applying)
+            Button(L10n.text(model.applying ? "rows.settings.applying" : "rows.settings.apply")) {
+                Task { await model.apply() }
+            }.buttonStyle(.borderedProminent)
+                .disabled((!model.hasChanges && !model.visibilityIsSuspended)
+                          || model.applying || model.loading || !model.available)
+        }.controlSize(.small).padding(.horizontal, 16).padding(.vertical, 10)
     }
 
     private var dashedPlus: some View {
@@ -124,154 +129,34 @@ struct NativeMenuBarRowsSettingsPage: View {
         }
     }
 
-    private var inventory: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L10n.text("rows.settings.inventory")).font(SettingsTypography.sectionTitle)
-                Text("\(model.discoveredItemCount)").font(SettingsTypography.caption).foregroundStyle(.secondary)
-                Button { setSearchExpanded(!searchExpanded) } label: {
-                    Image(systemName: "magnifyingglass").font(.system(size: 12))
-                        .frame(width: 24, height: 24).contentShape(Rectangle())
-                }.buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help(L10n.text(searchExpanded ? "rows.settings.closeSearch" : "rows.settings.openSearch"))
-                    .accessibilityLabel(L10n.text(searchExpanded ? "rows.settings.closeSearch" : "rows.settings.openSearch"))
-                    .accessibilityAddTraits(searchExpanded ? .isSelected : [])
-                Spacer()
-            }
-            if searchExpanded {
-                TextField(L10n.text("rows.settings.search"), text: $model.search).textFieldStyle(.roundedBorder)
-                    .focused($searchFocused)
-                    .task {
-                        await Task.yield()
-                        if searchExpanded && isActive { searchFocused = true }
-                    }
-                    .onExitCommand { setSearchExpanded(false) }
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            if model.filteredItems.isEmpty {
-                Text(!model.available ? model.unavailableMessage : L10n.text(model.loading ? "rows.settings.loading" : "rows.settings.noItems"))
-                    .font(SettingsTypography.caption).foregroundStyle(.secondary)
-            } else {
-                inventoryTray { inventoryItems(model.filteredItems) }
-            }
-            customInventory
+    private var canEditRows: Bool { isActive && !model.applying && model.shortcutEditor == nil }
+
+    private func rowDetail(_ row: Int, groups: [(key: String, items: [MenuBarItem])]) -> String {
+        if let icon = rowHover.displayed {
+            if icon.row == model.rowIDs[row] { return icon.name }
+        } else if let focus = rowHover.keyboardFocus,
+                  let item = groups.first(where: { "\(row):\($0.key)" == focus })?.items.first {
+            return model.shortName(for: item)
         }
-    }
-
-    private func inventoryTray<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        MenuBarIconTrayLayout(spacing: 8) { content() }
-            .padding(12).background { MenuBarItemBackground() }
-    }
-
-    private var customInventory: some View {
-        let items = model.customItems
-        let add = L10n.text("rows.settings.customAdd")
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L10n.text("rows.settings.customInventory")).font(SettingsTypography.sectionTitle)
-                Text("\(model.customCount)").font(SettingsTypography.caption).foregroundStyle(.secondary)
-            }
-            inventoryTray {
-                if items.isEmpty {
-                    let hint = model.customCount == 0 ? "rows.settings.customDrop" : "rows.settings.customNoMatches"
-                    Text(L10n.text(hint))
-                        .font(SettingsTypography.caption).foregroundStyle(.secondary).lineLimit(1)
-                        .frame(height: 32)
-                }
-                inventoryItems(items)
-                Button { model.addCustom() } label: {
-                    dashedPlus.frame(width: 32, height: 32).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityLabel(add).help(add).disabled(model.applying)
-            }
-            .overlay {
-                if customDropTargeted {
-                    RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2)
-                        .allowsHitTesting(false)
-                }
-            }
-        }
-        .contentShape(Rectangle())
-        .dropDestination(for: URL.self) { urls, _ in
-            isActive && !model.applying && model.acceptCustomDrop(urls)
-        } isTargeted: { customDropTargeted = $0 && isActive && !model.applying }
-    }
-
-    private func inventoryItems(_ items: [MenuBarItem]) -> some View {
-        let assigned = model.draft.selectedKeys
-        return ForEach(items) { item in
-            Menu {
-                ForEach(model.draft.rows.indices, id: \.self) { row in
-                    Button(model.draft.title(for: row)) { model.insert(item.selectionKey, in: row) }
-                        .disabled(model.draft.contains(item.selectionKey, in: row))
-                }
-                if item.isCustom {
-                    Divider()
-                    Button(L10n.text("rows.settings.customEdit")) { model.editCustom(item.selectionKey) }
-                    Button(L10n.text("rows.settings.customDelete"), role: .destructive) { confirmDeleteCustom(item) }
-                        .disabled(model.hasChanges || model.applying)
-                    if model.hasChanges {
-                        Text(L10n.text("rows.settings.customDeletePending"))
-                    }
-                }
-            } label: { MenuBarItemChip(model: model, item: item, showsName: true) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden)
-                .frame(height: 32)
-                .modifier(MenuBarItemHints(
-                    model: model, item: item, grouped: true, assigned: assigned.contains(item.selectionKey)
-                ))
-                .onDrag { itemDrag.begin(MenuBarItemDrag(key: item.selectionKey)) }
-                .onDragSessionUpdated { if case .ended = $0.phase { itemDrag.cancel() } }
-                .disabled(!item.canMove || model.applying)
-        }
-    }
-
-    private func confirmDeleteCustom(_ item: MenuBarItem) {
-        guard item.isCustom, !model.hasChanges, !model.applying else { return }
-        let alert = NSAlert()
-        alert.icon = AppIdentity.appIcon
-        alert.messageText = L10n.text("rows.settings.customDeleteConfirm", model.shortName(for: item))
-        alert.informativeText = L10n.text("rows.settings.customDeleteDetail")
-        alert.addButton(withTitle: L10n.text("rows.settings.customDelete")).hasDestructiveAction = true
-        alert.addButton(withTitle: L10n.text("workspaces.cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn, !model.hasChanges, !model.applying else { return }
-        model.deleteCustom(item.selectionKey)
-    }
-
-    private func setSearchExpanded(_ expanded: Bool) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
-            searchExpanded = expanded
-            if !expanded { model.search = "" }
-        }
-        if !expanded { searchFocused = false }
-    }
-
-    // When icons wrap onto many lines, let the inventory scroll away to leave room for a row.
-    private var pinsInventory: Bool {
-        rowViewport.height - inventoryHeight >= 150
-    }
-
-    private var visibleRowViewport: CGRect {
-        guard pinsInventory else { return rowViewport }
-        // Before pinning, the rows already start below the inventory. Only its pinned height clips drops.
-        let top = min(rowViewport.maxY, rowViewport.minY + inventoryHeight)
-        return CGRect(x: rowViewport.minX, y: top, width: rowViewport.width, height: max(0, rowViewport.maxY - top))
+        let count = groups.reduce(0) { $0 + $1.items.count }
+        return L10n.text("rows.settings.nativeItems", String(count))
     }
 
     private func rowEditor(_ row: Int, handle: MenuBarRowDragHandle) -> some View {
         let id = model.rowIDs[row]
+        let groups = model.draft.rows[row].map { (key: $0, items: model.rowItems(for: $0)) }
         let visible = model.draft.isVisible(row)
         let actionsExpanded = hoveredRowActions == id || focusedRowVisibility == id || focusedRowRemove == id
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 handle
-                MenuBarRowTitle(title: model.draft.title(for: row), enabled: isActive && !model.applying) {
+                MenuBarRowTitle(title: model.draft.title(for: row), enabled: canEditRows) {
                     model.renameRow(row, to: $0)
                 }
                 .opacity(visible ? 1 : 0.55)
                 .accessibilityValue(visible ? "" : L10n.text("rows.settings.hidden"))
                 Spacer()
-                Text(L10n.text("rows.settings.nativeItems", String(model.draft.rows[row].count)))
+                Text(rowDetail(row, groups: groups)).lineLimit(1).truncationMode(.tail)
                     .font(SettingsTypography.caption).foregroundStyle(.secondary)
                 rowActions(row)
             }.controlSize(.small)
@@ -285,15 +170,20 @@ struct NativeMenuBarRowsSettingsPage: View {
                 }
             MenuBarIconStrip {
                 HStack(spacing: 8) {
-                    ForEach(model.draft.rows[row], id: \.self) { key in
+                    ForEach(groups, id: \.key) { group in
+                        let key = group.key
                         let membership = "\(row):\(key)"
                         let showsRemove = hoveredMembership == membership || focusedMembership == membership || focusedRemove == membership
                         let highlighted = focusedMembership == membership || focusedRemove == membership
                             || (selectedMembership == membership && focusedMembership == nil && focusedRemove == nil)
                         HStack(spacing: 4) {
-                            ForEach(model.rowItems(for: key)) { item in
+                            ForEach(group.items) { item in
+                                let icon = MenuBarRowHover.Icon(row: id, key: item.id, name: model.shortName(for: item))
                                 MenuBarItemChip(model: model, item: item)
                                     .modifier(MenuBarItemHints(model: model, item: item))
+                                    .onHover { inside in
+                                        if inside { rowHover.enter(icon) } else { rowHover.leave(icon) }
+                                    }
                             }
                         }
                         .padding(4).background(Color.primary.opacity(highlighted || showsRemove ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 6))
@@ -321,20 +211,29 @@ struct NativeMenuBarRowsSettingsPage: View {
                             .opacity(showsRemove ? 1 : 0).allowsHitTesting(showsRemove)
                             .focused($focusedRemove, equals: membership)
                         }
-                        .onHover { hoveredMembership = $0 ? membership : nil }
+                        .onHover { inside in
+                            if inside {
+                                hoveredMembership = membership
+                            } else if hoveredMembership == membership {
+                                hoveredMembership = nil
+                            }
+                        }
                         // Only an explicit selection should capture editing keys or initial focus.
                         .focusable(interactions: selectedMembership == membership ? .edit : .activate)
                         .focused($focusedMembership, equals: membership).focusEffectDisabled()
                         .onDeleteCommand { model.remove(key, from: row) }
                         .accessibilityAction(named: L10n.text("rows.settings.showRow")) { Task { await model.selectRow(row) } }
                         .accessibilityAction(named: L10n.text("rows.settings.removeItem")) { model.remove(key, from: row) }
-                        .onDrag { itemDrag.begin(MenuBarItemDrag(key: key, sourceRow: model.rowIDs[row])) }
+                        .onDrag {
+                            rowHover.clear()
+                            return itemDrag.begin(MenuBarItemDrag(key: key, sourceRow: id))
+                        }
                         .onDragSessionUpdated { if case .ended = $0.phase { itemDrag.cancel() } }
                         .dragConfiguration(.init(operationsWithinApp: .init(allowCopy: false, allowMove: true),
                                                  operationsOutsideApp: .init(allowCopy: false)))
                         .overlay { dropTarget(in: row, before: key) }
                     }
-                    if model.draft.rows[row].isEmpty {
+                    if groups.isEmpty {
                         Text(L10n.text("rows.settings.drop")).font(SettingsTypography.caption).foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 12).frame(minHeight: 48, alignment: .leading)
@@ -374,7 +273,7 @@ struct NativeMenuBarRowsSettingsPage: View {
     }
 
     private func dropTarget(in row: Int, before key: String? = nil) -> MenuBarItemDropTarget {
-        MenuBarItemDropTarget(session: itemDrag, enabled: isActive && !model.applying, viewport: visibleRowViewport) {
+        MenuBarItemDropTarget(session: itemDrag, enabled: canEditRows, viewport: rowViewport) {
             model.drop($0, in: row, before: key)
         }
     }

@@ -96,7 +96,7 @@ final class BadgeRevealMonitor {
             // Missing owners keep their last valid count until setTargets removes them.
             let updated = readings.merging(values) { _, current in current }
             guard updated != readings else { return }
-            updateAlerts(from: duration) { record(updated) }
+            updateAlerts(from: duration) { self.record(updated) }
         }
     }
 

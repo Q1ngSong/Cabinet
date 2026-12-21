@@ -18,7 +18,6 @@ final class NativeMenuBarRowsSettingsModel {
     private(set) var unavailableReason: String?
     private(set) var diagnosticDetails: [String]
     private var messageKey: String?
-    var message: String? { messageKey.map { L10n.text($0) } }
     private(set) var loading = false
     private(set) var applying = false
     private var rowOrder: MenuBarRowOrder
@@ -83,28 +82,25 @@ final class NativeMenuBarRowsSettingsModel {
 
     var hasChanges: Bool { draft != baseline || rowOrder.isReordered }
     var rowIDs: [UUID] { rowOrder.ids }
-    var statusMessage: String? { unavailableReason ?? message }
+    var statusMessage: String? {
+        if let unavailableReason { return unavailableReason }
+        if let messageKey { return L10n.text(messageKey) }
+        return visibilityIsSuspended && !hasChanges ? L10n.text("rows.settings.nativeResetDone") : nil
+    }
     var unavailableMessage: String { unavailableReason ?? L10n.text("menuBar.native.unavailable") }
     var discoveredItemCount: Int { Set(items.map(\.selectionKey)).count }
-    var filteredItems: [MenuBarItem] {
-        var seen = Set<String>()
-        var groups = Array(repeating: [MenuBarItem](), count: 3)
-        // Keep inventory positions stable during edits; regroup after Apply updates the baseline.
-        let assigned = baseline.selectedKeys
-        for item in items {
-            let matches = search.isEmpty || item.title.localizedCaseInsensitiveContains(search)
-                || item.bundleID.localizedCaseInsensitiveContains(search) || shortName(for: item).localizedCaseInsensitiveContains(search)
-            // One entry per visibility group; search still considers every sibling's title.
-            guard matches, seen.insert(item.selectionKey).inserted else { continue }
-            let group = !item.canMove ? 0 : assigned.contains(item.selectionKey) ? 1 : 2
-            groups[group].append(item)
+
+    func iconInventory(matching query: String) -> MenuBarIconInventory {
+        // Search all siblings before choosing the representative of each visibility group.
+        let matching = items.filter { item in
+            query.isEmpty || item.title.localizedCaseInsensitiveContains(query)
+                || item.bundleID.localizedCaseInsensitiveContains(query)
+                || shortName(for: item).localizedCaseInsensitiveContains(query)
         }
-        return groups.flatMap { $0 }
+        let shortcuts = catalog.items.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+        return MenuBarIconInventory(discovered: matching, custom: shortcuts, assignedKeys: baseline.selectedKeys)
     }
-    var customCount: Int { catalog.entries.count }
-    var customItems: [MenuBarItem] {
-        catalog.items.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
-    }
+
     func image(for item: MenuBarItem, includeFallback: Bool = false) -> CGImage? {
         if item.isCustom {
             guard let entry = catalog.entry(item.selectionKey) else { return nil }
@@ -113,11 +109,31 @@ final class NativeMenuBarRowsSettingsModel {
         return images[item.id] ?? (includeFallback ? icons.preview(for: item)?.image : nil)
     }
 
-    func addCustom() { customController.edit() }
+    private(set) var shortcutEditor: CustomItemDraft?
+
+    func addCustom() { presentShortcut(nil, initial: nil) }
     func editCustom(_ key: String) {
-        if let entry = catalog.entry(key) { customController.edit(entry) }
+        if let entry = catalog.entry(key) { presentShortcut(entry, initial: nil) }
     }
-    func acceptCustomDrop(_ urls: [URL]) -> Bool { customController.acceptDrop(urls) }
+
+    func acceptCustomDrop(_ urls: [URL]) -> Bool {
+        guard !stopped, !applying else { return false }
+        return customController.acceptDrop(urls) { self.presentShortcut($0, initial: $1) }
+    }
+
+    @discardableResult
+    private func presentShortcut(_ item: CustomItem?, initial: URL?) -> Bool {
+        guard !stopped, !applying,
+              let draft = customController.beginEditing(item, initial: initial) else { return false }
+        shortcutEditor = draft
+        draft.finish = { [weak self, weak draft] in
+            guard let self, let draft, shortcutEditor === draft else { return }
+            customController.finishEditing(draft)
+            shortcutEditor = nil
+        }
+        return true
+    }
+
     func deleteCustom(_ key: String) {
         guard !stopped, !applying, !hasChanges, catalog.entry(key) != nil,
               customController.canBeginEditing() else { return }
@@ -266,7 +282,9 @@ final class NativeMenuBarRowsSettingsModel {
     private func readStatus() {
         available = service.isAvailable; unavailableReason = service.unavailableReason
         diagnosticDetails = service.diagnosticDetails
-        visibilityIsSuspended = service.visibilityIsSuspended; currentRow = rowOrder.index(for: service.currentRow)
+        visibilityIsSuspended = service.visibilityIsSuspended
+        if visibilityIsSuspended && messageKey == "rows.settings.saved" { messageKey = nil }
+        currentRow = rowOrder.index(for: service.currentRow)
     }
 
     func resize(to count: Int) {
@@ -333,7 +351,7 @@ final class NativeMenuBarRowsSettingsModel {
         applying = true; messageKey = "rows.settings.nativeResetting"
         let success = await navigator.submit(.showAll).value
         readStatus()
-        messageKey = success ? "rows.settings.nativeResetDone" : "tray.rows.resetFailed"
+        messageKey = success ? nil : "tray.rows.resetFailed"
         applying = false
         await refresh()
     }

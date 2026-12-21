@@ -7,7 +7,6 @@ typealias ViewState<Value> = SwiftUI.State<Value>
 public enum SettingsTypography {
     public static let brand: Font = .system(size: 12, weight: .semibold)
     public static let sidebarItem: Font = .system(size: 12)
-    public static let sidebarSection: Font = .system(size: 10)
     public static let pageTitle: Font = .system(size: 20, weight: .semibold)
     public static let sectionTitle: Font = .system(size: 13, weight: .semibold)
     public static let body: Font = .system(size: 13)

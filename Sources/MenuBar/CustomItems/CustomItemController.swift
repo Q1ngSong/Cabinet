@@ -5,6 +5,7 @@ import SwiftUI
     let catalog: CustomItemCatalog
     let artwork = CustomItemArtwork()
     let buttons = CustomItemStatusButtons()
+    var revealEmbeddedEditor: () -> Void = {}
     private let service: any MenuBarService
     private var observation: Task<Void, Never>?
     private var window: NSWindow?
@@ -23,9 +24,8 @@ import SwiftUI
             artwork.retain(catalog.entries)
             syncButtons()
         }
-        buttons.onPress = { [weak self] entry, edit in
-            if edit { self?.edit(entry) } else { self?.open(entry) }
-        }
+        buttons.onOpen = { [weak self] entry in self?.open(entry) }
+        buttons.onEdit = { [weak self] entry in self?.edit(entry) }
         syncButtons()
         observation = Task { [weak self] in
             for await _ in stream {
@@ -50,26 +50,30 @@ import SwiftUI
     }
 
     private func open(_ entry: CustomItem) {
-        guard let target = CustomItem.destination(entry.url), target.path == entry.url.path,
-              NSWorkspace.shared.open(target) else {
+        guard let target = entry.resolvedURL, NSWorkspace.shared.open(target) else {
             NSSound.beep()
             edit(entry)
             return
         }
     }
 
-    func acceptDrop(_ urls: [URL]) -> Bool {
+    func acceptDrop(_ urls: [URL], present: ((CustomItem?, URL) -> Bool)? = nil) -> Bool {
         let valid = urls.compactMap(CustomItem.destination)
         guard !valid.isEmpty else { return false }
         if valid.count > 1 { return canBeginEditing() && catalog.addValidated(valid) }
-        return edit(catalog.entries.first { $0.url == valid[0] }, initial: valid[0])
+        let entry = catalog.entries.first { $0.url == valid[0] }
+        return present?(entry, valid[0]) ?? edit(entry, initial: valid[0])
     }
 
     // Never acknowledge a second drop or replace an unfinished edit with a different target.
     func canBeginEditing() -> Bool {
         guard let draft else { return true }
         draft.error = L10n.text("rows.settings.customBusy")
-        window?.makeKeyAndOrderFront(nil)
+        if let window {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            revealEmbeddedEditor()
+        }
         return false
     }
 
@@ -78,6 +82,10 @@ import SwiftUI
         let draft = CustomItemDraft(catalog, entry, initial)
         self.draft = draft
         return draft
+    }
+
+    func finishEditing(_ editor: CustomItemDraft) {
+        if draft === editor { draft = nil }
     }
 
     @discardableResult
