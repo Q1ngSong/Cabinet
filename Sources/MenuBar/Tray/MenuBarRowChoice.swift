@@ -15,6 +15,7 @@ import AppKit
     var onPress: (() -> Void)?
     var rowTitle = "" {
         didSet {
+            guard rowTitle != oldValue else { return }
             setAccessibilityLabel(rowTitle)
             name.stringValue = rowTitle
             needsLayout = true
@@ -26,12 +27,7 @@ import AppKit
             appName.isHidden = appName.stringValue.isEmpty
         }
     }
-    var selected = false {
-        didSet {
-            updatePaint()
-            setAccessibilityValue(selected ? 1 : 0)
-        }
-    }
+    private(set) var selected = false
     override var isFlipped: Bool { true }
 
     init(row: Int) {
@@ -56,8 +52,11 @@ import AppKit
     }
     required init?(coder: NSCoder) { nil }
 
-    func apply(_ paint: MenuBarTrayPaint) {
+    func apply(_ paint: MenuBarTrayPaint, selected: Bool) {
+        guard self.paint != paint || self.selected != selected else { return }
         self.paint = paint
+        self.selected = selected
+        setAccessibilityValue(selected ? 1 : 0)
         updatePaint()
     }
 

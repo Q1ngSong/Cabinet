@@ -54,13 +54,9 @@ struct MenuBarIconShelf: View {
             }
             // The same strip travels up beside the disclosure when the library closes.
             if showPins {
-                ScrollView {
-                    permanentStrip(groups)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinHeight = $0 }
-                }
-                .frame(height: pinSpace)
-                .scrollBounceBehavior(.basedOnSize)
-                .padding(.leading, state.isOpen ? 0 : disclosureWidth + 24)
+                permanentStrip(groups)
+                    .frame(height: pinSpace)
+                    .padding(.leading, state.isOpen ? 0 : disclosureWidth + 24)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -168,14 +164,14 @@ struct MenuBarIconShelf: View {
                 .font(.system(size: 12, weight: .medium))
                 .contentTransition(.opacity)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.13), value: name)
-            }.foregroundStyle(.secondary).frame(width: Self.labelWidth, height: 32, alignment: .leading)
-            if !groups.hasPermanentItems {
-                Text(L10n.text(query.isEmpty ? "rows.settings.noPermanent" : "rows.settings.noItems"))
-                    .font(SettingsTypography.caption).foregroundStyle(.tertiary)
-                    .padding(.leading, 6).frame(minHeight: 32, alignment: .leading)
-                Spacer(minLength: 0)
-            } else {
+            }.foregroundStyle(.secondary).frame(width: Self.labelWidth, height: 53, alignment: .leading)
+            ScrollView {
                 MenuBarIconTrayLayout(spacing: 4) {
+                    if !groups.hasPermanentItems {
+                        Text(L10n.text("rows.settings.noPermanent"))
+                            .font(SettingsTypography.caption).foregroundStyle(.tertiary)
+                            .padding(.leading, 6).frame(minHeight: 32)
+                    }
                     inventoryItems(groups.permanent, pinned: true)
                     if !groups.permanent.isEmpty && !groups.permanentShortcuts.isEmpty {
                         Rectangle().fill(.separator).frame(width: 1, height: 18)
@@ -183,8 +179,11 @@ struct MenuBarIconShelf: View {
                     }
                     inventoryItems(groups.permanentShortcuts, pinned: true)
                 }
+                .padding(.vertical, 9).frame(minHeight: 53)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinHeight = $0 }
             }
-        }.padding(.vertical, 9).frame(minHeight: 53)
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 
     private func inventoryItems(_ items: [MenuBarItem], named: Bool = false, pinned: Bool = false) -> some View {

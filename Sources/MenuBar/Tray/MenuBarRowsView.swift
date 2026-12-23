@@ -63,7 +63,6 @@ struct TrayContent {
         title.lineBreakMode = .byTruncatingTail
         title.maximumNumberOfLines = 1
         mark.imageScaling = .scaleProportionallyUpOrDown
-        hint.toolTip = L10n.text("tray.rows.choose")
         footer.font = .systemFont(ofSize: 10); footer.textColor = .secondaryLabelColor; footer.isHidden = true
         dragNote.font = .systemFont(ofSize: 10, weight: .medium); dragNote.alignment = .center
         dragNote.lineBreakMode = .byTruncatingTail; dragNote.maximumNumberOfLines = 1; dragNote.isHidden = true
@@ -82,7 +81,11 @@ struct TrayContent {
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         // Preferences can change on any thread; repaint on the main queue.
         styleObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
-            object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.preferencesChanged() } }
+            object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if self?.window?.isVisible == true { self?.updateMaterial() }
+                }
+            }
         scroll.drawsBackground = false; scroll.hasVerticalScroller = false; scroll.borderType = .noBorder
         rows.autoresizingMask = [.width]
         selectionBackground.isHidden = true
@@ -120,25 +123,23 @@ struct TrayContent {
             }
         }
 
-        for (index, choice) in choices.enumerated() {
-            let row = rowIndices[index]
+        updateMaterial(selectedRow: content.selectedRow)
+        for (row, choice) in zip(rowIndices, choices) {
             let group = configuration.rows[row].flatMap { content.iconsByKey[$0] ?? [] }
             choice.strip.show(group)
             choice.empty.isHidden = !group.isEmpty
             choice.empty.stringValue = L10n.text(configuration.rows[row].isEmpty
                 ? "tray.rows.nativeEmpty" : "tray.rows.offline")
             choice.rowTitle = configuration.title(for: row)
-            choice.selected = row == content.selectedRow
         }
         reset.toolTip = L10n.text("rows.settings.nativeResetHelp")
         reset.setAccessibilityLabel(reset.toolTip)
-        reset.title = L10n.text("tray.rows.showAll")
+        title.stringValue = AppIdentity.brandName
         let numberedRows = rowIndices.filter { $0 < 9 }.map { $0 + 1 }
         let numbers = numberedRows.count > 1 && numberedRows == Array(1..<(numberedRows.count + 1))
             ? "1–\(numberedRows.count)" : numberedRows.map(String.init).joined(separator: ",")
         hint.numbers = numbers
         hint.toolTip = L10n.text("tray.rows.choose")
-        updateMaterial()
         quit.toolTip = L10n.text("app.quit"); quit.setAccessibilityLabel(quit.toolTip)
         settings.toolTip = L10n.text("app.settings"); settings.setAccessibilityLabel(settings.toolTip)
         showMessage(message ?? "")
@@ -236,10 +237,9 @@ struct TrayContent {
     }
     /// The genie draws the backdrop with its own skin view and this paint, so only content is captured.
     func animationSnapshot() -> MenuBarTrayGenieView.Snapshot? {
-        let paint = paintedPaint ?? MenuBarTrayPaint(dark: currentStyle().dark, frost: currentStyle().frost)
         background.isHidden = true
         defer { background.isHidden = hiddenForAnimation }
-        return MenuBarTrayGenieView.snapshot(of: self, paint: paint)
+        return MenuBarTrayGenieView.snapshot(of: self, paint: lastPaint ?? currentPaint)
     }
 
     /// While the genie draws the tray, the live tray, glass included, stays out of sight.
@@ -248,38 +248,29 @@ struct TrayContent {
     }
     var backdropMaterial: MenuBarTraySkinView.Material? { background.material }
 
-    /// The chosen style and frost last painted, so unrelated preference writes repaint nothing.
-    private var paintedStyle: (MenuBarTrayStyle, Double)?
-    private var paintedPaint: MenuBarTrayPaint?
+    private var lastPaint: MenuBarTrayPaint?
     private var styleObserver: NSObjectProtocol?
-    /// Ask AppKit for the effective appearance so system changes apply to an open tray.
-    private func currentStyle() -> MenuBarTrayStyle {
-        MenuBarTrayStyle.current(dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+    private var currentPaint: MenuBarTrayPaint {
+        MenuBarTrayPaint(dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
     }
-    private func updateMaterial() {
-        let style = currentStyle()
-        paintedStyle = (style, style.frost)
+    private func updateMaterial(selectedRow: Int? = nil) {
+        let paint = currentPaint
+        for (row, choice) in zip(rowIndices, choices) {
+            choice.apply(paint, selected: selectedRow.map { row == $0 } ?? choice.selected)
+        }
+        let resetTitle = L10n.text("tray.rows.showAll")
+        guard paint != lastPaint || reset.title != resetTitle else { return }
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            let paint = MenuBarTrayPaint(dark: style.dark, frost: style.frost)
-            paintedPaint = paint
+            lastPaint = paint
             background.update(paint)
             selectionBackground.update(paint, selected: true)
             title.textColor = paint.ink
             hint.textColor = paint.secondary; footer.textColor = paint.secondary; dragNote.textColor = paint.secondary
             quit.contentTintColor = paint.secondary
             settings.contentTintColor = paint.secondary; reset.contentTintColor = paint.secondary
-            reset.attributedTitle = NSAttributedString(string: reset.title,
+            reset.attributedTitle = NSAttributedString(string: resetTitle,
                 attributes: [.foregroundColor: paint.secondary, .font: reset.font ?? NSFont.systemFont(ofSize: 10)])
-            choices.forEach { $0.apply(paint) }
-            title.stringValue = AppIdentity.brandName
         }
-    }
-    private func preferencesChanged() {
-        let style = currentStyle()
-        guard paintedStyle?.0 != style || paintedStyle?.1 != style.frost
-                || paintedPaint?.appearance.material != PanelMaterial.current
-                || paintedPaint?.tuning != PanelTuning.load() else { return }
-        updateMaterial()
     }
     private func showHoverName(_ name: String?, in choice: MenuBarRowChoice?) {
         guard let choice else { return }
@@ -305,6 +296,7 @@ struct TrayContent {
 
     @objc private func accessibilityChanged() {
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { finishSelectionAnimation() }
+        lastPaint = nil
         updateMaterial()
     }
     override func viewDidChangeEffectiveAppearance() {

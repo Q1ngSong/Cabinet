@@ -102,12 +102,7 @@ final class MenuBarTrayView: NSView {
             }
             needsLayout = true
         }
-        for (surface, icon) in zip(surfaces, icons) {
-            surface.item = icon.item
-            surface.ink = ink
-            surface.displayName = icon.name
-            surface.pixels = icon.image
-        }
+        for (surface, icon) in zip(surfaces, icons) { surface.show(icon, ink: ink) }
     }
     /// The icon being dragged out of this strip fades until the drag settles.
     func fade(_ id: String?) { surfaces.forEach { $0.alphaValue = $0.item.id == id ? 0.3 : 1 } }
@@ -157,22 +152,14 @@ private final class TrayIconScrollView: NSScrollView {
 @MainActor private final class TraySurfaceGrid: NSView { override var isFlipped: Bool { true } }
 
 @MainActor private final class TraySurfaceView: NSView {
-    var item: MenuBarItem { didSet { updateDescription() } }
-    var pixels: CGImage? { didSet { updateArtwork() } }
+    private(set) var item: MenuBarItem
+    private var pixels: CGImage?
     var ink: NSColor = .labelColor { didSet { if ink != oldValue { updateArtwork() } } }
     private var artwork: NSImage?
     private var artworkInset: CGFloat = 0
     var onClick: (() -> Void)?
     var onHoverName: ((String?) -> Void)?
-    var displayName = "" {
-        didSet {
-            if hovered {
-                if oldValue != displayName { onHoverName?(displayName) }
-            } else {
-                toolTip = displayName
-            }
-        }
-    }
+    private var displayName = ""
     var onDrag: ((MenuBarItem, CGRect, MenuBarDragGate.Signal) -> Void)?
     var onLongPress: (() -> Void)?
     var onRemove: ((MenuBarItem) -> Void)?
@@ -197,10 +184,20 @@ private final class TrayIconScrollView: NSScrollView {
     init(item: MenuBarItem) {
         self.item = item; super.init(frame: .zero)
         wantsLayer = true
-        setAccessibilityRole(.button); updateDescription()
+        setAccessibilityRole(.button)
     }
     required init?(coder: NSCoder) { nil }
-    private func updateDescription() {
+    func show(_ icon: TrayIcon, ink: NSColor) {
+        let sourceChanged = pixels !== icon.image || item.bundleID != icon.item.bundleID
+            || item.systemIdentifier != icon.item.systemIdentifier || item.isCustom != icon.item.isCustom
+        if item.canMove != icon.item.canMove { needsDisplay = true }
+        item = icon.item
+        pixels = icon.image
+        if self.ink != ink { self.ink = ink } else if sourceChanged { updateArtwork() }
+        if displayName != icon.name {
+            displayName = icon.name
+            if hovered { onHoverName?(displayName) } else { toolTip = displayName }
+        }
         let help = L10n.text(item.isCustom ? "rows.settings.customHint"
             : !item.canMove ? "rows.settings.nativeReadOnly"
             : item.systemIdentifier != nil ? "rows.settings.nativeSystemItem" : "rows.settings.nativeLinked")

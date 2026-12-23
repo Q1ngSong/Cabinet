@@ -6,6 +6,7 @@ import WebKit
 struct CabinetTutorialKeyboard: NSViewRepresentable {
     let shortcut: CabinetShortcut?
     let sequence: Int
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Key: Codable, Equatable {
@@ -18,6 +19,7 @@ struct CabinetTutorialKeyboard: NSViewRepresentable {
         let keys: [Key]
         let sequence: Int
         let reduceMotion: Bool
+        var dark = false
     }
 
     static func keys(for shortcut: CabinetShortcut?) -> [Key] {
@@ -54,7 +56,9 @@ struct CabinetTutorialKeyboard: NSViewRepresentable {
         return web
     }
     func updateNSView(_ web: WKWebView, context: Context) {
-        context.coordinator.update(State(keys: Self.keys(for: shortcut), sequence: sequence, reduceMotion: reduceMotion), in: web)
+        let state = State(keys: Self.keys(for: shortcut), sequence: sequence,
+                          reduceMotion: reduceMotion, dark: scheme == .dark)
+        context.coordinator.update(state, in: web)
     }
 
     @MainActor final class Coordinator: NSObject, WKNavigationDelegate {

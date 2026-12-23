@@ -14,8 +14,8 @@ final class NativeMenuBarRowsSettingsModel {
     var locationWarningNames: [String] { locationWarnings.appNames(using: applicationNames) }
     private(set) var currentRow: Int
     var highlightedRow: Int? {
-        guard let target = navigator.targetRow else { return visibilityIsSuspended ? nil : currentRow }
-        return target < 0 ? nil : rowOrder.index(for: target)
+        let row = navigator.targetRow ?? (visibilityIsSuspended ? -1 : currentRow)
+        return baseline.ids.indices.contains(row) ? draft.ids.firstIndex(of: baseline.ids[row]) : nil
     }
     private(set) var available: Bool
     private(set) var visibilityIsSuspended: Bool
@@ -288,23 +288,23 @@ final class NativeMenuBarRowsSettingsModel {
         diagnosticDetails = service.diagnosticDetails
         visibilityIsSuspended = service.visibilityIsSuspended
         if visibilityIsSuspended && messageKey == "rows.settings.saved" { messageKey = nil }
-        currentRow = rowOrder.index(for: service.currentRow)
+        currentRow = service.currentRow
     }
 
     func resize(to count: Int) {
         guard !applying else { return }
         draft.resize(to: count); rowOrder.resize(to: draft.rows.count)
-        currentRow = rowOrder.index(for: service.currentRow); messageKey = nil
+        messageKey = nil
     }
     func removeRow(at row: Int) {
         guard !applying, draft.rows.count > 1, draft.rows.indices.contains(row) else { return }
         draft.removeRow(at: row)
-        rowOrder.remove(at: row); currentRow = rowOrder.index(for: service.currentRow); messageKey = nil
+        rowOrder.remove(at: row); messageKey = nil
     }
     @discardableResult func moveRow(from source: Int, to destination: Int) -> Bool {
         guard !applying, rowOrder.move(from: source, to: destination) else { return false }
         draft.moveRow(from: source, to: destination)
-        currentRow = rowOrder.index(for: service.currentRow); messageKey = nil
+        messageKey = nil
         return true
     }
     func renameRow(_ row: Int, to name: String) {

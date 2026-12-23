@@ -1,7 +1,7 @@
 import AppKit
 
 /// A snapshot of the tray's palette and material, shared with the opening animation.
-@MainActor struct MenuBarTrayPaint {
+@MainActor struct MenuBarTrayPaint: Equatable {
     nonisolated static let cornerRadius: CGFloat = 23
     let appearance: PanelAppearance
     var dark: Bool { appearance.dark }

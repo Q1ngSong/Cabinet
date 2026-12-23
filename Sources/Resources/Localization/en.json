@@ -500,6 +500,9 @@
         "Row names, icon counts and controls sit above a full-width strip of icons. Hover over the trash button to reveal the visibility control. Use the dashed button at the end of the list to add a row.",
         "Click the arrow next to Appearance to adjust titanium texture, surface and edge reflections, and pointer tracking. Adjustments are saved automatically.",
         "Tray row names sit above the icons. Hover over an icon to see the app name at the top right of its row. The row name stays in place. The active row stands out in both the tray and Settings. Row numbers appear on the left by default and can move to the top right.",
+        "The tutorial uses your selected panel material. Its keyboard switches between white and black with the app’s color scheme and highlights the current shortcut in orange.",
+        "The highlight follows the current row when you reorder it and clears when you remove it from the draft. Pinned icon names stay visible while you scroll.",
+        "The tray reuses unchanged icons when switching rows. Reflection adjustments made while the tray is closed take effect when you reopen it.",
         "The Icon Library has narrower labels and wraps icons to fit the window. Icons from Discovered and Custom stay side by side in the Pinned strip at the bottom of either tab. When you collapse the library, they slide up and stay available to drag. Hover over one to see its name in place of the label. Long names fade before the icons. Click to see the full name. After adding an icon to a row, hover over it in the expanded library to see the destination and pending status."
       ]
     },

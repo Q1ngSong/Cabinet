@@ -1,55 +1,5 @@
 import SwiftUI
 
-/// Preview backdrop for the fixed light and dark Liquid Glass appearance.
-struct SettingsPreviewBackdrop: View {
-    let animates: Bool
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { room in
-            ZStack {
-                LinearGradient(colors: [color(0x4B75C9), color(0x7798DD), color(0x8582CC)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                RadialGradient(colors: [color(0xB3A7FF), .clear], center: UnitPoint(x: 0.83, y: 0.1),
-                               startRadius: 0, endRadius: room.size.width * 0.55)
-                RadialGradient(colors: [color(0x506BB9), .clear], center: UnitPoint(x: 0.18, y: 0.9),
-                               startRadius: 0, endRadius: room.size.width * 0.7)
-                SettingsPreviewFolds(animates: animates && !reduceMotion)
-                if colorScheme == .dark { Color(red: 0.03, green: 0.035, blue: 0.15).opacity(0.36) }
-            }
-        }
-        .clipped().accessibilityHidden(true).allowsHitTesting(false)
-    }
-
-    private func color(_ hex: UInt32) -> Color {
-        Color(red: Double((hex >> 16) & 255) / 255,
-              green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
-    }
-}
-
-/// The original fold contour is shared with the Core Animation path morph.
-struct SettingsPreviewFold: Shape {
-    var phase: Double
-
-    func path(in rect: CGRect) -> Path {
-        func point(_ x: Double, _ y: Double) -> CGPoint {
-            CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
-        }
-        var path = Path()
-        path.move(to: point(-0.24, 0.66 + phase * 0.12))
-        path.addCurve(to: point(1.18, 0.07),
-                      control1: point(0.43, 1.60 - phase * 0.25),
-                      control2: point(0.46, -0.66 + phase * 0.30))
-        path.addLine(to: point(1.18, 0.53))
-        path.addCurve(to: point(-0.24, 1.08),
-                      control1: point(0.52, -0.12 + phase * 0.22),
-                      control2: point(0.60, 1.72 - phase * 0.18))
-        path.closeSubpath()
-        return path
-    }
-}
-
 extension View {
     func settingsPreviewSurface(cornerRadius: CGFloat = 12) -> some View {
         modifier(SettingsPreviewSurface(cornerRadius: cornerRadius))

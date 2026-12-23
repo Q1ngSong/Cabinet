@@ -7,8 +7,10 @@ struct CabinetTutorialView: View {
     let close: () -> Void
     let finish: () -> Void
     let openShortcuts: () -> Void
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var panel: PanelAppearance { PanelAppearance(material: model.panelMaterial, dark: scheme == .dark) }
     private let scenes: [(titleKey: String, icons: [String])] = [
         ("tutorial.work", ["terminal", "calendar", "doc.text", "cloud", "magnifyingglass"]),
         ("tutorial.social", ["bubble.left.and.bubble.right", "envelope", "music.note", "headphones", "cloud"]),
@@ -25,11 +27,11 @@ struct CabinetTutorialView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             header
             GeometryReader { room in
                 ScrollView {
-                    lesson(compact: room.size.height < 590)
+                    lesson(compact: room.size.height < 565)
                         .frame(minHeight: room.size.height, alignment: .top)
                 }
             }
@@ -45,8 +47,9 @@ struct CabinetTutorialView: View {
                 }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }.controlSize(.large)
         }
-        .padding(.horizontal, 28).padding(.vertical, 20)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .padding(.horizontal, 28).padding(.vertical, 16)
+        .background(panel.shell)
+        .environment(\.panelMaterial, model.panelMaterial)
         .environment(\.locale, L10n.locale)
         .onChange(of: shortcuts.rows.ids.count, initial: true) { _, count in practice.setNumberShortcutCount(count) }
         .onDisappear { practice.cancelNavigation() }
@@ -69,7 +72,7 @@ struct CabinetTutorialView: View {
                 .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
             HStack(spacing: 4) {
                 ForEach(steps, id: \.self) { step in
-                    Capsule().fill(step.rawValue <= practice.step.rawValue ? Color.accentColor : .primary.opacity(0.12))
+                    Capsule().fill(step.rawValue <= practice.step.rawValue ? Color.orange : .primary.opacity(0.12))
                         .frame(width: 16, height: 4)
                 }
             }.accessibilityHidden(true)
@@ -98,29 +101,31 @@ struct CabinetTutorialView: View {
             hint = L10n.text("tutorial.numberHint")
             actions = shortcuts.rows.ids.prefix(scenes.count).map(CabinetShortcutAction.row)
         }
-        let advancing = practice.transition == .automatic
-        let layout = compact ? AnyLayout(HStackLayout(spacing: 12))
-                             : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
         return VStack(alignment: .leading, spacing: compact ? 6 : 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.text(titleKey)).font(.system(size: 25, weight: .semibold)).accessibilityAddTraits(.isHeader)
-                Text(advancing ? L10n.text("tutorial.autoNext") : hint).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(practice.transition == .automatic ? L10n.text("tutorial.autoNext") : hint)
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }.frame(maxWidth: .infinity, minHeight: compact ? 0 : 64, alignment: .topLeading)
-            if practice.step == .permissions {
-                permissionPage
-            } else {
-                demonstration
-                layout {
-                    shortcutChoices(actions, compact: compact)
-                    CabinetTutorialKeyboard(shortcut: shortcuts.shortcut(for: focusedAction),
-                                            sequence: practice.keyPressSequence)
-                        .frame(height: compact ? 136 : 204).allowsHitTesting(false).accessibilityHidden(true)
+            VStack(spacing: compact ? 4 : 10) {
+                if practice.step == .permissions {
+                    permissionPage
+                } else {
+                    demonstration(compact: compact)
+                    HStack(spacing: 12) {
+                        shortcutChoices(actions).frame(minWidth: 166, alignment: .leading)
+                        CabinetTutorialKeyboard(shortcut: shortcuts.shortcut(for: focusedAction),
+                                                sequence: practice.keyPressSequence)
+                            .frame(height: compact ? 118 : 222).allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16).padding(.bottom, 8)
                 }
-                practiceFeedback(actions)
             }
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .circular))
+            .modifier(SidebarSurface(tuning: model.panelTuning))
+            if practice.step != .permissions { practiceFeedback(actions) }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
         .opacity(practice.pageVisible ? 1 : 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.1), value: practice.pageVisible)
         .allowsHitTesting(!practice.isTransitioning)
@@ -164,18 +169,16 @@ struct CabinetTutorialView: View {
             }
         }
         .padding(30)
-        .background(.background.opacity(0.95), in: RoundedRectangle(cornerRadius: 18))
+        .background(Color(nsColor: panel.surface), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.08)))
+        .compositingGroup()
         .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { SettingsPreviewBackdrop(animates: false) }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private func shortcutChoices(_ actions: [CabinetShortcutAction], compact: Bool) -> some View {
-        let layout = compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                             : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
+    private func shortcutChoices(_ actions: [CabinetShortcutAction]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(actions.enumerated(), id: \.element) { index, action in
                 switch action {
                 case .command(let command):
@@ -189,7 +192,7 @@ struct CabinetTutorialView: View {
                     }
                 }
             }
-        }.fixedSize(horizontal: compact, vertical: true)
+        }.fixedSize()
     }
 
     private func shortcutButton(_ action: CabinetShortcutAction, title: String, practiced: Bool,
@@ -206,9 +209,9 @@ struct CabinetTutorialView: View {
                         .accessibilityLabel(L10n.text("tutorial.practiced"))
                 }
             }
-            .padding(.horizontal, 11).padding(.vertical, 8)
-            .background(.orange.opacity(selected ? 0.11 : 0.035), in: shape)
-            .overlay(shape.strokeBorder(.orange.opacity(selected ? 0.5 : 0)))
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            .background(.background.opacity(0.8), in: shape)
+            .overlay(shape.strokeBorder(selected ? .orange.opacity(0.8) : .primary.opacity(0.08)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -230,7 +233,7 @@ struct CabinetTutorialView: View {
         }
     }
 
-    @ViewBuilder private var demonstration: some View {
+    @ViewBuilder private func demonstration(compact: Bool) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 Text(L10n.text("tutorial.menuBar")).font(.callout.weight(.semibold))
@@ -246,12 +249,11 @@ struct CabinetTutorialView: View {
                 Text("09:41").font(.system(size: 12, weight: .medium, design: .monospaced))
             }
             .font(.system(size: 16)).padding(.horizontal, 14).frame(height: 36)
-            .background(.background.opacity(0.85))
-            trayStage.padding(.horizontal, 16).padding(.vertical, 8)
+            .background(.background.opacity(0.62))
+            .overlay(alignment: .bottom) { Divider() }
+            trayStage.frame(height: compact ? 112 : 132)
+                .padding(.horizontal, 16).padding(.vertical, compact ? 4 : 8)
         }
-        .background { SettingsPreviewBackdrop(animates: false).overlay(.background.opacity(0.72)) }
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.08)))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: practice.row)
         HStack {
             Text(L10n.text("tutorial.preview"))
@@ -259,6 +261,8 @@ struct CabinetTutorialView: View {
             Text(L10n.text("tutorial.pinned"))
         }
         .font(.caption).foregroundStyle(.secondary)
+        .padding(.horizontal, 16)
+        Divider().padding(.horizontal, 16)
     }
 
     private var trayStage: some View {
@@ -292,13 +296,13 @@ struct CabinetTutorialView: View {
                 // Keep one tray alive so changing lessons animates its size and position.
                 trayRows
                     .padding(8).frame(width: size.width, height: size.height)
-                    .background(.background.opacity(referenceTray ? 0.8 : 1), in: shape)
+                    .background(Color(nsColor: panel.surface).opacity(referenceTray ? 0.88 : 1), in: shape)
                     .shadow(color: .black.opacity(referenceTray ? 0.04 : 0.14), radius: 6, y: 3)
                     .overlay(shape.stroke(referenceTray ? Color.secondary.opacity(0.4) : .primary.opacity(0.1),
                                           style: StrokeStyle(dash: referenceTray ? [5, 4] : [])))
                     .scaleEffect(scale)
                     .position(x: referenceTray ? size.width * scale / 2 : geometry.size.width - size.width / 2,
-                              y: referenceTray ? 84 : size.height / 2)
+                              y: referenceTray ? geometry.size.height - size.height * scale / 2 - 4 : size.height / 2)
                     .opacity(visible ? 1 : 0)
                     .allowsHitTesting(practice.trayOpen)
                     .accessibilityElement(children: referenceTray ? .ignore : .contain)
@@ -307,7 +311,6 @@ struct CabinetTutorialView: View {
                     .accessibilityHidden(!visible)
             }
         }
-        .frame(height: 132)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: practice.step)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: practice.trayOpen)
     }
@@ -331,8 +334,12 @@ struct CabinetTutorialView: View {
                         }
                     }
                     .font(.system(size: 12)).padding(.horizontal, 12).frame(height: 29)
-                    .background(Color.accentColor.opacity(practice.row == index ? 0.14 : 0),
-                                in: RoundedRectangle(cornerRadius: 7))
+                    .background {
+                        if practice.row == index {
+                            RoundedRectangle(cornerRadius: 7).fill(panel.navigationSelection)
+                                .shadow(color: .black.opacity(0.16), radius: 2, y: 1)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain)
                     .accessibilityLabel(title)
