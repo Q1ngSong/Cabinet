@@ -9,13 +9,15 @@ struct TrayIcon {
 /// Horizontal icon strip; the enclosing row owns selection and styling.
 @MainActor
 final class MenuBarTrayView: NSView {
-    static let inset: CGFloat = 8
-    static let gap: CGFloat = 4
-    private let scroll = NSScrollView()
+    private static let inset: CGFloat = 8
+    private static let side: CGFloat = 32
+    private static let gap: CGFloat = 4
+    private let scroll = TrayIconScrollView()
     private let grid = TraySurfaceGrid()
     private var surfaces: [TraySurfaceView] = []
     var ink: NSColor = .labelColor { didSet { if ink != oldValue { surfaces.forEach { $0.ink = ink } } } }
     var onSelect: (() -> Void)?
+    var onHoverName: ((String?) -> Void)?
     /// A drag of one icon: the item, its slot on screen (AppKit), and the gesture in Quartz points.
     var onDrag: ((MenuBarItem, CGRect, MenuBarDragGate.Signal) -> Void)?
     /// A press held still on an icon, which puts the tray into editing.
@@ -36,16 +38,11 @@ final class MenuBarTrayView: NSView {
     required init?(coder: NSCoder) { nil }
 
     /// Square slots preserve consistent spacing around app artwork.
-    static func layout(for items: [MenuBarItem]) -> (frames: [CGRect], height: CGFloat) {
-        guard !items.isEmpty else { return ([], 0) }
-        let height: CGFloat = 32
-        var x: CGFloat = 0
-        let frames = items.map { _ in
-            let width: CGFloat = 32
-            defer { x += width + gap }
-            return CGRect(x: x, y: 0, width: width, height: height)
+    static func layout<Icon>(for icons: [Icon]) -> (frames: [CGRect], height: CGFloat) {
+        let frames = icons.indices.map { index in
+            CGRect(x: CGFloat(index) * (side + gap), y: 0, width: side, height: side)
         }
-        return (frames, height)
+        return (frames, icons.isEmpty ? 0 : side)
     }
 
     /// Recolor only uniform black/white artwork; application colors stay intact.
@@ -81,24 +78,34 @@ final class MenuBarTrayView: NSView {
 
     func show(_ icons: [TrayIcon]) {
         if !surfaces.elementsEqual(icons, by: { $0.item.id == $1.item.id }) {
-            let previous = Dictionary(uniqueKeysWithValues: surfaces.map { ($0.item.id, $0) })
-            surfaces.forEach { $0.removeFromSuperview() }
+            var previous = Dictionary(uniqueKeysWithValues: surfaces.map { ($0.item.id, $0) })
             surfaces = icons.map { icon in
-                let surface = previous[icon.item.id] ?? TraySurfaceView(item: icon.item)
+                if let existing = previous.removeValue(forKey: icon.item.id) { return existing }
+                let surface = TraySurfaceView(item: icon.item)
+                surface.onHoverName = { [weak self] name in
+                    guard let self else { return }
+                    // An exit can arrive after the next icon's enter event.
+                    if name == nil && surfaces.contains(where: { $0.hovered }) { return }
+                    onHoverName?(name)
+                }
                 surface.onClick = { [weak self] in self?.onSelect?() }
                 surface.onDrag = { [weak self] in self?.onDrag?($0, $1, $2) }
                 surface.onLongPress = { [weak self] in self?.onLongPress?() }
                 surface.onRemove = { [weak self] in self?.onRemove?($0) }
                 surface.editing = editing
-                grid.addSubview(surface)
                 return surface
+            }
+            // Preserve tracking on reused icons when other slots change.
+            grid.subviews = surfaces
+            if previous.values.contains(where: { $0.hovered }) && !surfaces.contains(where: { $0.hovered }) {
+                onHoverName?(nil)
             }
             needsLayout = true
         }
         for (surface, icon) in zip(surfaces, icons) {
             surface.item = icon.item
             surface.ink = ink
-            surface.toolTip = icon.name
+            surface.displayName = icon.name
             surface.pixels = icon.image
         }
     }
@@ -106,17 +113,45 @@ final class MenuBarTrayView: NSView {
     func fade(_ id: String?) { surfaces.forEach { $0.alphaValue = $0.item.id == id ? 0.3 : 1 } }
     override func layout() {
         super.layout()
-        let verticalInset = min(Self.inset, max(0, (bounds.height - 32) / 2))
-        scroll.frame = CGRect(x: Self.inset, y: verticalInset, width: bounds.width - 2 * Self.inset,
+        let verticalInset = min(Self.inset, max(0, (bounds.height - Self.side) / 2))
+        scroll.frame = CGRect(x: Self.inset, y: verticalInset, width: max(0, bounds.width - 2 * Self.inset),
                               height: bounds.height - 2 * verticalInset)
-        let layout = Self.layout(for: surfaces.map(\.item))
-        grid.frame = CGRect(x: 0, y: 0, width: max(scroll.contentSize.width, layout.frames.last?.maxX ?? 0), height: max(scroll.contentSize.height, layout.height))
-        for (surface, frame) in zip(surfaces, layout.frames) {
-            surface.frame = frame.offsetBy(dx: 0, dy: (grid.bounds.height - layout.height) / 2)
+        let layout = Self.layout(for: surfaces)
+        grid.frame = CGRect(x: 0, y: 0, width: max(scroll.contentSize.width, layout.frames.last?.maxX ?? 0),
+                            height: max(scroll.contentSize.height, layout.height))
+        let verticalOffset = (grid.bounds.height - layout.height) / 2
+        for (surface, slot) in zip(surfaces, layout.frames) {
+            surface.frame = slot.offsetBy(dx: 0, dy: verticalOffset)
         }
     }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); needsLayout = true }
 
+}
+
+private final class TrayIconScrollView: NSScrollView {
+    private let fade = CAGradientLayer()
+    private var fadedEdges = (false, false)
+
+    override func reflectScrolledClipView(_ clip: NSClipView) {
+        super.reflectScrolledClipView(clip)
+        guard let layer, let documentView else { return }
+        let metrics = IconStripMetrics(offset: clip.bounds.minX, width: clip.bounds.width,
+                                       limit: documentView.frame.width - clip.bounds.width)
+        let edges = (metrics.canScrollLeft, metrics.canScrollRight)
+        guard edges != fadedEdges || fade.frame != bounds else { return }
+        fadedEdges = edges
+        guard metrics.canScrollLeft || metrics.canScrollRight else { layer.mask = nil; return }
+        let solid = NSColor.black.cgColor, clear = NSColor.clear.cgColor
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fade.frame = bounds
+        fade.startPoint = CGPoint(x: 0, y: 0.5)
+        fade.endPoint = CGPoint(x: 1, y: 0.5)
+        fade.colors = [metrics.canScrollLeft ? clear : solid, solid, solid, metrics.canScrollRight ? clear : solid]
+        fade.locations = [0, NSNumber(value: metrics.fadeInset), NSNumber(value: 1 - metrics.fadeInset), 1]
+        layer.mask = fade
+        CATransaction.commit()
+    }
 }
 
 @MainActor private final class TraySurfaceGrid: NSView { override var isFlipped: Bool { true } }
@@ -125,8 +160,19 @@ final class MenuBarTrayView: NSView {
     var item: MenuBarItem { didSet { updateDescription() } }
     var pixels: CGImage? { didSet { updateArtwork() } }
     var ink: NSColor = .labelColor { didSet { if ink != oldValue { updateArtwork() } } }
-    private var artwork: CGImage?
+    private var artwork: NSImage?
+    private var artworkInset: CGFloat = 0
     var onClick: (() -> Void)?
+    var onHoverName: ((String?) -> Void)?
+    var displayName = "" {
+        didSet {
+            if hovered {
+                if oldValue != displayName { onHoverName?(displayName) }
+            } else {
+                toolTip = displayName
+            }
+        }
+    }
     var onDrag: ((MenuBarItem, CGRect, MenuBarDragGate.Signal) -> Void)?
     var onLongPress: (() -> Void)?
     var onRemove: ((MenuBarItem) -> Void)?
@@ -140,7 +186,14 @@ final class MenuBarTrayView: NSView {
     private var pressedBadge = false
     private static let jiggle = "jiggle"
     private var tracking: NSTrackingArea?
-    private var hovered = false { didSet { needsDisplay = true } }
+    private(set) var hovered = false {
+        didSet {
+            guard oldValue != hovered else { return }
+            toolTip = hovered ? nil : displayName
+            onHoverName?(hovered ? displayName : nil)
+            needsDisplay = true
+        }
+    }
     init(item: MenuBarItem) {
         self.item = item; super.init(frame: .zero)
         wantsLayer = true
@@ -154,13 +207,25 @@ final class MenuBarTrayView: NSView {
         setAccessibilityLabel(item.title); setAccessibilityHelp(help)
     }
     private func updateArtwork() {
-        artwork = pixels
-        if let pixels {
+        needsDisplay = true
+        guard let pixels else { artwork = nil; return }
+        // The 32-point tray can use a higher-resolution representation than the 24-point menu preview.
+        if !item.isCustom, !MenuBarSystemIcons.isSystemItem(item),
+           let icon = AppIconProvider.shared.icon(bundleID: item.bundleID) {
+            artwork = icon
+            artworkInset = 0
+        } else {
+            // Full-bleed glyphs need the same 3-point margin already present in macOS app artwork.
+            let bitmap = NSBitmapImageRep(cgImage: pixels)
+            let reachesEdge = (0..<pixels.height).contains {
+                (bitmap.colorAt(x: pixels.width / 16, y: $0)?.alphaComponent ?? 0) > 0.5
+            }
+            artworkInset = reachesEdge ? 3 : 0
             effectiveAppearance.performAsCurrentDrawingAppearance {
-                artwork = MenuBarTrayView.templateImage(pixels, color: ink) ?? pixels
+                let tinted = MenuBarTrayView.templateImage(pixels, color: ink) ?? pixels
+                artwork = NSImage(cgImage: tinted, size: NSSize(width: tinted.width, height: tinted.height))
             }
         }
-        needsDisplay = true
     }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); updateArtwork() }
     override func draw(_ dirtyRect: NSRect) {
@@ -168,16 +233,9 @@ final class MenuBarTrayView: NSView {
             ink.withAlphaComponent(0.07).setFill()
             NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
         }
-        guard let pixels = artwork else { return }
-        let nativeSize: CGFloat = MenuBarSystemIcons.isSystemItem(item) ? 18 : 24
-        let limit = CGSize(width: nativeSize, height: nativeSize)
-        let scale = min(min(bounds.width, limit.width) / CGFloat(pixels.width),
-                        min(bounds.height, limit.height) / CGFloat(pixels.height))
-        guard scale.isFinite, scale > 0 else { return }
-        let size = CGSize(width: CGFloat(pixels.width) * scale, height: CGFloat(pixels.height) * scale)
-        NSImage(cgImage: pixels, size: size).draw(in: CGRect(x: (bounds.width - size.width) / 2,
-            y: (bounds.height - size.height) / 2, width: size.width, height: size.height),
-            from: .zero, operation: .sourceOver, fraction: !item.canMove ? 0.55 : 1)
+        guard let artwork else { return }
+        artwork.draw(in: bounds.insetBy(dx: artworkInset, dy: artworkInset), from: .zero,
+                     operation: .sourceOver, fraction: item.canMove ? 1 : 0.55)
         guard editing else { return }
         let badge = badgeRect.insetBy(dx: 0.5, dy: 0.5)
         NSColor.systemRed.setFill()

@@ -41,7 +41,7 @@ import QuartzCore
         backdrop.frame = tray
         backdrop.outline = nil
         appearance = NSAppearance(named: snapshot.paint.dark ? .darkAqua : .aqua)
-        backdrop.update(snapshot.paint)
+        backdrop.update(snapshot.paint, fixedSize: tray.size)
         // Strips meet edge to edge so translucent content is never drawn twice.
         strips = (0..<rows).map { Self.strip(snapshot.content, row: $0, of: rows, tray: tray) }
         strips.forEach { contentHost.layer?.addSublayer($0) }

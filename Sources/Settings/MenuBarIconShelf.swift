@@ -1,34 +1,77 @@
 import SwiftUI
 
 struct MenuBarIconShelf: View {
+    private static let labelWidth: CGFloat = 72
+
     @Bindable var model: NativeMenuBarRowsSettingsModel
     @Binding var state: MenuBarInventoryState
     let itemDrag: MenuBarItemDragSession
     let isActive: Bool
-    let compact: Bool
+    let availableHeight: CGFloat
+    @ViewState private var disclosureWidth: CGFloat = 72
+    @ViewState private var sectionHeight: CGFloat = 100
+    @ViewState private var pinHeight: CGFloat = 53
     @ViewState private var hovered: MenuBarItem?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedKey: String?
 
     private var query: String { state.receiving ? "" : model.search.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        let groups = model.iconInventory(matching: query)
+        let source = state.isOpen && query.isEmpty ? state.visibleSource : nil
+        let groups = model.iconInventory(matching: query).showing(source)
+        let hasPins = groups.hasPermanentItems
+        let showPins = query.isEmpty || hasPins
+        let showSections = query.isEmpty || !hasPins || !groups.readOnly.isEmpty
+            || !groups.assigned.isEmpty || !groups.shortcuts.isEmpty
+        // Keep the row header, at least one editable row and the footer accessible in a short window.
+        let capacity = max(180, availableHeight - 192)
+        let reserved: CGFloat = showSections ? 110 : 54
+        let pinSpace = showPins ? min(pinHeight, capacity - (state.isOpen ? reserved : 0)) : 0
         VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 0) {
                 if state.isOpen {
-                    expandedShelf(groups).transition(.opacity)
+                    MenuBarIconToolbar(model: model, state: $state, isActive: isActive,
+                                       isFiltering: !query.isEmpty, detail: detail)
+                        .padding(.leading, disclosureWidth + 12).frame(height: 53)
+                    Divider()
+                    if showSections {
+                        ScrollView {
+                            sections(groups)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sectionHeight = $0 }
+                        }
+                        .frame(height: min(sectionHeight, capacity - 55 - pinSpace))
+                        .scrollBounceBehavior(.basedOnSize)
+                        if showPins { Divider() }
+                    }
                 }
             }
-            .frame(height: state.isOpen ? expandedHeight : 0, alignment: .bottom)
+            .frame(maxWidth: .infinity)
+            .frame(height: state.isOpen ? nil : 0, alignment: .top)
             .clipped()
-            if query.isEmpty {
-                Divider().opacity(state.isOpen ? 1 : 0)
-                permanentStrip(groups)
-                    .frame(height: state.isOpen ? 54 : 66)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18).delay(state.isOpen ? 0.14 : 0)) {
+                $0.opacity(state.isOpen ? 1 : 0)
             }
-            Divider()
+            // The same strip travels up beside the disclosure when the library closes.
+            if showPins {
+                ScrollView {
+                    permanentStrip(groups)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinHeight = $0 }
+                }
+                .frame(height: pinSpace)
+                .scrollBounceBehavior(.basedOnSize)
+                .padding(.leading, state.isOpen ? 0 : disclosureWidth + 24)
+            }
         }
-        .padding(.horizontal, 24)
+        .overlay(alignment: .topLeading) {
+            HStack(spacing: 12) {
+                MenuBarIconDisclosure(model: model, state: $state, itemDrag: itemDrag, isActive: isActive)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { disclosureWidth = $0 }
+                if !state.isOpen { Divider().frame(height: 18) }
+            }.frame(height: 53)
+        }
+        .padding(.horizontal, 16)
+        .background { SettingsCard() }
         .contentShape(Rectangle())
         .overlay {
             if state.receiving {
@@ -40,64 +83,50 @@ struct MenuBarIconShelf: View {
         }
         .modifier(MenuBarShortcutDrop(model: model, state: $state, itemDrag: itemDrag,
                                       isActive: isActive, area: .inventory))
-        .onChange(of: state.visibleSource) { hovered = nil }
-        .onChange(of: state.isOpen) { hovered = nil }
+        .onChange(of: state.visibleSource) { hovered = nil; focusedKey = nil }
+        .onChange(of: state.isOpen) { hovered = nil; focusedKey = nil }
         .onChange(of: isActive) { hovered = nil }
     }
 
-    private var expandedHeight: CGFloat { (compact ? 151 : 165) + (query.isEmpty ? 0 : 55) }
-
-    private func expandedShelf(_ groups: MenuBarIconInventory) -> some View {
-        VStack(spacing: compact ? 4 : 8) {
-            MenuBarIconToolbar(model: model, state: $state, isActive: isActive,
-                               isFiltering: !query.isEmpty, detail: detail)
-            ScrollView {
-                sections(groups)
-            }
-            .frame(height: query.isEmpty ? 108 : 163)
-        }
-        .padding(.top, compact ? 6 : 12).padding(.bottom, compact ? 4 : 8)
-        .fixedSize(horizontal: false, vertical: true)
+    private var activeItem: MenuBarItem? {
+        hovered ?? focusedKey.flatMap { model.liveItems(for: $0).first }
     }
 
     private var detail: String {
         if state.receiving { return L10n.text("rows.settings.customRelease") }
-        guard let hovered = hovered ?? focusedKey.flatMap({ model.liveItems(for: $0).first }) else { return "" }
-        let rows = model.draft.rows.indices.filter { model.draft.contains(hovered.selectionKey, in: $0) }
-        let place = rows.isEmpty
-            ? L10n.text(hovered.canMove ? "rows.settings.permanent" : "rows.settings.readOnly")
-            : rows.map { model.draft.title(for: $0) }.joined(separator: ", ")
-        var parts = [model.shortName(for: hovered)]
-        let assigned = model.baseline.selectedKeys.contains(hovered.selectionKey)
-        if !assigned && hovered.canMove {
-            parts.append(L10n.text(hovered.isCustom ? "rows.settings.customInventory" : "rows.settings.inventory"))
-        }
-        parts.append(place)
+        guard let activeItem else { return "" }
+        return Self.membershipDetail(for: activeItem, model: model)
+    }
+
+    static func membershipDetail(for item: MenuBarItem, model: NativeMenuBarRowsSettingsModel) -> String {
+        let rows = model.draft.rows.indices.filter { model.draft.contains(item.selectionKey, in: $0) }
+        let assigned = model.baseline.selectedKeys.contains(item.selectionKey)
+        let pinned = !assigned && item.canMove
+        // The pin label already shows the name. Keep the toolbar for unapplied changes.
+        if pinned && rows.isEmpty { return "" }
+        var parts = pinned ? [] : [model.shortName(for: item)]
+        parts.append(rows.isEmpty
+            ? L10n.text(item.canMove ? "rows.settings.permanent" : "rows.settings.readOnly")
+            : rows.map { model.draft.title(for: $0) }.joined(separator: ", "))
         if assigned != !rows.isEmpty { parts.append(L10n.text("rows.settings.pendingMembership")) }
         return parts.joined(separator: " · ")
     }
 
     @ViewBuilder private func sections(_ groups: MenuBarIconInventory) -> some View {
-        let native = state.visibleSource == .discovered || !query.isEmpty
-        let custom = state.visibleSource == .custom || !query.isEmpty
-        let fixed = native && !groups.readOnly.isEmpty
-        let assigned = native && !groups.assigned.isEmpty
-        let shortcuts = custom && !groups.shortcuts.isEmpty
-        VStack(alignment: .leading, spacing: 3) {
-            if fixed { group("rows.settings.readOnly", groups.readOnly) }
-            if fixed && assigned { Divider() }
-            if assigned { group("rows.settings.inRows", groups.assigned) }
-            if (fixed || assigned) && shortcuts { Divider() }
-            if shortcuts {
+        let hasFixed = !groups.readOnly.isEmpty
+        VStack(alignment: .leading, spacing: 0) {
+            if hasFixed { group("rows.settings.readOnly", groups.readOnly) }
+            if !groups.assigned.isEmpty {
+                if hasFixed { Divider() }
+                group("rows.settings.inRows", groups.assigned)
+            }
+            if !groups.shortcuts.isEmpty {
+                if hasFixed || !groups.assigned.isEmpty { Divider() }
                 group(query.isEmpty ? "rows.settings.inRows" : "rows.settings.customInventory", groups.shortcuts)
             }
-            let hasGroups = fixed || assigned || shortcuts
-            if !query.isEmpty && (!groups.permanent.isEmpty || !groups.permanentShortcuts.isEmpty) {
-                if hasGroups { Divider() }
-                permanentStrip(groups)
-            } else if !hasGroups {
+            if !hasFixed && groups.assigned.isEmpty && groups.shortcuts.isEmpty {
                 Text(emptyMessage).font(SettingsTypography.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 96)
+                    .frame(maxWidth: .infinity, minHeight: 70)
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -112,47 +141,63 @@ struct MenuBarIconShelf: View {
     private func label(_ key: String) -> some View {
         Text(L10n.text(key)).font(SettingsTypography.caption).fontWeight(.medium)
             .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
-            .frame(width: 80, height: 32, alignment: .leading)
+            .frame(width: Self.labelWidth, height: 32, alignment: .leading)
     }
 
     private func group(_ key: String, _ items: [MenuBarItem]) -> some View {
         HStack(alignment: .top, spacing: 0) {
             label(key)
             MenuBarIconTrayLayout(spacing: 4) { inventoryItems(items, named: !query.isEmpty) }
-        }
+        }.padding(.vertical, availableHeight < 500 ? 6 : 9)
     }
 
     private func permanentStrip(_ groups: MenuBarIconInventory) -> some View {
-        HStack(spacing: 0) {
-            label("rows.settings.permanent")
-            if groups.permanent.isEmpty && groups.permanentShortcuts.isEmpty {
+        let item = activeItem.flatMap { groups.permanentItem(id: $0.id) }
+        let name = item.map { model.shortName(for: $0) } ?? L10n.text("rows.settings.permanent")
+        return HStack(alignment: .top, spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: "pin").font(.system(size: 11)).accessibilityHidden(true)
+                ViewThatFits(in: .horizontal) {
+                    Text(name).fixedSize()
+                    Text(name).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.75),
+                                                    .init(color: .clear, location: 1)],
+                                             startPoint: .leading, endPoint: .trailing))
+                }
+                .padding(.trailing, 4)
+                .font(.system(size: 12, weight: .medium))
+                .contentTransition(.opacity)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.13), value: name)
+            }.foregroundStyle(.secondary).frame(width: Self.labelWidth, height: 32, alignment: .leading)
+            if !groups.hasPermanentItems {
                 Text(L10n.text(query.isEmpty ? "rows.settings.noPermanent" : "rows.settings.noItems"))
                     .font(SettingsTypography.caption).foregroundStyle(.tertiary)
-                    .padding(.leading, 6)
+                    .padding(.leading, 6).frame(minHeight: 32, alignment: .leading)
+                Spacer(minLength: 0)
             } else {
-                ViewThatFits(in: .horizontal) {
-                    permanentIcons(groups).fixedSize()
-                    MenuBarIconStrip { permanentIcons(groups) }
+                MenuBarIconTrayLayout(spacing: 4) {
+                    inventoryItems(groups.permanent, pinned: true)
+                    if !groups.permanent.isEmpty && !groups.permanentShortcuts.isEmpty {
+                        Rectangle().fill(.separator).frame(width: 1, height: 18)
+                            .padding(.vertical, 7).padding(.horizontal, 4)
+                    }
+                    inventoryItems(groups.permanentShortcuts, pinned: true)
                 }
             }
-            Spacer(minLength: 0)
-        }
+        }.padding(.vertical, 9).frame(minHeight: 53)
     }
 
-    private func permanentIcons(_ groups: MenuBarIconInventory) -> some View {
-        HStack(spacing: 6) {
-            inventoryItems(groups.permanent)
-            if !groups.permanent.isEmpty && !groups.permanentShortcuts.isEmpty {
-                Divider().frame(height: 18).padding(.horizontal, 4)
-            }
-            inventoryItems(groups.permanentShortcuts)
-        }
-    }
-
-    private func inventoryItems(_ items: [MenuBarItem], named: Bool = false) -> some View {
+    private func inventoryItems(_ items: [MenuBarItem], named: Bool = false, pinned: Bool = false) -> some View {
         let assigned = model.draft.selectedKeys
         return ForEach(items) { item in
             Menu {
+                if pinned {
+                    Text(model.shortName(for: item))
+                    if model.locationWarnings.contains(item, grouped: true) {
+                        Text(L10n.text("rows.settings.locationWarning"))
+                    }
+                    Divider()
+                }
                 actions(for: item)
             } label: {
                 HStack(spacing: 0) {
@@ -171,7 +216,8 @@ struct MenuBarIconShelf: View {
                         .menuStyle(.borderlessButton)
                 }
                 .modifier(MenuBarItemHints(
-                    model: model, item: item, grouped: true, assigned: assigned.contains(item.selectionKey)
+                    model: model, item: item, grouped: true, assigned: assigned.contains(item.selectionKey),
+                    nameShownInline: pinned
                 ))
                 .onDrag { itemDrag.begin(MenuBarItemDrag(key: item.selectionKey)) }
                 .onDragSessionUpdated { if case .ended = $0.phase { itemDrag.cancel() } }

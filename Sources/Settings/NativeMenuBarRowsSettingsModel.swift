@@ -13,6 +13,10 @@ final class NativeMenuBarRowsSettingsModel {
     private(set) var locationWarnings = MenuBarLocationWarnings()
     var locationWarningNames: [String] { locationWarnings.appNames(using: applicationNames) }
     private(set) var currentRow: Int
+    var highlightedRow: Int? {
+        guard let target = navigator.targetRow else { return visibilityIsSuspended ? nil : currentRow }
+        return target < 0 ? nil : rowOrder.index(for: target)
+    }
     private(set) var available: Bool
     private(set) var visibilityIsSuspended: Bool
     private(set) var unavailableReason: String?
@@ -377,16 +381,18 @@ final class NativeMenuBarRowsSettingsModel {
     }
 
     func selectRow(_ row: Int) async {
-        guard !stopped, !Task.isCancelled, rowSelection == nil, !hasChanges, !applying, !loading,
+        guard !stopped, !Task.isCancelled, !hasChanges, !applying, !loading,
               service.rowConfiguration.rows.indices.contains(row) else { return }
         guard service.rowConfiguration == baseline else { messageKey = "rows.settings.conflict"; return }
-        guard row != service.currentRow || service.visibilityIsSuspended else { readStatus(); return }
+        guard row != navigator.selectedRow else { readStatus(); return }
         messageKey = nil
         // Cycling skips a hidden row, but clicking its icons here shows it, like its shortcut does.
         let selection = navigator.submit(service.rowConfiguration.isVisible(row) ? .select(row) : .jump(row))
         rowSelection = selection
-        defer { rowSelection = nil }
         let success = await selection.value
+        // Rapid selections can share the same navigation task. Handle its result once.
+        guard rowSelection == selection else { return }
+        rowSelection = nil
         guard !stopped, !Task.isCancelled else { return }
         readStatus()
         if !success { messageKey = "tray.rows.failed" }

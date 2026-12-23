@@ -7,7 +7,7 @@ struct TrayContent {
     let iconsByKey: [String: [TrayIcon]]
 }
 
-/// Native row layout for macOS 27 artwork and the fixed glass appearance.
+/// The live tray and the content captured for its opening animation share this layout.
 @MainActor final class MenuBarRowsView: NSView {
     static let rowHeight: CGFloat = 72
     static let headerHeight: CGFloat = 50
@@ -18,7 +18,7 @@ struct TrayContent {
     }
     private var messageHeight: CGFloat { footer.isHidden ? 0 : 40 }
     private let background = MenuBarTraySkinView()
-    private let mark = NSImageView(image: MenuBarIconStyle.drawers.image)
+    private let mark = NSImageView(image: AppIdentity.brandImage)
     private let settings = NSButton(image: NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil) ?? NSImage(),
                                     target: nil, action: nil)
     private let quit = NSButton(image: NSImage(systemSymbolName: "power", accessibilityDescription: nil) ?? NSImage(),
@@ -28,7 +28,9 @@ struct TrayContent {
     private let selectionBackground = MenuBarTraySkinView(row: true)
     private static let selectionAnimation = "rowSelection"
     private let title = NSTextField(labelWithString: L10n.text("tray.rows.title"))
-    private let hint = NSTextField(labelWithString: L10n.text("tray.rows.choose"))
+    private let hint = TrayKeyHints(frame: .zero)
+    private var clearHoverTask: Task<Void, Never>?
+    private weak var hoveredChoice: MenuBarRowChoice?
     private let footer = NSTextField(wrappingLabelWithString: "")
     private let reset = NSButton(image: NSImage(systemSymbolName: "arrow.counterclockwise", accessibilityDescription: nil) ?? NSImage(),
                                  target: nil, action: nil)
@@ -58,15 +60,15 @@ struct TrayContent {
         clipsToBounds = false
         addSubview(background)
         title.font = .systemFont(ofSize: 13, weight: .semibold)
-        mark.contentTintColor = .labelColor
-        hint.font = .systemFont(ofSize: 10); hint.textColor = .secondaryLabelColor
-        hint.alignment = .right; hint.stringValue = "1–9 · Tab/⇧Tab · Esc"
+        title.lineBreakMode = .byTruncatingTail
+        title.maximumNumberOfLines = 1
+        mark.imageScaling = .scaleProportionallyUpOrDown
         hint.toolTip = L10n.text("tray.rows.choose")
         footer.font = .systemFont(ofSize: 10); footer.textColor = .secondaryLabelColor; footer.isHidden = true
         dragNote.font = .systemFont(ofSize: 10, weight: .medium); dragNote.alignment = .center
         dragNote.lineBreakMode = .byTruncatingTail; dragNote.maximumNumberOfLines = 1; dragNote.isHidden = true
         reset.isBordered = false; reset.contentTintColor = .secondaryLabelColor
-        reset.font = .systemFont(ofSize: 10); reset.imagePosition = .imageLeading
+        reset.font = .systemFont(ofSize: 11, weight: .medium); reset.imagePosition = .imageLeading
         reset.imageHugsTitle = true; reset.alignment = .left
         reset.image = reset.image?.withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
         reset.target = self; reset.action = #selector(resetPressed)
@@ -89,18 +91,25 @@ struct TrayContent {
         setAccessibilityRole(.group); setAccessibilityLabel(L10n.text("tray.rows.title"))
     }
     required init?(coder: NSCoder) { nil }
+    deinit {
+        if let styleObserver { NotificationCenter.default.removeObserver(styleObserver) }
+        clearHoverTask?.cancel()
+    }
     func show(_ content: TrayContent, message: String? = nil) {
+        if window?.isVisible != true { clearHover() }
         let configuration = content.configuration
         setAccessibilityLabel(L10n.text("tray.rows.title"))
         if rowIndices != configuration.visibleRows {
             finishSelectionAnimation()
             selectionBackground.isHidden = true
+            clearHover()
             choices.forEach { $0.removeFromSuperview() }
             rowIndices = configuration.visibleRows
             choices = rowIndices.map { row in
                 let choice = MenuBarRowChoice(row: row)
                 choice.autoresizingMask = [.width]
                 choice.onPress = { [weak self] in self?.press(row) }
+                choice.strip.onHoverName = { [weak self, weak choice] in self?.showHoverName($0, in: choice) }
                 choice.strip.onSelect = { [weak self] in self?.press(row) }
                 choice.strip.onDrag = { [weak self] in self?.onDragIcon?(row, $0, $1, $2) }
                 choice.strip.onLongPress = { [weak self] in self?.setEditing(true) }
@@ -118,10 +127,7 @@ struct TrayContent {
             choice.empty.isHidden = !group.isEmpty
             choice.empty.stringValue = L10n.text(configuration.rows[row].isEmpty
                 ? "tray.rows.nativeEmpty" : "tray.rows.offline")
-            choice.name.stringValue = configuration.names[row]
-            choice.name.isHidden = configuration.names[row].isEmpty
-            choice.needsLayout = true
-            choice.setAccessibilityLabel(configuration.title(for: row))
+            choice.rowTitle = configuration.title(for: row)
             choice.selected = row == content.selectedRow
         }
         reset.toolTip = L10n.text("rows.settings.nativeResetHelp")
@@ -130,10 +136,9 @@ struct TrayContent {
         let numberedRows = rowIndices.filter { $0 < 9 }.map { $0 + 1 }
         let numbers = numberedRows.count > 1 && numberedRows == Array(1..<(numberedRows.count + 1))
             ? "1–\(numberedRows.count)" : numberedRows.map(String.init).joined(separator: ",")
-        hint.stringValue = (numbers.isEmpty ? "" : numbers + " · ") + "Tab/⇧Tab · Esc"
+        hint.numbers = numbers
         hint.toolTip = L10n.text("tray.rows.choose")
         updateMaterial()
-        title.stringValue = AppIdentity.displayName
         quit.toolTip = L10n.text("app.quit"); quit.setAccessibilityLabel(quit.toolTip)
         settings.toolTip = L10n.text("app.settings"); settings.setAccessibilityLabel(settings.toolTip)
         showMessage(message ?? "")
@@ -151,7 +156,8 @@ struct TrayContent {
             selectionBackground.isHidden = true
             return
         }
-        let target = choice.frame
+        let padding = MenuBarTraySkinView.rowOutset
+        let target = choice.frame.insetBy(dx: -padding, dy: -padding)
         let animate = window?.isVisible == true && !selectionBackground.isHidden
             && selectionBackground.frame.size == target.size
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -167,8 +173,8 @@ struct TrayContent {
             let animation = CABasicAnimation(keyPath: "position")
             animation.fromValue = NSValue(point: start)
             animation.toValue = NSValue(point: layer.position)
-            animation.duration = 0.16
-            animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            animation.duration = 0.19
+            animation.timingFunction = CAMediaTimingFunction(controlPoints: 0.21, 0.86, 0.22, 1)
             layer.add(animation, forKey: Self.selectionAnimation)
         }
         CATransaction.commit()
@@ -204,6 +210,7 @@ struct TrayContent {
         let line = note ?? (editing ? L10n.text("tray.edit.hint") : nil)
         dragNote.stringValue = line ?? ""
         dragNote.isHidden = line == nil
+        title.isHidden = !dragNote.isHidden
     }
     /// A note about a drag that already ended, cleared after a moment unless another drag replaced it.
     func flashNote(_ note: String) {
@@ -224,7 +231,6 @@ struct TrayContent {
         let wasHidden = footer.isHidden
         footer.stringValue = text
         footer.isHidden = text.isEmpty
-        toolTip = L10n.text("tray.rows.choose")
         needsLayout = true
         if wasHidden != footer.isHidden { onResize?() }
     }
@@ -246,7 +252,7 @@ struct TrayContent {
     private var paintedStyle: (MenuBarTrayStyle, Double)?
     private var paintedPaint: MenuBarTrayPaint?
     private var styleObserver: NSObjectProtocol?
-    /// The theme, through the panel's appearance, decides light or dark glass.
+    /// Ask AppKit for the effective appearance so system changes apply to an open tray.
     private func currentStyle() -> MenuBarTrayStyle {
         MenuBarTrayStyle.current(dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
     }
@@ -258,20 +264,45 @@ struct TrayContent {
             paintedPaint = paint
             background.update(paint)
             selectionBackground.update(paint, selected: true)
-            title.textColor = paint.ink; mark.contentTintColor = paint.ink
+            title.textColor = paint.ink
             hint.textColor = paint.secondary; footer.textColor = paint.secondary; dragNote.textColor = paint.secondary
             quit.contentTintColor = paint.secondary
             settings.contentTintColor = paint.secondary; reset.contentTintColor = paint.secondary
             reset.attributedTitle = NSAttributedString(string: reset.title,
                 attributes: [.foregroundColor: paint.secondary, .font: reset.font ?? NSFont.systemFont(ofSize: 10)])
             choices.forEach { $0.apply(paint) }
+            title.stringValue = AppIdentity.brandName
         }
     }
     private func preferencesChanged() {
         let style = currentStyle()
-        guard paintedStyle?.0 != style || paintedStyle?.1 != style.frost else { return }
+        guard paintedStyle?.0 != style || paintedStyle?.1 != style.frost
+                || paintedPaint?.appearance.material != PanelMaterial.current
+                || paintedPaint?.tuning != PanelTuning.load() else { return }
         updateMaterial()
     }
+    private func showHoverName(_ name: String?, in choice: MenuBarRowChoice?) {
+        guard let choice else { return }
+        if let name {
+            clearHoverTask?.cancel()
+            if choice !== hoveredChoice { hoveredChoice?.hoverName = nil }
+            hoveredChoice = choice
+            choice.hoverName = name
+        } else if choice === hoveredChoice {
+            clearHoverTask?.cancel()
+            clearHoverTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(180))
+                if !Task.isCancelled { self?.clearHover() }
+            }
+        }
+    }
+
+    private func clearHover() {
+        clearHoverTask?.cancel()
+        hoveredChoice?.hoverName = nil
+        hoveredChoice = nil
+    }
+
     @objc private func accessibilityChanged() {
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { finishSelectionAnimation() }
         updateMaterial()
@@ -285,21 +316,25 @@ struct TrayContent {
     override func layout() {
         super.layout()
         background.frame = bounds
-        mark.frame = CGRect(x: 20, y: 14, width: 22, height: 22)
-        title.frame = CGRect(x: 56, y: 15, width: bounds.width - 138, height: 19)
-        dragNote.frame = CGRect(x: 100, y: 18, width: max(0, bounds.width - 200), height: 14)
+        mark.frame = CGRect(x: 17, y: 12, width: 26, height: 26)
+        title.frame = CGRect(x: 48, y: 16, width: max(0, bounds.width - 126), height: 19)
+        dragNote.frame = CGRect(x: 47, y: 18, width: max(0, bounds.width - 124), height: 14)
         quit.frame = CGRect(x: bounds.width - 70, y: 13, width: 24, height: 24)
         settings.frame = CGRect(x: bounds.width - 42, y: 13, width: 24, height: 24)
-        scroll.frame = CGRect(x: 14, y: Self.headerHeight, width: bounds.width - 28,
-                              height: max(0, bounds.height - Self.chromeHeight - messageHeight))
-        rows.frame = CGRect(x: 0, y: 0, width: scroll.contentSize.width, height: CGFloat(choices.count) * Self.rowHeight)
+        let pad = MenuBarTraySkinView.rowOutset
+        let height = max(0, bounds.height - Self.chromeHeight - messageHeight)
+        scroll.frame = CGRect(x: 4, y: Self.headerHeight - pad, width: max(0, bounds.width - 8),
+                              height: height + 2 * pad)
+        rows.frame = CGRect(x: 0, y: 0, width: scroll.contentSize.width,
+                            height: CGFloat(choices.count) * Self.rowHeight + 2 * pad)
         for (row, choice) in choices.enumerated() {
-            choice.frame = CGRect(x: 0, y: CGFloat(row) * Self.rowHeight, width: rows.bounds.width, height: Self.rowHeight - 6)
+            choice.frame = CGRect(x: pad, y: pad + CGFloat(row) * Self.rowHeight,
+                                  width: max(0, rows.bounds.width - 2 * pad), height: Self.rowHeight - 5)
         }
         positionSelection()
-        footer.frame = CGRect(x: 18, y: scroll.frame.maxY + 3, width: bounds.width - 36, height: 34)
+        footer.frame = CGRect(x: 18, y: scroll.frame.maxY - pad + 3, width: bounds.width - 36, height: 34)
         reset.frame = CGRect(x: 18, y: bounds.height - 35, width: 110, height: 22)
-        hint.frame = CGRect(x: 140, y: bounds.height - 31, width: bounds.width - 160, height: 16)
+        hint.frame = CGRect(x: 136, y: bounds.height - 35, width: max(0, bounds.width - 156), height: 22)
     }
     override func cancelOperation(_ sender: Any?) { if editing { setEditing(false) } else { onDismiss?() } }
     /// The panel routes these before AppKit can use Tab to focus a footer button.
@@ -326,73 +361,6 @@ struct TrayContent {
         if !handleKey(event) { super.keyDown(with: event) }
     }
 
-}
-
-@MainActor private final class MenuBarRowChoice: NSView {
-    let strip = MenuBarTrayView(frame: .zero)
-    let empty = NSTextField(labelWithString: L10n.text("tray.rows.empty"))
-    let name = NSTextField(labelWithString: "")
-    private let number: NSTextField
-    private let background = MenuBarTraySkinView(row: true)
-    private var paint: MenuBarTrayPaint?
-    private var tracking: NSTrackingArea?
-    private var hovered = false { didSet { updatePaint() } }
-    var dropMark = MenuBarTraySkinView.DropMark.none { didSet { if dropMark != oldValue { updatePaint() } } }
-    var onPress: (() -> Void)?
-    var selected = false {
-        didSet {
-            updatePaint()
-            setAccessibilityValue(selected ? 1 : 0)
-        }
-    }
-    override var isFlipped: Bool { true }
-    init(row: Int) {
-        number = NSTextField(labelWithString: "\(row + 1)")
-        super.init(frame: .zero)
-        addSubview(background)
-        number.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium); number.alignment = .center
-        number.textColor = .secondaryLabelColor
-        empty.font = .systemFont(ofSize: 11); empty.textColor = .secondaryLabelColor
-        name.font = .systemFont(ofSize: 10, weight: .medium); name.lineBreakMode = .byTruncatingTail
-        [number, strip, empty, name].forEach(addSubview)
-        setAccessibilityRole(.button); setAccessibilityLabel(L10n.text("tray.rows.number", String(row + 1)))
-    }
-    required init?(coder: NSCoder) { nil }
-    func apply(_ paint: MenuBarTrayPaint) { self.paint = paint; updatePaint() }
-    private func updatePaint() {
-        guard let paint else { return }
-        background.update(paint, hovered: hovered && !selected)
-        background.dropMark = dropMark
-        number.textColor = selected ? paint.ink : paint.secondary
-        empty.textColor = paint.ink
-        name.textColor = paint.secondary
-        strip.ink = paint.ink
-        needsDisplay = true
-    }
-    override func layout() {
-        super.layout()
-        background.frame = bounds
-        let labelY = (bounds.height - 18) / 2
-        number.frame = CGRect(x: 10, y: labelY, width: 22, height: 18)
-        name.frame = CGRect(x: 50, y: 3, width: max(0, bounds.width - 62), height: 16)
-        strip.frame = CGRect(x: 42, y: name.isHidden ? 5 : 20, width: max(0, bounds.width - 50), height: bounds.height - (name.isHidden ? 10 : 22))
-        empty.frame = CGRect(x: 50, y: labelY, width: max(0, bounds.width - 62), height: 18)
-    }
-    override func draw(_ dirtyRect: NSRect) {
-        (paint?.ink ?? .labelColor).withAlphaComponent(0.18).setFill()
-        NSRect(x: 39, y: (bounds.height - 26) / 2, width: 0.5, height: 26).fill()
-    }
-    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); needsDisplay = true }
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let tracking { removeTrackingArea(tracking) }
-        let area = NSTrackingArea(rect: .zero, options: [.activeAlways, .inVisibleRect, .mouseEnteredAndExited], owner: self)
-        addTrackingArea(area); tracking = area
-    }
-    override func mouseEntered(with event: NSEvent) { hovered = true }
-    override func mouseExited(with event: NSEvent) { hovered = false }
-    override func mouseUp(with event: NSEvent) { if bounds.contains(convert(event.locationInWindow, from: nil)) { onPress?() } }
-    override func accessibilityPerformPress() -> Bool { onPress?(); return true }
 }
 
 @MainActor private final class FlippedRowsView: NSView {

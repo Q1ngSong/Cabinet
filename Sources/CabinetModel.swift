@@ -52,6 +52,12 @@ final class CabinetModel {
     var appearance = UserDefaults.standard.string(forKey: "appearance") ?? "system" {
         didSet { UserDefaults.standard.set(appearance, forKey: "appearance"); applyAppearance() }
     }
+    var panelMaterial = PanelMaterial.current {
+        didSet { UserDefaults.standard.set(panelMaterial.rawValue, forKey: PanelMaterial.preferenceKey) }
+    }
+    var panelTuning = PanelTuning.load() {
+        didSet { if panelTuning != oldValue { panelTuning.save() } }
+    }
     var showMenuBarIcon = UserDefaults.standard.object(forKey: "showMenuBarIcon") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showMenuBarIcon, forKey: "showMenuBarIcon") }
     }

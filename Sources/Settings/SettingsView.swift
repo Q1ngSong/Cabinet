@@ -5,44 +5,33 @@ struct SettingsView: View {
     @Bindable var model: CabinetModel
     @ViewState private var helpTab: HelpTab?
     @ViewState private var tutorialAfterHelp = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ViewState private var hoveredPage: CabinetPage?
     @AppStorage("helpViewedVersion") private var viewedVersion = ""
 
+    private var panel: PanelAppearance { PanelAppearance(material: model.panelMaterial, dark: scheme == .dark) }
+
     var body: some View {
+        let accent = Color(nsColor: panel.accent)
+        let switchTint = panel.material == .titanium ? panel.swatch(0x326fbd, 0x3585da) : accent
         GeometryReader { room in
             let width = SettingsPageLayout.navigationWidth(available: room.size.width)
-            let compact = width < 128
+            let compact = width == SettingsPageLayout.collapsedNavigationWidth
             HStack(spacing: 0) {
-                VStack(spacing: 14) {
-                    Button {
-                        let initial: HelpTab = viewedVersion == CabinetApp.version ? .thanks : .changelog
-                        viewedVersion = CabinetApp.version
-                        helpTab = initial
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(nsImage: AppIdentity.brandImage).frame(width: 26, height: 26)
-                            if !compact { Text(AppIdentity.brandName).font(SettingsTypography.brand).lineLimit(1).minimumScaleFactor(0.8) }
-                            if viewedVersion != CabinetApp.version {
-                                Image(systemName: "bubble.left.fill").font(.system(size: 9)).foregroundStyle(.secondary)
-                            }
-                        }.frame(maxWidth: .infinity, alignment: compact ? .center : .leading).padding(.horizontal, 16)
-                            .contentShape(Rectangle())
-                    }.buttonStyle(.plain).help(L10n.text("help.title")).padding(.top, 52)
-                    VStack(spacing: 3) {
-                        ForEach([CabinetPage.menuBar, .shortcuts, .settings], id: \.self) { page in
-                            navigationButton(page, compact: compact)
-                        }
-                    }.padding(.horizontal, 12)
-                    Spacer()
-                    VStack(spacing: 3) {
-                        navigationButton(.beta, compact: compact)
-                        navigationButton(.diagnostics, compact: compact)
-                    }.padding(.horizontal, 12).padding(.bottom, 16)
-                }.frame(width: width).background {
-                    SettingsSurface.navigation
-                }
+                sidebar(compact: compact)
+                    .frame(width: width - 7)
+                    .clipped()
+                    .modifier(SidebarSurface(tuning: model.panelTuning))
+                    .padding(.top, SettingsPageLayout.headerHeight)
+                    .padding([.leading, .bottom], 7)
                 SettingsPages(model: model, showGuide: { helpTab = .guide })
-                .environment(\.settingsCompactLayout, room.size.width - width < 600)
+                    .environment(\.settingsCompactLayout, room.size.width - width < 600)
             }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: compact)
+            .environment(\.panelMaterial, model.panelMaterial)
+            .tint(accent)
+            .toggleStyle(SwitchToggleStyle(tint: switchTint))
             .disabled(model.editor.shortcutEditor != nil)
             .accessibilityHidden(model.editor.shortcutEditor != nil)
             .blur(radius: model.editor.shortcutEditor == nil ? 0 : 3)
@@ -68,25 +57,102 @@ struct SettingsView: View {
             }
         }
         .environment(\.locale, Locale(identifier: model.language))
-        .padding(2).ignoresSafeArea(.container, edges: .top)
-        .frame(minWidth: 716, minHeight: 520)
+        .padding(SettingsPageLayout.windowOuterInset)
+        .background(panel.shell)
+    }
+
+    private var sidebarLabelTransition: AnyTransition {
+        guard !reduceMotion else { return .identity }
+        let fade = AnyTransition.offset(x: -6).combined(with: .opacity)
+        return .asymmetric(insertion: fade.animation(.easeIn(duration: 0.12).delay(0.12)),
+                           removal: fade.animation(.easeOut(duration: 0.09)))
+    }
+
+    private func sidebar(compact: Bool) -> some View {
+        VStack(spacing: 22) {
+            Button {
+                let initial: HelpTab = viewedVersion == CabinetApp.version ? .thanks : .changelog
+                viewedVersion = CabinetApp.version
+                helpTab = initial
+            } label: {
+                HStack(spacing: 8) {
+                    Image(nsImage: AppIdentity.brandImage).resizable().interpolation(.high)
+                        .frame(width: 36, height: 36)
+                        .overlay(alignment: .topTrailing) {
+                            if compact { unreadBadge.offset(x: 4) }
+                        }
+                    if !compact {
+                        Text(AppIdentity.brandName).font(SettingsTypography.brand).lineLimit(1).minimumScaleFactor(0.78)
+                            .transition(sidebarLabelTransition)
+                        unreadBadge
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
+                .padding(.horizontal, compact ? 0 : 4).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).help(L10n.text("help.title")).padding(.top, 17)
+            VStack(spacing: 4) {
+                ForEach([CabinetPage.menuBar, .shortcuts, .settings], id: \.self) { page in
+                    navigationButton(page, compact: compact)
+                }
+            }
+            Spacer(minLength: 0)
+            VStack(spacing: 1) {
+                navigationButton(.beta, compact: compact)
+                navigationButton(.diagnostics, compact: compact)
+            }.padding(.bottom, 12)
+        }
+        .padding(.horizontal, compact ? 0 : 11)
+    }
+
+    @ViewBuilder private var unreadBadge: some View {
+        if viewedVersion != CabinetApp.version {
+            Image(systemName: "bubble.left.fill").font(.system(size: 9)).foregroundStyle(.secondary)
+        }
     }
 
     private func navigationButton(_ page: CabinetPage, compact: Bool) -> some View {
-        Button { model.page = page } label: {
+        let active = page == model.page
+        let radius: CGFloat = compact ? 10 : 11
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let height: CGFloat = 38
+        return Button { model.page = page } label: {
             HStack(spacing: 10) {
-                Image(systemName: page.symbol).font(.system(size: 17)).frame(width: 18)
-                if !compact { Text(page.title).font(SettingsTypography.sidebarItem) }
-                if page == .diagnostics, model.updates.availableVersion != nil {
-                    Circle().fill(.tint).frame(width: 6, height: 6)
-                        .accessibilityLabel(L10n.text("updates.available", model.updates.availableVersion ?? ""))
+                Image(systemName: page.symbol).font(.system(size: 16, weight: .medium)).frame(width: 18)
+                    .foregroundStyle(Color(nsColor: active ? panel.accent : panel.secondary))
+                    .overlay(alignment: .topTrailing) {
+                        if compact { updateBadge(for: page).offset(x: 7, y: -5) }
+                    }
+                if !compact {
+                    Text(page.title).font(SettingsTypography.sidebarItem).fontWeight(active ? .semibold : .regular)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                        .transition(sidebarLabelTransition)
+                    updateBadge(for: page)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: compact ? .center : .leading)
-            .padding(.horizontal, 12)
-            .background(.primary.opacity(model.page == page ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
+            .frame(width: compact ? height : nil)
+            .frame(maxWidth: compact ? nil : .infinity, minHeight: height, alignment: compact ? .center : .leading)
+            .padding(.horizontal, compact ? 0 : 12)
+            .background {
+                if active {
+                    SettingsCard(selected: true, radius: radius)
+                } else if hoveredPage == page {
+                    shape.fill(.primary.opacity(0.055))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(shape)
         }.buttonStyle(.plain).help(page.title)
+            .onHover { hoveredPage = $0 ? page : nil }
+            .accessibilityLabel(page.title)
+            .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    @ViewBuilder private func updateBadge(for page: CabinetPage) -> some View {
+        if page == .diagnostics, let version = model.updates.availableVersion {
+            Circle().fill(.tint).frame(width: 6, height: 6)
+                .accessibilityLabel(L10n.text("updates.available", version))
+        }
     }
 }
 
@@ -128,7 +194,9 @@ private struct GeneralPage: View {
     var body: some View {
         Form {
             Section(L10n.text("settings.interface")) {
-                AppearancePicker(selection: $model.appearance)
+                AppearancePicker(selection: $model.appearance, material: $model.panelMaterial,
+                                 tuning: $model.panelTuning)
+                    .id(model.windowVisible)
                 Picker(L10n.text("settings.language"), selection: $model.language) {
                     ForEach(L10n.languages) { language in
                         Text(language.name).tag(language.id)

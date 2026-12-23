@@ -14,17 +14,16 @@ private extension EnvironmentValues {
 public enum SettingsPageLayout {
     public static let windowOuterInset: CGFloat = 2
     public static let windowCornerRadius: CGFloat = 14
-    public static let collapsedNavigationWidth: CGFloat = 76
+    public static let collapsedNavigationWidth: CGFloat = 72
     public static let listWidth: CGFloat = 176
     public static let compactListWidth: CGFloat = 144
-    public static let contentInset: CGFloat = 20
-    public static let headerHeight: CGFloat = 60
-    public static let headerContentSpacing: CGFloat = 0
+    public static let contentInset: CGFloat = 24
+    public static let headerHeight: CGFloat = 52 - 2 * windowOuterInset
 
     /// Preserve room for settings before collapsing the navigation to its icon rail.
     public static func navigationWidth(available: CGFloat) -> CGFloat {
-        let width = min(178, max(collapsedNavigationWidth, available - 640))
-        return width < 128 ? collapsedNavigationWidth : width
+        let width = min(210, max(collapsedNavigationWidth, available - 640))
+        return width < 164 ? collapsedNavigationWidth : width
     }
 }
 
@@ -65,15 +64,16 @@ public struct SettingsPageTemplate<Sidebar: View, Content: View, HeaderActions: 
 
     public var body: some View {
         VStack(spacing: 0) {
-            if let title {
+            if title != nil || HeaderActions.self != EmptyView.self {
                 HStack {
-                    Text(title).font(SettingsTypography.pageTitle).accessibilityAddTraits(.isHeader)
+                    if let title {
+                        Text(title).font(SettingsTypography.pageTitle).accessibilityAddTraits(.isHeader)
+                    }
                     headerActions.frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, SettingsPageLayout.contentInset + 4)
+                .padding(.horizontal, SettingsPageLayout.contentInset)
                 .frame(height: SettingsPageLayout.headerHeight)
-                Divider()
             }
             HStack(spacing: 0) {
                 if let sidebar {
@@ -83,11 +83,9 @@ public struct SettingsPageTemplate<Sidebar: View, Content: View, HeaderActions: 
                 content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.top, title == nil ? 0 : SettingsPageLayout.headerContentSpacing)
             .settingsColumnTransition(compact: compact)
         }
         .settingsPageStyle()
-        .background(SettingsSurface.content)
     }
 }
 

@@ -7,21 +7,21 @@ struct MenuBarItemChip: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let iconSize: CGFloat = MenuBarSystemIcons.isSystemItem(item) ? 18 : 24
+        let iconSize: CGFloat = MenuBarSystemIcons.isSystemItem(item) ? 19 : 28
         // A remembered icon whose app is not detected now is drawn faded, apart from live ones.
         let offline = model.isOffline(item)
         return Group {
             if let image = model.image(for: item) {
                 ItemArtwork(image: image, colorScheme: colorScheme).equatable()
                     .scaledToFit().frame(width: iconSize, height: iconSize)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 28, height: 28)
             } else {
-                Image(systemName: "app").font(.system(size: iconSize)).frame(width: 24, height: 24)
+                Image(systemName: "app").font(.system(size: iconSize)).frame(width: 28, height: 28)
             }
         }
         .saturation(offline ? 0 : 1)
         .opacity(offline ? 0.4 : 1)
-        .foregroundStyle(.primary).padding(.horizontal, 6).padding(.vertical, 4)
+        .foregroundStyle(.primary).padding(.horizontal, 4).padding(.vertical, 2)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(MenuBarItemName.isLiveActivity(item) || NativeMenuExtra.identify(item) != nil
@@ -35,12 +35,13 @@ struct MenuBarItemHints: ViewModifier {
     let item: MenuBarItem
     var grouped = false
     var assigned = false
+    var nameShownInline = false
 
     func body(content: Content) -> some View {
         let status = model.itemStatus(item, grouped: grouped)
         let help = model.help(for: item, showsName: grouped)
         let name = model.shortName(for: item)
-        return content
+        let decorated = content
             .overlay(alignment: .bottomLeading) {
                 if model.locationWarnings.contains(item, grouped: grouped) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -52,30 +53,11 @@ struct MenuBarItemHints: ViewModifier {
                 }
             }
             .accessibilityValue(assigned ? status + ". " + L10n.text("rows.settings.assigned") : status)
-            .help(grouped && !help.hasPrefix(name) ? name + "\n" + help : help)
-    }
-}
-
-struct MenuBarItemBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 10)
-        return Group {
-            if colorScheme == .dark {
-                Color.white.opacity(0.025)
-                    .glassEffect(.regular, in: shape)
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(0.12), radius: 3, x: 0, y: 1)
-            } else {
-                shape.fill(Color.primary.opacity(0.025))
-                    .overlay {
-                        shape.strokeBorder(Color.primary.opacity(0.045), lineWidth: 0.5)
-                    }
-            }
+        if nameShownInline {
+            decorated.accessibilityHint(help)
+        } else {
+            decorated.help(grouped && !help.hasPrefix(name) ? name + "\n" + help : help)
         }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 

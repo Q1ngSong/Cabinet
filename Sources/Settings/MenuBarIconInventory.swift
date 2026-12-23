@@ -9,6 +9,27 @@ struct MenuBarIconInventory {
     private(set) var permanent: [MenuBarItem] = []
     private(set) var permanentShortcuts: [MenuBarItem] = []
 
+    var hasPermanentItems: Bool { !permanent.isEmpty || !permanentShortcuts.isEmpty }
+
+    func permanentItem(id: String) -> MenuBarItem? {
+        permanent.first { $0.id == id } ?? permanentShortcuts.first { $0.id == id }
+    }
+
+    /// Tabs filter the upper groups only. Both sources share the permanent strip.
+    func showing(_ source: MenuBarInventoryState.Source?) -> Self {
+        var result = self
+        switch source {
+        case .discovered:
+            result.shortcuts = []
+        case .custom:
+            result.readOnly = []
+            result.assigned = []
+        case nil:
+            break
+        }
+        return result
+    }
+
     init(discovered: [MenuBarItem], custom: [MenuBarItem], assignedKeys: Set<String>) {
         var seen = Set<String>()
         for item in discovered where seen.insert(item.selectionKey).inserted {

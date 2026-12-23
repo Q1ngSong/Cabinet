@@ -27,7 +27,8 @@ struct NativeMenuBarRowsSettingsPage: View {
             GeometryReader { room in
                 VStack(spacing: 0) {
                     MenuBarIconShelf(model: model, state: $inventory, itemDrag: itemDrag,
-                                     isActive: isActive, compact: room.size.height < 500)
+                                     isActive: isActive, availableHeight: room.size.height)
+                        .padding(.horizontal, 24)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 20) {
                             MenuBarReorderableRows(rows: model.draft.rows, rowIDs: model.rowIDs, spacing: 20,
@@ -49,7 +50,6 @@ struct NativeMenuBarRowsSettingsPage: View {
                     .opacity(showMenuBarIcon ? 1 : 0.4)
                     .contextMenu { Button(L10n.text("rows.settings.shortcuts"), action: showShortcuts) }
                 Spacer()
-                MenuBarIconDisclosure(model: model, state: $inventory, itemDrag: itemDrag, isActive: isActive)
             }
         }
         .onChange(of: model.draft.rows) { rowHover.clear(); hoveredMembership = nil }
@@ -146,6 +146,7 @@ struct NativeMenuBarRowsSettingsPage: View {
         let id = model.rowIDs[row]
         let groups = model.draft.rows[row].map { (key: $0, items: model.rowItems(for: $0)) }
         let visible = model.draft.isVisible(row)
+        let current = row == model.highlightedRow
         let actionsExpanded = hoveredRowActions == id || focusedRowVisibility == id || focusedRowRemove == id
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
@@ -237,7 +238,10 @@ struct NativeMenuBarRowsSettingsPage: View {
                         Text(L10n.text("rows.settings.drop")).font(SettingsTypography.caption).foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 12).frame(minHeight: 48, alignment: .leading)
-            }.background { MenuBarItemBackground() }
+            }.background {
+                SettingsCard(selected: current, radius: 12)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: current)
+            }
                 .background { dropTarget(in: row) }
                 .disabled(model.applying)
         }

@@ -149,10 +149,17 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 660),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                   backing: .buffered, defer: false)
+            window.toolbarStyle = .unified
+            window.toolbar = NSToolbar(identifier: "Settings")
+            window.titlebarSeparatorStyle = .none
             window.title = AppIdentity.displayName; window.titleVisibility = .hidden; window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false; window.minSize = NSSize(width: 716, height: 520)
             window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .canJoinAllApplications]
-            window.contentView = NSHostingView(rootView: SettingsView(model: model)); window.delegate = self
+            let content = NSHostingView(rootView: SettingsView(model: model))
+            // The unified title bar sits inside our 520-point minimum height.
+            content.safeAreaRegions = []
+            window.contentView = content
+            window.delegate = self
             window.setFrameAutosaveName("Cabinet.Settings"); window.center(); settingsWindow = window
         }
         guard let window = settingsWindow else { return }

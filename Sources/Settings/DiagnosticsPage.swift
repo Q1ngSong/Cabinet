@@ -10,10 +10,14 @@ struct DiagnosticsPage: View {
 
     var body: some View {
         Form {
+            // Grouped forms fill rows and inset footer content by 10 points on each side.
             Section {
+                EmptyView()
+            } footer: {
                 brandHeader
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, -10)
+                    .padding(.vertical, 10)
             }
             UpdateSettingsSection(updates: model.updates)
             Section(L10n.text("diagnostics.result")) {
@@ -89,7 +93,7 @@ struct DiagnosticsPage: View {
     }
 
     private var brandHeader: some View {
-        SettingsPreview(height: 208, isActive: isActive) {
+        SettingsPreview(height: 208, tuning: model.panelTuning) {
             VStack(spacing: 12) {
                 Image(nsImage: AppIdentity.brandImage).resizable().frame(width: 64, height: 64)
                     .frame(width: 88, height: 88)
@@ -102,11 +106,6 @@ struct DiagnosticsPage: View {
             }
             .padding(.vertical, 10)
             .frame(maxWidth: 310, minHeight: 184)
-            .background {
-                RoundedRectangle(cornerRadius: 22)
-                    .fill((colorScheme == .dark ? Color.black : .white).opacity(0.4))
-                    .settingsPreviewSurface(cornerRadius: 22)
-            }
             .padding(.horizontal, 16)
         }
     }

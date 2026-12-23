@@ -15,19 +15,19 @@ struct MenuBarIconDisclosure: View {
                 model.search = ""
             }
         } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "square.grid.2x2")
-                Text(L10n.text(state.isOpen ? "rows.settings.collapse" : "rows.settings.expand"))
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
-                    .rotationEffect(.degrees(state.isOpen ? 180 : 0))
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: state.isOpen)
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(state.isOpen ? 90 : 0))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: state.isOpen)
+                Text(L10n.text("rows.settings.library")).fixedSize()
             }
-            .font(.system(size: 12, weight: .medium))
-            .padding(.horizontal, 11).frame(height: 28)
-            .background(.primary.opacity(state.isOpen ? 0.09 : 0.06), in: RoundedRectangle(cornerRadius: 7))
+            .font(.system(size: 13.5, weight: .semibold))
+            .padding(.horizontal, 6).frame(height: 31)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text(state.isOpen ? "rows.settings.collapse" : "rows.settings.expand"))
         .background {
             if !state.isOpen && isActive {
                 Button(L10n.text("rows.settings.openSearch")) {
@@ -72,6 +72,7 @@ struct MenuBarIconToolbar: View {
     let isActive: Bool
     let isFiltering: Bool
     let detail: String
+    @Environment(\.colorScheme) private var scheme
     @ViewState private var addHovered = false
     @FocusState private var addFocused: Bool
     @FocusState private var searchFocused: Bool
@@ -96,7 +97,7 @@ struct MenuBarIconToolbar: View {
                         await Task.yield()
                         if isActive && state.searchVisible { searchFocused = true }
                     }
-            } else {
+            } else if !detail.isEmpty {
                 Text(detail).font(SettingsTypography.caption).lineLimit(1).foregroundStyle(.secondary)
             }
             searchButton
@@ -115,7 +116,12 @@ struct MenuBarIconToolbar: View {
                 .font(.system(size: 12, weight: selected ? .semibold : .regular))
                 .foregroundStyle(selected ? .primary : .secondary)
                 .frame(minWidth: 66, minHeight: 25).padding(.horizontal, 1)
-                .background(.primary.opacity(selected ? 0.09 : 0), in: RoundedRectangle(cornerRadius: 6))
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 6).fill(scheme == .dark ? Color(white: 0.26) : .white)
+                            .shadow(color: .black.opacity(0.1), radius: 1, y: 0.5)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
