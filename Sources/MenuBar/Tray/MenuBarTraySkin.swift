@@ -196,9 +196,11 @@ import AppKit
     static let rowOutset: CGFloat = 7
 
     private func drawSelection(_ shape: NSBezierPath, paint: MenuBarTrayPaint) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
         NSGraphicsContext.saveGraphicsState()
         let cast = NSShadow()
-        cast.shadowOffset = NSSize(width: 0, height: -2.5)
+        // The flipped row's downward axis maps to opposite device directions on screen and in the genie snapshot.
+        cast.shadowOffset = NSSize(width: 0, height: copysign(2.5, context.userSpaceToDeviceSpaceTransform.d))
         cast.shadowBlurRadius = 5
         let tint = paint.appearance.porcelain ? 0x5c3c29 : 0x1d2a41
         cast.shadowColor = paint.appearance.color(UInt32(tint), 0x000000).withAlphaComponent(paint.dark ? 0.7 : 0.32)
