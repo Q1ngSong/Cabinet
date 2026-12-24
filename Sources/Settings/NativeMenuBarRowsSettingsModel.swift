@@ -102,7 +102,7 @@ final class NativeMenuBarRowsSettingsModel {
                 || shortName(for: item).localizedCaseInsensitiveContains(query)
         }
         let shortcuts = catalog.items.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
-        return MenuBarIconInventory(discovered: matching, custom: shortcuts, assignedKeys: baseline.selectedKeys)
+        return MenuBarIconInventory(discovered: matching, custom: shortcuts, assignedKeys: draft.selectedKeys)
     }
 
     func image(for item: MenuBarItem, includeFallback: Bool = false) -> CGImage? {

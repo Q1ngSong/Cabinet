@@ -96,15 +96,16 @@ struct MenuBarIconShelf: View {
 
     static func membershipDetail(for item: MenuBarItem, model: NativeMenuBarRowsSettingsModel) -> String {
         let rows = model.draft.rows.indices.filter { model.draft.contains(item.selectionKey, in: $0) }
-        let assigned = model.baseline.selectedKeys.contains(item.selectionKey)
+        let assigned = !rows.isEmpty
+        let pending = assigned != model.baseline.selectedKeys.contains(item.selectionKey)
         let pinned = !assigned && item.canMove
         // The pin label already shows the name. Keep the toolbar for unapplied changes.
-        if pinned && rows.isEmpty { return "" }
+        if pinned && !pending { return "" }
         var parts = pinned ? [] : [model.shortName(for: item)]
         parts.append(rows.isEmpty
             ? L10n.text(item.canMove ? "rows.settings.permanent" : "rows.settings.readOnly")
             : rows.map { model.draft.title(for: $0) }.joined(separator: ", "))
-        if assigned != !rows.isEmpty { parts.append(L10n.text("rows.settings.pendingMembership")) }
+        if pending { parts.append(L10n.text("rows.settings.pendingMembership")) }
         return parts.joined(separator: " · ")
     }
 

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Membership is the last applied configuration, including hidden rows. A pending edit must not
-/// move the icon out from under the pointer or change the order of either source.
+/// The library previews draft memberships, including hidden rows. Apply updates the menu bar.
 struct MenuBarIconInventory {
     private(set) var readOnly: [MenuBarItem] = []
     private(set) var assigned: [MenuBarItem] = []
