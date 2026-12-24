@@ -56,7 +56,8 @@ struct DiagnosticsPage: View {
                         Text(L10n.text("diagnostics.accessDescription"))
                     }
                     if !model.accessibilityGranted {
-                        Button(L10n.text("diagnostics.openSettings"), action: model.requestAccess).fixedSize()
+                        Button(L10n.text("diagnostics.openSettings")) { model.requestAccess() }
+                            .disabled(model.isGuidingAccess).fixedSize()
                     }
                 }
                 if !model.accessibilityGranted {

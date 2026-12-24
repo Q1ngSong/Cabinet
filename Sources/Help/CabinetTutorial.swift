@@ -12,8 +12,7 @@ final class CabinetTutorial {
     private(set) var trayOpen = false
     private(set) var practiced = Set<CabinetCommand>()
     private(set) var practicedRows = Set<Int>()
-    var jumpedWithKeyboard: Bool { !practicedRows.isEmpty }
-    private(set) var numberShortcutCount = 3
+    private var numberShortcutCount = 3
     private(set) var pageVisible = true
     private(set) var transition: Transition?
     var isTransitioning: Bool { transition != nil }
@@ -54,9 +53,7 @@ final class CabinetTutorial {
         keyPressSequence += 1
         guard !completedStep, command != .openTray || trayOpen else { return true }
         practiced.insert(command)
-        if completedStep, let next = Step(rawValue: step.rawValue + 1) {
-            navigate(to: next, transition: .automatic)
-        }
+        if completedStep { advance(.automatic) }
         return true
     }
 
@@ -72,15 +69,15 @@ final class CabinetTutorial {
     }
     func setNumberShortcutCount(_ count: Int) { numberShortcutCount = min(3, max(0, count)) }
 
-    func advance(animated: Bool = false) {
+    func advance(_ transition: Transition? = nil) {
         guard let next = Step(rawValue: step.rawValue + 1) else { return }
-        navigate(to: next, transition: animated ? .manual : nil)
+        navigate(to: next, transition: transition)
     }
-    func back(animated: Bool = false) {
+    func back(_ transition: Transition? = nil) {
         guard let previous = Step(rawValue: step.rawValue - 1) else { return }
-        navigate(to: previous, transition: animated ? .manual : nil)
+        navigate(to: previous, transition: transition)
     }
-    func cancelNavigation() {
+    fileprivate func cancelNavigation() {
         navigationTask?.cancel()
         navigationTask = nil
         transition = nil
@@ -94,8 +91,8 @@ final class CabinetTutorial {
         self.transition = transition
         navigationTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: transition == .automatic ? .seconds(1) : .zero)
-                guard let self, self.step == source else { return }
+                if transition == .automatic { try await Task.sleep(for: .seconds(1)) }
+                guard let self, self.step == source, !Task.isCancelled else { return }
                 if fade {
                     self.pageVisible = false
                     try await Task.sleep(for: .milliseconds(100))
@@ -103,9 +100,9 @@ final class CabinetTutorial {
                 try Task.checkCancellation()
                 self.navigationTask = nil
                 self.move(to: destination)
-            } catch is CancellationError {
-                // Manual navigation, closing or leaving the window cancels this transition.
-            } catch {}
+            } catch {
+                // A new step or a window losing focus cancels the pending transition.
+            }
         }
     }
     private func move(to step: Step) {
@@ -120,18 +117,20 @@ final class CabinetTutorial {
 @MainActor
 final class CabinetTutorialWindow: NSObject, NSWindowDelegate {
     private var window: NSWindow?
-    private(set) var practice = CabinetTutorial()
+    private var practice = CabinetTutorial()
 
-    var isPracticing: Bool { window?.isVisible == true && window?.isKeyWindow == true }
+    var isPresentingAccess: Bool { window != nil && practice.step == .permissions }
+    private var isPracticing: Bool { window?.isVisible == true && window?.isKeyWindow == true }
     func refreshTitle() { window?.title = L10n.text("tutorial.title") }
 
     func show(model: CabinetModel, openSettings: @escaping (CabinetPage) -> Void) {
-        if let window, window.isVisible {
-            NSApp.activate(); window.makeKeyAndOrderFront(nil); return
+        if let window {
+            if window.isVisible { NSApp.activate(); window.makeKeyAndOrderFront(nil) }
+            return
         }
-        practice = CabinetTutorial()
         model.refreshPermission()
-        let size = NSSize(width: 740, height: min(740, (NSScreen.main?.visibleFrame.height ?? 800) - 44))
+        let height = NSScreen.main?.visibleFrame.height ?? 800
+        let size = NSSize(width: 740, height: min(740, height - 44))
         let panel = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         panel.title = L10n.text("tutorial.title")
@@ -139,12 +138,30 @@ final class CabinetTutorialWindow: NSObject, NSWindowDelegate {
         panel.isReleasedWhenClosed = false
         panel.delegate = self
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        panel.contentView = NSHostingView(rootView: CabinetTutorialView(practice: practice, model: model,
+        let host = NSHostingView(rootView: CabinetTutorialView(practice: practice, model: model,
+            authorize: { [weak self] in self?.requestAccess(model) },
             close: { [weak panel] in panel?.close() },
             finish: { [weak panel] in panel?.close(); openSettings(.menuBar) },
             openShortcuts: { [weak panel] in panel?.close(); openSettings(.shortcuts) }))
+        host.sizingOptions = []
+        panel.contentView = host
         window = panel
-        panel.center(); NSApp.activate(); panel.makeKeyAndOrderFront(nil)
+        panel.center()
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func requestAccess(_ model: CabinetModel) {
+        guard let window else { return }
+        model.requestAccess(from: window) { [weak self, weak window] in
+            guard let self, let window, self.window === window else { return }
+            window.orderFrontRegardless()
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            if model.accessibilityGranted, self.practice.step == .permissions {
+                self.practice.advance(.automatic)
+            }
+        }
     }
 
     /// Consume only actions addressed to the active tutorial, not background global shortcuts.
@@ -159,5 +176,10 @@ final class CabinetTutorialWindow: NSObject, NSWindowDelegate {
     }
 
     func windowDidResignKey(_ notification: Notification) { practice.cancelNavigation() }
-    func windowWillClose(_ notification: Notification) { practice.cancelNavigation() }
+    func windowWillClose(_ notification: Notification) {
+        guard let window, notification.object as? NSWindow === window else { return }
+        practice.cancelNavigation()
+        practice = CabinetTutorial()
+        self.window = nil
+    }
 }

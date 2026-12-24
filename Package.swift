@@ -3,7 +3,10 @@ import PackageDescription
 import Foundation
 
 var targets: [Target] = [
-    .executableTarget(name: "Cabinet", dependencies: [.product(name: "Sparkle", package: "Sparkle")],
+    .executableTarget(name: "Cabinet", dependencies: [
+                        .product(name: "Sparkle", package: "Sparkle"),
+                        .product(name: "PermissionFlow", package: "PermissionFlow")
+                      ],
                       // Only Sources is watched for structural changes; a root path would make every
                       // build scan local records and caches in the checkout.
                       path: "Sources",
@@ -19,7 +22,10 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS("27.0")],
     products: [.executable(name: "Cabinet", targets: ["Cabinet"])],
-    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
+        .package(url: "https://github.com/jaywcjlove/PermissionFlow.git", from: "2.5.0")
+    ],
     targets: targets,
     swiftLanguageModes: [.v5]
 )

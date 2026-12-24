@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Observation
+import PermissionFlow
 import ServiceManagement
 
 enum CabinetPage: String, CaseIterable {
@@ -38,6 +39,7 @@ final class CabinetModel {
     @ObservationIgnored var showTutorial: () -> Void = {}
     @ObservationIgnored var previewTrayAnimation: () -> Void = {}
     var accessibilityGranted = AXIsProcessTrusted()
+    private(set) var isGuidingAccess = false
     var launchAtLogin = SMAppService.mainApp.status == .enabled
     var settingsError: String?
     private(set) var checkingDiagnostics = false
@@ -127,12 +129,37 @@ final class CabinetModel {
         if observesMenuBar { Task { await checkDiagnostics() } }
     }
 
-    func requestAccess() {
-        if !AXIsProcessTrusted() {
-            _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+    func requestAccess(from tutorial: NSWindow? = nil, completion: @escaping () -> Void = {}) {
+        guard !isGuidingAccess else { return }
+        if AXIsProcessTrusted() {
+            refreshPermission()
+            completion()
+            return
         }
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-        refreshPermission()
+        isGuidingAccess = true
+        let flow = PermissionFlowController(configuration: .init(
+            promptForAccessibilityTrust: false, localeIdentifier: L10n.locale.identifier))
+        let pointer = NSEvent.mouseLocation
+        let source = NSApp.currentEvent?.type == .keyDown ? NSApp.keyWindow?.frame
+            : NSRect(x: pointer.x - 16, y: pointer.y - 16, width: 32, height: 32)
+        let existing = Set(NSApp.windows)
+        flow.authorize(pane: .accessibility, sourceFrameInScreen:
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : source)
+
+        // PermissionFlow 2.x creates the panel synchronously but has no dismissal callback.
+        let guide = NSApp.windows.first {
+            $0 is NSPanel && $0.level == .floating && !existing.contains($0)
+        }
+        if guide != nil { tutorial?.orderOut(nil) }
+        Task {
+            defer { isGuidingAccess = false }
+            repeat {
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { break }
+            } while guide?.isVisible == true && !AXIsProcessTrusted()
+            refreshPermission()
+            flow.closePanel(returnToPreviousApp: accessibilityGranted)
+            completion()
+        }
     }
 
     @discardableResult

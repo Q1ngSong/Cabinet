@@ -126,7 +126,7 @@ brew install --cask q1ngsong/tap/cabinet
 
 ## 本地构建
 
-需要包含 macOS 27 SDK 的 Xcode 或 Command Line Tools。本次使用 Swift 6.4 构建，Swift Package Manager 会下载用于应用内更新的 Sparkle。
+需要包含 macOS 27 SDK 的 Xcode 或 Command Line Tools。本次使用 Swift 6.4 构建，Swift Package Manager 会下载用于应用内更新的 Sparkle 和提供授权悬浮条的 [PermissionFlow](https://github.com/jaywcjlove/PermissionFlow)。
 
 屉使用 macOS 私有菜单栏接口，系统更新后可能需要适配。
 

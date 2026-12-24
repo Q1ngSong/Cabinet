@@ -128,7 +128,7 @@ If Cabinet makes your menu bar easier to use, [give it a Star ⭐](https://githu
 
 ## Build locally
 
-Requires macOS 27 and an Xcode or Command Line Tools installation containing the macOS 27 SDK. This snapshot is built with Swift 6.4. Swift Package Manager downloads Sparkle for in-app updates.
+Requires macOS 27 and an Xcode or Command Line Tools installation containing the macOS 27 SDK. This snapshot is built with Swift 6.4. Swift Package Manager downloads Sparkle for in-app updates and [PermissionFlow](https://github.com/jaywcjlove/PermissionFlow) for the floating authorization guide.
 
 Cabinet uses private macOS menu-bar interfaces, so future system updates may require compatibility changes.
 

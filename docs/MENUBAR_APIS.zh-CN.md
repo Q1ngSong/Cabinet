@@ -20,7 +20,7 @@
 
 | 编号 | 功能 | 依赖接口 / 协议 | 性质 | 实现与审核要点 | 源码入口 |
 | --- | --- | --- | --- | --- | --- |
-| D01 | 检查辅助功能权限 | `AXIsProcessTrusted`、`AXIsProcessTrustedWithOptions` [A7](https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions) | 公开 | 读取菜单栏项目前，屉会检查权限，必要时提示用户授权。提示框异步弹出，本次检查仍返回提示前的状态。授权后还要确认系统能否控制图标。 | [CabinetModel.swift:120](../Sources/CabinetModel.swift#L120) |
+| D01 | 检查辅助功能权限 | `AXIsProcessTrusted` [A7](https://developer.apple.com/documentation/applicationservices/1460720-axisprocesstrusted) | 公开 | 读取菜单栏项目前，屉会检查权限。点击「授权」后，PermissionFlow 打开系统设置并显示悬浮条。检测到 macOS 已授予权限后，教程自动继续。 | [CabinetModel.swift](../Sources/CabinetModel.swift#L124) |
 | D02 | 读取菜单栏项目信息 | `AXUIElementCreateApplication`、`CopyAttributeValue`、`CopyMultipleAttributeValues`、`AXValueGetValue` [A8](https://developer.apple.com/documentation/applicationservices/axuielement_h) | 公开 | 读取项目的角色、标识、名称、位置和大小。这里不会读取图标像素。目标进程已经退出和暂时无响应需要分别处理。 | [AXRead.swift:25](../Sources/Core/AXRead.swift#L25) |
 | D03 | 限制遍历范围并核对所属进程 | `AXUIElementGetAttributeValueCount`、`CopyAttributeValues`、`GetPid`、`SetMessagingTimeout` [A8](https://developer.apple.com/documentation/applicationservices/axuielement_h) | 公开 | 屉限制每次读取的子元素数量，并核对它们所属的进程。AXRead 的 0.15 秒超时只适用于单次调用。完整扫描可能更久，调用超时也不能当作没有子元素。 | [AXRead.swift:100](../Sources/Core/AXRead.swift#L100) |
 | D04 | 查找菜单栏附加项和代理显示的图标 | `AXExtrasMenuBar`（SDK 的 `kAXExtrasMenuBarAttribute`）[H3]；MenuBarAgent / TextInputMenuAgent 树形态 | 混合 | 屉先读取菜单栏附加项，必要时检查负责渲染的代理节点。SDK 头文件公开了这个属性。进程名、代理关系和元素层级都可能变化，使用前需要核对。 | [NativeMenuBarInventory.swift:501](../Sources/MenuBar/Discovery/NativeMenuBarInventory.swift#L501) · `readOwner(_:)` |
@@ -91,7 +91,7 @@
 - [A1：NSStatusBar](https://developer.apple.com/documentation/appkit/nsstatusbar)
 - [A4：NSRunningApplication.icon](https://developer.apple.com/documentation/appkit/nsrunningapplication/icon)
 - [A5：NSWorkspace 图标接口](https://developer.apple.com/documentation/appkit/nsworkspace)
-- [A7：AXIsProcessTrustedWithOptions](https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions)
+- [A7：AXIsProcessTrusted](https://developer.apple.com/documentation/applicationservices/1460720-axisprocesstrusted)
 - [A8：AXUIElement](https://developer.apple.com/documentation/applicationservices/axuielement_h)
 
 以下头文件随 Xcode 或 Command Line Tools 的 **macOS SDK** 提供，不属于 Cabinet 仓库。它们包含系统接口的声明和说明，可用于核对参数、属性与弃用信息。

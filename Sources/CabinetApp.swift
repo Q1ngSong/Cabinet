@@ -91,6 +91,9 @@ final class CabinetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) { if launched { model.refreshPermission() } }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // The floating guide can reactivate Cabinet while the tutorial is ordered out.
+        guard !model.isGuidingAccess else { return false }
+        if tutorial.isPresentingAccess { showTutorial(); return false }
         showSettings(); return true
     }
 
